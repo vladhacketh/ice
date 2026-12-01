@@ -1,0 +1,18 @@
+# Raw replies from the NHL and Polymarket. The smoke test recreates them.
+/data/
+
+# Secrets stay in environment variables, never in the repo.
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Vercel local files
+.vercel/
+
+# macOS
+.DS_Store
