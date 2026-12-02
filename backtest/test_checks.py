@@ -441,6 +441,48 @@ def test_margin_fix_and_verdicts():
     check(confirm._choose_clock({"h24": 10, "h12": 10, "open": 10}) is None, "a thin book does not get a clock")
 
 
+def test_paper_rules_and_live_model():
+    import paper
+    import live
+
+    points = [(100, 0.40), (200, 0.55), (300, 0.70)]
+    check(paper.last_price(points, 250) == 0.55, "the 24-hour price ignores a later trade")
+    check(paper.last_price(points, 50) is None, "a cutoff before the first trade has no price")
+    puck = 2_000_000
+    track = paper.TRACK_FROM
+    check(paper.TRACK_FROM.isoformat().startswith("2026-12-02"), "tracking starts on 2 December 2026")
+    # 23 hours before puck is after the 24-hour moment, and the game has not started.
+    moment = int(track.timestamp()) + 24 * 3600
+    check(paper.should_open(moment, moment - 23 * 3600, False, False), "a game inside the day is logged")
+    check(not paper.should_open(moment, moment - 23 * 3600, True, False), "a started game is not backfilled")
+    check(not paper.should_open(moment, moment - 30 * 3600, False, False), "before the 24-hour moment there is no bet yet")
+    early = int(track.timestamp()) - 3600
+    check(not paper.should_open(early, early - 23 * 3600, False, False), "a 24-hour moment before 2 December is out of scope")
+    check(paper.covered(4, 1, "home") and not paper.covered(3, 2, "home"), "a cover is a win by 2 or more")
+    check("8 cent" not in paper.RULES_PLAIN and "home team's -1.5" in paper.RULES_PLAIN, "the paper rule is the home -1.5 fade")
+
+    check(abs(live.win_probability(0, 0, live.BASE_PER_MINUTE, live.BASE_PER_MINUTE, 60) - 0.5) < 0.02, "equal teams at 0-0 are a coin flip")
+    late = live.win_probability(3, 0, live.BASE_PER_MINUTE, live.BASE_PER_MINUTE, 2)
+    check(late > 0.9, "a three-goal lead with two minutes left is almost over")
+    check(live.minutes_left(3, 10 * 60, "REG") == 10, "ten minutes elapsed in the third leaves ten minutes")
+    check(live.situation_multipliers("1551") == (1.0, 1.0), "1551 is even strength")
+    check(live.situation_multipliers("1541")[0] > 1, "the home team on a power play scores faster")
+    check(live.situation_multipliers("0651")[0] == live.EMPTY_FOR, "0651 is the home goalie pulled")
+    home = live.decide_bet(0.70, 0.50)
+    check(home == ("home", 0.50), "an 8 cent gap bets the home team")
+    check(live.decide_bet(0.52, 0.50) is None, "a 2 cent gap is not a bet")
+    check(live.overreacted(0.40, 0.60, 0.48, 0.42, 0.50), "a price that runs past the model and comes back is an overreaction")
+    check(not live.overreacted(0.40, 0.48, 0.47, 0.42, 0.50), "a price that follows the model is not an overreaction")
+    check(live.caught_up(0.60, 0.52, 0.50), "a later price closer to the model has caught up")
+    strong = {"bets": 200, "roi_low": 0.02}
+    check(live.live_verdict(strong, True) == "real", "in-game money plus a closer model is real")
+    check(live.live_verdict(strong, False) == "maybe", "in-game money without a closer model is maybe")
+    check(live.live_verdict({"bets": 50, "roi_low": 0.02}, True) == "noise", "fewer than 200 in-game bets is noise")
+    trade = live.last_trade([(10, 0.4), (50, 0.6), (80, 0.7)], 100, 40)
+    check(trade == (80, 0.7), "the post-goal price is the last trade in the window")
+    check(live.last_trade([(10, 0.4)], 100, 40) is None, "a trade from before the goal is not the post-goal price")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -456,6 +498,7 @@ def main():
     test_first_half_does_not_include_game_42()
     test_cup_bracket_and_simulation()
     test_margin_fix_and_verdicts()
+    test_paper_rules_and_live_model()
     print("All checks passed.")
 
 

@@ -1,0 +1,136 @@
+{
+  "verdict": {
+    "lead": "In-game price, 2 minutes after a goal",
+    "verdict": "real",
+    "why": "332 pretend bets, ROI +21.6%, range +13.0% to +30.0%, closing-line value +9.0 cents. The model was closer than the price at that bet, by more than the noise. At 2 minutes after a goal the model log loss was 0.513 and the price was 0.520. The model, by more than the noise. Five minutes after a goal the price log loss was 0.532 and the model was 0.537. The price, by more than the noise. The edge, where there is one, is those two minutes, not the rest of the game. On 4177 goals with a price before, 2 minutes after, and 5 minutes after, the 5-minute price was closer to the model 42% of the time, and the price overshot then came back 1% of the time. At the end of a tied 2nd, when one team led by 0.4 expected goals or more (153 games), the price had moved toward that team in 31% of them. The verdict is real.",
+    "bets": 332,
+    "roi": 0.2163,
+    "roi_low": 0.1301,
+    "roi_high": 0.2997,
+    "mean_clv": 0.0904,
+    "clv_low": 0.0815,
+    "clv_high": 0.0994,
+    "model_closer": true
+  },
+  "states": [
+    {
+      "name": "End of the 1st",
+      "prices": 959,
+      "model_log_loss": 0.6001,
+      "market_log_loss": 0.6031,
+      "diff_low": -0.0076,
+      "diff_high": 0.0015,
+      "closer": "Neither. The gap is inside the noise"
+    },
+    {
+      "name": "End of the 2nd",
+      "prices": 829,
+      "model_log_loss": 0.5044,
+      "market_log_loss": 0.5086,
+      "diff_low": -0.011,
+      "diff_high": 0.003,
+      "closer": "Neither. The gap is inside the noise"
+    },
+    {
+      "name": "10 minutes left in the 3rd",
+      "prices": 716,
+      "model_log_loss": 0.4404,
+      "market_log_loss": 0.4555,
+      "diff_low": -0.0266,
+      "diff_high": -0.0055,
+      "closer": "The model, by more than the noise"
+    },
+    {
+      "name": "2 minutes after a goal",
+      "prices": 4522,
+      "model_log_loss": 0.513,
+      "market_log_loss": 0.5202,
+      "diff_low": -0.01,
+      "diff_high": -0.0042,
+      "closer": "The model, by more than the noise"
+    },
+    {
+      "name": "5 minutes after a goal",
+      "prices": 4278,
+      "model_log_loss": 0.5369,
+      "market_log_loss": 0.5324,
+      "diff_low": 0.0009,
+      "diff_high": 0.008,
+      "closer": "The price, by more than the noise"
+    },
+    {
+      "name": "Start of a power play",
+      "prices": 3856,
+      "model_log_loss": 0.5626,
+      "market_log_loss": 0.5604,
+      "diff_low": -0.0017,
+      "diff_high": 0.0061,
+      "closer": "Neither. The gap is inside the noise"
+    },
+    {
+      "name": "Goalie pulled",
+      "prices": 593,
+      "model_log_loss": 0.4894,
+      "market_log_loss": 0.495,
+      "diff_low": -0.013,
+      "diff_high": 0.0011,
+      "closer": "Neither. The gap is inside the noise"
+    }
+  ],
+  "kalshi_states": [
+    {
+      "name": "End of the 1st",
+      "prices": 962,
+      "model_log_loss": 0.5983,
+      "market_log_loss": 0.6023,
+      "diff_low": -0.0088,
+      "diff_high": 0.0009,
+      "closer": "Neither. The gap is inside the noise"
+    },
+    {
+      "name": "End of the 2nd",
+      "prices": 848,
+      "model_log_loss": 0.4936,
+      "market_log_loss": 0.4964,
+      "diff_low": -0.0095,
+      "diff_high": 0.0045,
+      "closer": "Neither. The gap is inside the noise"
+    },
+    {
+      "name": "2 minutes after a goal",
+      "prices": 4716,
+      "model_log_loss": 0.5206,
+      "market_log_loss": 0.5237,
+      "diff_low": -0.0064,
+      "diff_high": -0.0001,
+      "closer": "The model, by more than the noise"
+    }
+  ],
+  "lag": {
+    "goals": 4177,
+    "overreacted": 0.011,
+    "caught_up": 0.415
+  },
+  "shots": {
+    "tied_games": 227,
+    "swing_games": 153,
+    "price_followed": 0.307
+  },
+  "sample": {
+    "games": 1306,
+    "mean_open_price": 0.532,
+    "home_win_rate": 0.519
+  },
+  "edge": {
+    "available_live": false,
+    "plain": "The game-level EDGE route for 2025020499 is no game page. A date on the season page is ignored: the reply is still a season total, so it cannot be read as-of a minute in a game. EDGE is not a live input."
+  },
+  "rules": "Flat $1 when the live model and the Polymarket price differ by more than 8 cents, using the last trade in the 2 minutes after a regulation goal. The model is the pre-game price, updated for the score, the clock, and the manpower. The 8 cents, the 2 minutes, and the scoring rates were set before these prices were read.",
+  "coverage": {
+    "matched": 1311,
+    "jobs": 1311,
+    "scored": 1306,
+    "missing_espn": 0,
+    "download_failures": 0
+  }
+}

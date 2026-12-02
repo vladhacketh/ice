@@ -42,6 +42,32 @@ The same command also checks the other 2025/26 prices (totals at 6.5 and 5.5, th
 
 The follow-up at the top of the page asks whether two leads survive a second look. The puck line uses a wider margin model whose three settings were taken from 2023/24 final scores, then fades the -1.5 side at the 24-hour price. Anytime goals use Kalshi's public trades. The scoring rate is fit on games before 1 February 2026 and tested after. A lead is real only when the out-of-sample money and the closing line both clear the noise.
 
+## Frozen puck-line paper log
+
+These rules were copied on 2 December 2026 from the confirmation study. Do not change them because a later week looks good or bad.
+
+- One market per game: the home team's −1.5 if it is listed, otherwise the away team's. Do not switch to whichever side is priced higher that day.
+- Flat $1 on No, so the listed team does not win by 2 or more. The final score includes overtime and the shootout.
+- The entry is the last trade at or before 24 hours before the scheduled puck drop. Polymarket and Kalshi are logged separately.
+- A price outside 5 to 95 cents is not a bet. The published taker fee is charged. Maker rebates are ignored.
+- Log the bet only while the game has not started. Do not backfill a game that is already live or final.
+- The close is the last trade before puck drop. It is filled in later, and it is only used for closing-line value.
+- The first 24-hour moment is 2 December 2026. Nothing earlier is added.
+
+The log is `web/paper.json`. A GitHub Actions job (`.github/workflows/paper-fade.yml`) runs it every day at 16:15 UTC and commits that file. GitHub only runs a schedule from the default branch, so until this branch is that branch the job is started by hand with "workflow_dispatch". It does not merge and it does not deploy production.
+
+```bash
+python3 backtest/paper.py
+```
+
+## In-game prices
+
+`backtest/live.py` asks whether the 2025/26 in-game price lags a goal. The NHL play-by-play has no wall clock, so the clock is ESPN's public feed. The model starts from the last price before the opening faceoff and then uses only the score, the clock, and the manpower. The pretend bet was fixed first: flat $1 when that model and the Polymarket price differ by more than 8 cents, on the last trade in the 2 minutes after a regulation goal. NHL EDGE has no free live game feed, and a date on the season page does not turn it into one.
+
+```bash
+python3 backtest/live.py
+```
+
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 
 What the replay refuses to do:

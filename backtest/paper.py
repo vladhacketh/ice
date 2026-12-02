@@ -1,0 +1,530 @@
+"""Paper log for the frozen puck-line fade. No real bets.
+
+The rules were copied from the confirmation study on 2 December 2026.
+Do not change them because a later week looks good or bad.
+
+- One market per game: the home team's -1.5 if it is listed, otherwise
+  the away team's. Do not switch to whichever side is priced higher.
+- Flat $1 on No. That is a bet the listed team does not win by 2 or more.
+- The price is the last trade at or before 24 hours before the scheduled
+  puck drop. A later trade is not the entry, even if this job runs late.
+- Log the bet only while the game has not started. A game that is already
+  live or final is missed, not backfilled.
+- The same rule is logged on Polymarket and on Kalshi.
+- The close is the last trade before the scheduled puck drop. It is filled
+  in after the game starts, and it is only used for closing-line value.
+- A cover is the final score, including overtime and the shootout.
+- Skip a price outside 5 to 95 cents. Charge the published taker fee.
+  Ignore maker rebates.
+- The first day is 2 December 2026. The 24-hour moment has to fall on
+  that day or later.
+"""
+
+import json
+import os
+from datetime import datetime, timedelta, timezone
+
+import cache
+import evaluate
+import fetch
+import kalshi
+import lines
+import polymarket
+import strategies
+
+# The clock that makes a game eligible. Not a number that was fit.
+TRACK_FROM = datetime(2026, 12, 2, tzinfo=timezone.utc)
+ENTRY_SECONDS = 24 * 3600
+LOG_PATH = cache.REPO_ROOT / "web" / "paper.json"
+SEED = 6300
+
+# Slug letters on Polymarket's NHL series, read off the live series on
+# 2 December 2026. This is how we find the page. It does not pick a side.
+SLUG_CODE = {
+    "WSH": "wsh",
+    "TBL": "tb",
+    "LAK": "lak",
+    "NJD": "nj",
+    "SJS": "sj",
+    "VGK": "las",
+    "CGY": "cal",
+    "NSH": "nsh",
+    "MTL": "mon",
+    "UTA": "utah",
+}
+
+RULES_PLAIN = (
+    "Flat $1 against the home team's -1.5, at the last trade 24 hours before puck drop, "
+    "on Polymarket and on Kalshi. If the home team has no -1.5, use the away team's. "
+    "The side does not depend on a model, and it is not retuned. "
+    "Tracking starts 2 December 2026. Games already started are not backfilled."
+)
+
+
+def slug_code(abbrev: str) -> str:
+    return SLUG_CODE.get(abbrev, abbrev.lower())
+
+
+def last_price(points: list[tuple[int, float]], cutoff: int):
+    """Last trade at or before `cutoff`. A later trade is ignored."""
+    last = None
+    for stamp, price in points:
+        if stamp <= cutoff:
+            last = price
+        elif stamp > cutoff:
+            break
+    return last
+
+
+def should_open(puck: int, now: int, started: bool, already: bool, track_from: datetime = TRACK_FROM) -> bool:
+    """True when the 24-hour price exists and the game has not started."""
+    if already or started:
+        return False
+    if now < puck - ENTRY_SECONDS or now >= puck:
+        return False
+    moment = datetime.fromtimestamp(puck - ENTRY_SECONDS, timezone.utc)
+    return moment >= track_from
+
+
+def covered(home_goals: int, away_goals: int, side: str) -> bool:
+    """True when the team laying -1.5 won by 2 or more."""
+    if side == "home":
+        return home_goals - away_goals >= 2
+    return away_goals - home_goals >= 2
+
+
+def _unix(text: str) -> int:
+    moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return int(moment.timestamp())
+
+
+def _stamp(date: str, away: str, home: str) -> str:
+    return lines._stamp({"date": date, "away": away, "home": home})
+
+
+def _schedule_days(today: datetime) -> list[dict]:
+    games = []
+    seen = set()
+    for shift in (0, 7):
+        day = (today + timedelta(days=shift)).date().isoformat()
+        payload = fetch.fetch_json(f"https://api-web.nhle.com/v1/schedule/{day}", "NHL")
+        for block in payload.get("gameWeek") or []:
+            for game in block.get("games") or []:
+                if game.get("gameType") != 2 or game.get("season") != 20262027:
+                    continue
+                if game["id"] in seen:
+                    continue
+                seen.add(game["id"])
+                # The week feed dates the slate on the day, not on the game.
+                if not game.get("gameDate") and block.get("date"):
+                    game = dict(game)
+                    game["gameDate"] = block["date"]
+                games.append(game)
+    return games
+
+
+def _label(team: dict, key: str) -> str:
+    value = team.get(key) or {}
+    if isinstance(value, dict):
+        return value.get("default") or ""
+    return str(value)
+
+
+def _names(team: dict) -> list[str]:
+    found = []
+    for key in ("commonName", "placeName"):
+        value = _label(team, key)
+        if value and value not in found:
+            found.append(value)
+    return found
+
+
+def _choose_line(markets: list, home_team: dict, away_team: dict):
+    """Home -1.5 when the page uses either the club name or the city."""
+    found = []
+    for home_name in _names(home_team):
+        for away_name in _names(away_team):
+            side, market = lines.choose_puck_line(markets, home_name, away_name)
+            if side and market:
+                found.append((side, market))
+    for side, market in found:
+        if side == "home":
+            return side, market
+    if found:
+        return found[0]
+    return None, None
+
+
+def _poly_event(game: dict) -> dict | None:
+    away = game["awayTeam"]["abbrev"]
+    home = game["homeTeam"]["abbrev"]
+    local_day = game.get("gameDate") or (game.get("startTimeUTC") or "")[:10]
+    utc_day = (game.get("startTimeUTC") or "")[:10]
+    for day in (local_day, utc_day):
+        if not day:
+            continue
+        slug = f"nhl-{slug_code(away)}-{slug_code(home)}-{day}"
+        event = polymarket.fetch_event_by_slug(slug)
+        if event and (event.get("markets") or []):
+            return event
+    return None
+
+
+def _poly_points(token: str, start: int, end: int) -> list[tuple[int, float]]:
+    relative = f"paper/poly/{token}-{start}-{end}.json"
+    cached = cache.load_json(relative)
+    fetched = 0 if cached is None else (cached.get("fetched") or 0)
+    # A fetch made before puck drop does not yet contain the closing trade.
+    if cached is None or fetched < end:
+        try:
+            history = polymarket.fetch_price_history(token, start, end, fidelity=1)
+        except RuntimeError:
+            history = [] if cached is None else (cached.get("history") or [])
+        cache.save_json(
+            relative,
+            {"history": history, "fetched": int(datetime.now(timezone.utc).timestamp())},
+            pretty=False,
+        )
+    else:
+        history = cached.get("history") or []
+    points = []
+    for item in history:
+        if item.get("t") is None or item.get("p") is None:
+            continue
+        points.append((int(item["t"]), float(item["p"])))
+    points.sort()
+    return points
+
+
+def _kalshi_points(ticker: str, start: int, end: int) -> list[tuple[int, float]]:
+    relative = f"paper/kalshi/{ticker}-{start}-{end}.json"
+    cached = cache.load_json(relative)
+    fetched = 0 if cached is None else (cached.get("fetched") or 0)
+    if cached is None or fetched < end:
+        payload = kalshi._candles(ticker, start, end)
+        candles = (payload or {}).get("candlesticks") or []
+        cache.save_json(
+            relative,
+            {"candlesticks": candles, "fetched": int(datetime.now(timezone.utc).timestamp())},
+            pretty=False,
+        )
+    else:
+        candles = cached.get("candlesticks") or []
+    candles = sorted(candles, key=lambda candle: candle.get("end_period_ts") or 0)
+    points = []
+    for candle in candles:
+        stamp = candle.get("end_period_ts")
+        if stamp is None:
+            continue
+        traded = candle.get("price") or {}
+        raw = traded.get("close")
+        if raw is None:
+            raw = traded.get("previous")
+        if raw is None:
+            continue
+        points.append((int(stamp), float(raw)))
+    return points
+
+
+def _trade_yes(ticker: str, cutoff: int):
+    """Last yes trade at or before `cutoff` from Kalshi's public trades.
+
+    Open markets have no candlesticks. The trades route does. One page
+    is the newest trades at or before the cutoff.
+    """
+    import urllib.parse
+
+    quoted = urllib.parse.quote(ticker)
+    url = f"{kalshi.BASE}/markets/trades?ticker={quoted}&limit=1000&max_ts={cutoff}"
+    payload = kalshi._get(url) or {}
+    best = None
+    best_ts = None
+    for trade in payload.get("trades") or []:
+        raw = trade.get("yes_price_dollars")
+        text = trade.get("created_time")
+        if raw is None or not text:
+            continue
+        stamp = _unix(text)
+        if stamp <= cutoff and (best_ts is None or stamp > best_ts):
+            best_ts = stamp
+            best = float(raw)
+    return best
+
+
+def _kalshi_yes(ticker: str, start: int, end: int, cutoff: int):
+    """Candle price when the history exists, otherwise the trades route."""
+    price = last_price(_kalshi_points(ticker, start, end), cutoff)
+    if price is not None:
+        return price
+    return _trade_yes(ticker, cutoff)
+
+
+def _fee_poly(market: dict, price: float) -> float:
+    rate = lines._fee_rate(market)
+    return strategies._poly_fee(price, rate)
+
+
+def _fee_kalshi(price: float, multiplier: float) -> float:
+    if not multiplier:
+        return 0.0
+    return kalshi.taker_fee_on_stake(price, multiplier)
+
+
+def _summarize(bets: list[dict], seed: int) -> dict:
+    settled = [bet for bet in bets if bet.get("profit") is not None]
+    profits = [bet["profit"] for bet in settled]
+    clv_bets = [bet for bet in settled if bet.get("clv") is not None]
+    clvs = [bet["clv"] for bet in clv_bets]
+    money = strategies._money(profits, clvs if clvs else None, seed)
+    if clvs and len(clvs) != len(profits):
+        band = None
+        if len(clvs) >= 20:
+            import timing
+            band = timing._bootstrap(clvs, seed + 1)
+        money["mean_clv"] = round(sum(clvs) / len(clvs), 4)
+        money["clv_low"] = None if band is None else band["low"]
+        money["clv_high"] = None if band is None else band["high"]
+        money["clv_bets"] = len(clvs)
+    else:
+        money["clv_bets"] = len(clvs)
+    money["logged"] = len(bets)
+    money["open"] = len(bets) - len(settled)
+    money["settled"] = len(settled)
+    return money
+
+
+def _blank() -> dict:
+    return {
+        "frozen_on": TRACK_FROM.date().isoformat(),
+        "rules": RULES_PLAIN,
+        "bets": [],
+        "missed": [],
+        "runs": [],
+    }
+
+
+def _load() -> dict:
+    if not LOG_PATH.exists():
+        return _blank()
+    payload = json.loads(LOG_PATH.read_text(encoding="utf-8"))
+    payload.setdefault("bets", [])
+    payload.setdefault("missed", [])
+    payload.setdefault("runs", [])
+    payload["rules"] = RULES_PLAIN
+    payload["frozen_on"] = TRACK_FROM.date().isoformat()
+    return payload
+
+
+def _public_bet(bet: dict) -> dict:
+    """The fields the page needs. Raw tokens stay out of the log's summary."""
+    keep = (
+        "id", "book", "date", "away", "home", "side", "question",
+        "puck", "entry_yes", "entry_no", "fee", "close_yes",
+        "home_goals", "away_goals", "covered", "profit", "clv", "status",
+    )
+    return {key: bet.get(key) for key in keep}
+
+
+def run(now: datetime | None = None) -> dict:
+    now = now or datetime.now(timezone.utc)
+    now_ts = int(now.timestamp())
+    log = _load()
+    by_id = {bet["id"]: bet for bet in log["bets"]}
+    missed_ids = {item["id"] for item in log["missed"]}
+    games = _schedule_days(now)
+    print(f"Schedule: {len(games)} regular-season games in view")
+    try:
+        spread_fee = lines._series_fee("KXNHLSPREAD")
+        multiplier = spread_fee["fee_multiplier"] if (spread_fee.get("fee_type") or "").startswith("quadratic") else 0.0
+    except RuntimeError as error:
+        print(f"  Kalshi fee schedule unavailable: {error}")
+        multiplier = 1.0
+
+    opened = 0
+    settled = 0
+    for game in games:
+        away = game["awayTeam"]["abbrev"]
+        home = game["homeTeam"]["abbrev"]
+        start_text = game.get("startTimeUTC") or ""
+        if not start_text:
+            continue
+        puck = _unix(start_text)
+        state = game.get("gameState") or ""
+        started = state not in ("FUT", "PRE")
+        final = state in ("OFF", "FINAL", "OFFICIAL", "OVER")
+        home_goals = game["homeTeam"].get("score")
+        away_goals = game["awayTeam"].get("score")
+        date = game.get("gameDate") or start_text[:10]
+        moment = datetime.fromtimestamp(puck - ENTRY_SECONDS, timezone.utc)
+        in_scope = moment >= TRACK_FROM
+
+        for book in ("polymarket", "kalshi"):
+            key = f"{game['id']}:{book}"
+            existing = by_id.get(key)
+            if existing is None:
+                if not in_scope:
+                    continue
+                if not should_open(puck, now_ts, started, False):
+                    if started and key not in missed_ids and in_scope and now_ts >= puck - ENTRY_SECONDS:
+                        log["missed"].append({
+                            "id": key,
+                            "date": date,
+                            "away": away,
+                            "home": home,
+                            "book": book,
+                            "reason": "The game had already started, so the 24-hour bet was not backfilled.",
+                        })
+                        missed_ids.add(key)
+                    continue
+                bet = _open_bet(game, book, puck, away, home, date, multiplier)
+                if bet is None:
+                    continue
+                log["bets"].append(bet)
+                by_id[key] = bet
+                opened += 1
+                existing = bet
+            if existing.get("profit") is None and final and home_goals is not None and away_goals is not None:
+                _settle(existing, game, int(home_goals), int(away_goals), puck)
+                settled += 1
+
+    summary = {
+        "polymarket": _summarize([bet for bet in log["bets"] if bet["book"] == "polymarket"], SEED),
+        "kalshi": _summarize([bet for bet in log["bets"] if bet["book"] == "kalshi"], SEED + 10),
+    }
+    log["summary"] = summary
+    log["runs"] = (log.get("runs") or [])[-59:]
+    log["runs"].append({
+        "at": now.isoformat(),
+        "runner": os.environ.get("PAPER_RUNNER") or "local",
+        "opened": opened,
+        "settled_now": settled,
+        "logged": len(log["bets"]),
+        "missed": len(log["missed"]),
+    })
+    saved = {
+        "frozen_on": log["frozen_on"],
+        "rules": log["rules"],
+        "summary": summary,
+        "runs": log["runs"],
+        "missed": log["missed"],
+        "bets": [_public_bet(bet) for bet in log["bets"]],
+    }
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    LOG_PATH.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
+    print(f"Opened {opened}, settled {settled}, log has {len(log['bets'])} bets")
+    for book, money in summary.items():
+        roi = "n/a" if money["roi"] is None else f"{money['roi'] * 100:+.1f}%"
+        print(f"  {book}: logged {money['logged']}, settled {money['settled']}, ROI {roi}")
+    return saved
+
+
+def _open_bet(game, book, puck, away, home, date, multiplier):
+    window_start = puck - 36 * 3600
+    if book == "polymarket":
+        event = _poly_event(game)
+        if not event:
+            print(f"  no Polymarket page for {away} at {home}")
+            return None
+        side, market = _choose_line(event.get("markets") or [], game["homeTeam"], game["awayTeam"])
+        if not side or not market:
+            print(f"  no -1.5 for {away} at {home} on Polymarket")
+            return None
+        token = lines._token(market)
+        if not token:
+            return None
+        points = _poly_points(token, window_start, puck)
+        yes = last_price(points, puck - ENTRY_SECONDS)
+        if yes is None:
+            print(f"  no 24-hour Polymarket trade for {away} at {home}")
+            return None
+        no_price = 1.0 - yes
+        if not 0.05 <= no_price <= 0.95:
+            return None
+        fee = _fee_poly(market, no_price)
+        question = market.get("question") or ""
+    else:
+        side = "home"
+        team = home
+        ticker = f"KXNHLSPREAD-{_stamp(date, away, home)}-{kalshi.team_code(team)}2"
+        payload = kalshi._get(f"{kalshi.BASE}/markets/{ticker}")
+        if payload is None:
+            team = away
+            side = "away"
+            ticker = f"KXNHLSPREAD-{_stamp(date, away, home)}-{kalshi.team_code(team)}2"
+            payload = kalshi._get(f"{kalshi.BASE}/markets/{ticker}")
+        if payload is None:
+            print(f"  no Kalshi -1.5 for {away} at {home}")
+            return None
+        market = payload.get("market") or payload
+        title = market.get("title") or ""
+        if "1.5" not in title:
+            return None
+        yes = _kalshi_yes(ticker, window_start, puck, puck - ENTRY_SECONDS)
+        if yes is None:
+            print(f"  no 24-hour Kalshi trade for {away} at {home}")
+            return None
+        no_price = 1.0 - yes
+        if not 0.05 <= no_price <= 0.95:
+            return None
+        fee = _fee_kalshi(no_price, multiplier)
+        question = title
+    print(f"  {book} {away} at {home}: fade {side} -1.5 at {no_price:.3f}")
+    return {
+        "id": f"{game['id']}:{book}",
+        "game_id": game["id"],
+        "book": book,
+        "date": date,
+        "away": away,
+        "home": home,
+        "side": side,
+        "question": question,
+        "puck": puck,
+        "entry_yes": round(yes, 4),
+        "entry_no": round(no_price, 4),
+        "fee": round(fee, 4),
+        "close_yes": None,
+        "home_goals": None,
+        "away_goals": None,
+        "covered": None,
+        "profit": None,
+        "clv": None,
+        "status": "open",
+    }
+
+
+def _settle(bet: dict, game: dict, home_goals: int, away_goals: int, puck: int) -> None:
+    window_start = puck - 36 * 3600
+    if bet["book"] == "polymarket":
+        event = _poly_event(game)
+        close = None
+        if event:
+            side, market = _choose_line(event.get("markets") or [], game["homeTeam"], game["awayTeam"])
+            token = lines._token(market) if market else None
+            if token and side == bet["side"]:
+                close = last_price(_poly_points(token, window_start, puck), puck - 1)
+    else:
+        team = game["homeTeam"]["abbrev"] if bet["side"] == "home" else game["awayTeam"]["abbrev"]
+        date = bet["date"]
+        ticker = f"KXNHLSPREAD-{_stamp(date, bet['away'], bet['home'])}-{kalshi.team_code(team)}2"
+        close = _kalshi_yes(ticker, window_start, puck, puck - 1)
+    did_cover = covered(home_goals, away_goals, bet["side"])
+    won = not did_cover
+    profit = evaluate._bet_profit(bet["entry_no"], won) - bet["fee"]
+    clv = None
+    if close is not None:
+        clv = round(bet["entry_yes"] - close, 4)
+    bet.update({
+        "close_yes": None if close is None else round(close, 4),
+        "home_goals": home_goals,
+        "away_goals": away_goals,
+        "covered": did_cover,
+        "profit": round(profit, 4),
+        "clv": clv,
+        "status": "settled",
+    })
+
+
+if __name__ == "__main__":
+    run()

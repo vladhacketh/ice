@@ -11,6 +11,42 @@
   <main>
     <p class="mark">ICE</p>
     <h1>Does our model beat Polymarket?</h1>
+    <h2>Forward test and live prices</h2>
+    <p class="note" id="forward-note">Loading the paper tracker and the in-game check…</p>
+    <div id="forward-verdicts"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Paper book</th>
+            <th class="num">Logged</th>
+            <th class="num">Settled</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">CLV</th>
+          </tr>
+        </thead>
+        <tbody id="paper-table"></tbody>
+      </table>
+    </div>
+    <p class="note" id="paper-rules"></p>
+    <p class="fine" id="paper-status"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>In-game state</th>
+            <th class="num">Prices</th>
+            <th class="num">Model log loss</th>
+            <th class="num">Price log loss</th>
+            <th>Who was closer</th>
+          </tr>
+        </thead>
+        <tbody id="live-table"></tbody>
+      </table>
+    </div>
+    <p class="note" id="live-extra"></p>
+    <p class="fine" id="edge-note"></p>
     <h2>Two leads</h2>
     <p class="note" id="confirm-note">Loading the follow-up check…</p>
     <div id="confirm-verdicts"></div>
@@ -874,16 +910,112 @@
       });
     }
 
-    fetch("results.json")
-      .then(function (response) {
-        if (!response.ok) throw new Error("missing");
+    function moneyCell(item) {
+      if (!item) return ["—", "—", "—", "—", "—", "—"];
+      const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+      const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+      const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+      const range = item.roi_low === null || item.roi_low === undefined ? "—" : low + " to " + high;
+      return [
+        item.lead || "",
+        String(item.logged !== undefined && item.logged !== null ? item.logged : item.bets),
+        String(item.settled !== undefined && item.settled !== null ? item.settled : item.bets),
+        item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+        range,
+        clv
+      ];
+    }
+
+    function showForward(paper, liveReport) {
+      const note = document.getElementById("forward-note");
+      const verdicts = document.getElementById("forward-verdicts");
+      const paperTable = document.getElementById("paper-table");
+      const rules = document.getElementById("paper-rules");
+      const status = document.getElementById("paper-status");
+      const liveTable = document.getElementById("live-table");
+      const extra = document.getElementById("live-extra");
+      const edge = document.getElementById("edge-note");
+      if (!paper && !liveReport) {
+        note.textContent = "The paper tracker and the in-game check are not in this folder yet.";
+        return;
+      }
+      note.textContent = "The puck-line fade is now a paper log, with the rules frozen. Below that is the in-game check: whether the live price lags a goal. Real means the out-of-sample money and the probability both cleared the noise. Maybe means one of them did. Noise means neither did.";
+      if (paper) {
+        rules.textContent = paper.rules || "";
+        const runs = paper.runs || [];
+        const last = runs[runs.length - 1];
+        if (last) {
+          const where = last.runner === "github-actions" ? "GitHub Actions" : "a local run";
+          status.textContent = "Last run " + last.at + " via " + where + ". Opened " + last.opened + " bets, settled " + last.settled_now + ", missed " + last.missed + ". Settled ROI starts at zero until games are final. The rules are not retuned.";
+        }
+        const summary = paper.summary || {};
+        ["polymarket", "kalshi"].forEach(function (book) {
+          const item = summary[book];
+          if (!item) return;
+          const cells = moneyCell(item);
+          cells[0] = book === "polymarket" ? "Polymarket −1.5 fade" : "Kalshi −1.5 fade";
+          paperTable.appendChild(row(cells, 1));
+        });
+        const open = (paper.bets || []).filter(function (bet) { return bet.status !== "settled"; }).slice(0, 12);
+        open.forEach(function (bet) {
+          paperTable.appendChild(row([
+            bet.away + " at " + bet.home + " (" + bet.book + ", open)",
+            "1",
+            "0",
+            "—",
+            "—",
+            bet.entry_no === null || bet.entry_no === undefined ? "—" : (bet.entry_no * 100).toFixed(1) + "¢ no"
+          ], 1));
+        });
+      }
+      if (liveReport && liveReport.verdict) {
+        const item = liveReport.verdict;
+        const p = document.createElement("p");
+        p.className = "note";
+        const word = document.createElement("strong");
+        word.textContent = item.verdict;
+        p.appendChild(word);
+        p.appendChild(document.createTextNode(" — " + item.lead + ". " + item.why));
+        verdicts.appendChild(p);
+        (liveReport.states || []).forEach(function (state) {
+          liveTable.appendChild(row([
+            state.name,
+            String(state.prices),
+            num(state.model_log_loss),
+            num(state.market_log_loss),
+            state.closer || ""
+          ], 1));
+        });
+        const lag = liveReport.lag || {};
+        const shots = liveReport.shots || {};
+        const sample = liveReport.sample || {};
+        extra.textContent = (liveReport.rules || "")
+          + " Sample: " + (sample.games || 0) + " games."
+          + (lag.goals ? " Goals with a before/after price: " + lag.goals + "." : "")
+          + (shots.swing_games ? " Tied games with an expected-goal swing: " + shots.swing_games + "." : "");
+        edge.textContent = (liveReport.edge && liveReport.edge.plain) || "";
+      } else {
+        extra.textContent = "The in-game check has not been written into this folder yet.";
+      }
+    }
+
+    function loadJson(name) {
+      return fetch(name).then(function (response) {
+        if (!response.ok) return null;
         return response.json();
-      })
-      .then(show)
-      .catch(function () {
-        document.getElementById("answer").textContent = "Results are not in this folder yet.";
-        document.getElementById("sentence").textContent =
-          "Run python3 backtest/run_backtest.py from the repo folder, then reload this page.";
+      }).catch(function () { return null; });
+    }
+
+    Promise.all([loadJson("results.json"), loadJson("paper.json"), loadJson("live.json")])
+      .then(function (parts) {
+        if (parts[0]) {
+          show(parts[0]);
+        } else {
+          document.getElementById("answer").textContent = "Results are not in this folder yet.";
+          document.getElementById("sentence").textContent =
+            "Run python3 backtest/run_backtest.py from the repo folder, then reload this page.";
+        }
+        showForward(parts[1], parts[2]);
       });
   </script>
 </body>
