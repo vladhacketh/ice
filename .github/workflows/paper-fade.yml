@@ -1,0 +1,73 @@
+# Daily paper log for the frozen puck-line fade.
+# GitHub runs the schedule from the default branch, which is main.
+# The log is committed to ice-paper, never to main, and never under web/.
+# This job does not deploy the site.
+
+name: Paper puck-line fade
+
+on:
+  schedule:
+    - cron: "15 16 * * *"
+  workflow_dispatch:
+  # The merge onto main runs the job once, so the tracker can be proven
+  # without waiting for 16:15 UTC. A later log commit is on ice-paper,
+  # so it does not match this path and does not run the job again.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/paper-fade.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-fade
+  cancel-in-progress: false
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - name: Start from the ice-paper log
+        run: |
+          mkdir -p paper
+          if git fetch origin ice-paper && git cat-file -e origin/ice-paper:paper/log.json; then
+            git show origin/ice-paper:paper/log.json > paper/log.json
+          fi
+      - name: Log today's paper bets
+        run: python3 backtest/paper.py
+        env:
+          PAPER_RUNNER: github-actions
+          PAPER_LOG: paper/log.json
+      - name: Commit the log on ice-paper
+        run: |
+          set -e
+          cp paper/log.json /tmp/paper-log.json
+          git config user.name "ice-paper"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin ice-paper; then
+            git checkout -B ice-paper origin/ice-paper
+          else
+            git checkout --orphan ice-paper
+            git reset
+          fi
+          if [ "$(git branch --show-current)" != "ice-paper" ]; then
+            echo "Refusing to commit the log on $(git branch --show-current)."
+            exit 1
+          fi
+          mkdir -p paper
+          cp /tmp/paper-log.json paper/log.json
+          git add paper/log.json
+          if git diff --cached --quiet; then
+            echo "No change in the paper log."
+          else
+            git commit -m "Log the daily puck-line paper bets."
+            git push origin ice-paper
+          fi
