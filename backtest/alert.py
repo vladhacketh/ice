@@ -1,0 +1,918 @@
+"""Paper alerts for a live goal. No real orders.
+
+These rules were frozen on 2 December 2026, before this file watched a
+game. Do not retune them because a week looks good or bad.
+
+The NHL play-by-play has no wall clock. The goal time is the ESPN wall
+clock for the same goal. Detect time is when this job first sees that
+goal on the NHL feed. The delay is detect time minus goal time.
+
+- Regular-season games only, from 2 December 2026. A game that is
+  already final is not backfilled. Goals already on the board when we
+  first see a live game are not alerts.
+- Regulation goals only. One alert per game.
+- The model is the frozen live win model. The fair price is that
+  probability after the goal, from the score, the clock, and the
+  manpower on the goal.
+- We act 30 seconds after we detect the goal. The price is the first
+  taker buy of that token in the 30 seconds after we can act. A last
+  print is not a fill. A sale is not a buy.
+- Buy the home token when the model is more than 8 cents above that
+  ask. Buy the away token when the away chance is more than 8 cents
+  above that ask. If both clear, take the wider gap. Skip a price
+  outside 5 to 95 cents.
+- Log the alert only when at least $50 traded at or below that ask
+  from the moment we can act through the next 60 seconds.
+- If another regulation goal shows up before the alert is logged, and
+  it falls within 2 minutes of this goal, this goal is not an alert.
+  An alert that is already logged stays logged.
+- Polymarket is the alert. Kalshi is the same moment, written beside
+  it, not a second alert. The published fee is charged. On these
+  Polymarket moneylines that fee is zero unless the market says so.
+- Grade at the final, overtime and shootout included. Profit is on $1
+  at the filled price. The $50 is the size we required.
+- deliver() is where a message would go. It sends nothing.
+"""
+
+import json
+import os
+import time
+import urllib.parse
+from datetime import datetime, timezone
+
+import cache
+import download
+import evaluate
+import fetch
+import kalshi
+import lines
+import live
+import nhl
+import paper
+import polymarket
+import strategies
+
+# Frozen on 2 December 2026. The 30 seconds is the delay that still
+# cleared the fill study. The 60-second row is not used.
+ALERT_DELAY = 30
+FILL_WAIT = 30
+SIZE_WINDOW = 60
+STAKE = 50.0
+TRACK_FROM = datetime(2026, 12, 2, tzinfo=timezone.utc)
+POLL_SECONDS = 20
+BUDGET_SECONDS = 5 * 3600 + 15 * 60
+MAX_CHAIN = 2
+PAGE_CAP = 5
+SEED = 6500
+
+LOG_PATH = cache.REPO_ROOT / os.environ.get("ALERT_LOG", "web/alerts.json")
+CHAIN_FLAG = os.environ.get("ALERT_CHAIN_FLAG", "/tmp/alert-continue")
+
+LIVE_STATES = {"LIVE", "CRIT"}
+FINAL_STATES = {"OFF", "FINAL"}
+
+RULES_PLAIN = (
+    "Paper only. On a regulation goal, 30 seconds after we detect it on the NHL feed, "
+    "buy the first taker ask that is more than 8 cents under the live win model, "
+    "one alert per game, and only when $50 traded at or below that ask. "
+    "Polymarket is the alert. Kalshi is written beside it. Nothing is sent, and no order is placed."
+)
+
+
+def deliver(alert: dict) -> None:
+    """The place a message would leave.
+
+    This build writes the log and stops. It does not send email, Telegram,
+    or an order. A later change can send `alert` from here. A token for
+    that sender stays in the environment, not in this file.
+    """
+    return None
+
+
+def iso(stamp):
+    if stamp is None:
+        return None
+    return datetime.fromtimestamp(int(stamp), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def delay_seconds(detect, goal):
+    """Seconds from the goal's clock to the moment we saw it. None if either is missing."""
+    if detect is None or goal is None:
+        return None
+    return int(round(detect - goal))
+
+
+def action_time(detect: float) -> float:
+    return detect + ALERT_DELAY
+
+
+def clock_seconds(text: str):
+    return live.elapsed_seconds((text or "").strip())
+
+
+def fresh_goals(already: list, goals: list, joined: bool):
+    """Goals that appeared after we started watching.
+
+    The first look at a live game only records what is already on the
+    board. Those goals are not alerts, because we did not see them arrive.
+    """
+    ids = [goal["event_id"] for goal in goals]
+    if not joined:
+        return [], ids, True
+    known = set(already)
+    fresh = [goal for goal in goals if goal["event_id"] not in known]
+    return fresh, already + [goal["event_id"] for goal in fresh], True
+
+
+def other_goal_in_window(goal: dict, others: list) -> bool:
+    """True when another regulation goal falls within 2 minutes and we have already seen it."""
+    start = goal.get("goal_time") or goal["detect_time"]
+    for other in others:
+        if other["event_id"] == goal["event_id"]:
+            continue
+        if (other.get("period_type") or "REG") != "REG":
+            continue
+        when = other.get("goal_time") or other["detect_time"]
+        if when is None or start is None:
+            continue
+        if start < when <= start + live.BET_WINDOW:
+            return True
+    return False
+
+
+def first_buy(trades: list[dict], token: str, start: int, wait: int):
+    """First taker buy of `token` at or after `start`, within `wait` seconds.
+
+    Same rule as the fill study. A trade before `start` is not a fill.
+    """
+    found = None
+    deadline = start + wait
+    for trade in trades:
+        if trade["token"] != token or trade["side"] != "BUY":
+            continue
+        stamp = trade["t"]
+        if stamp < start or stamp > deadline:
+            continue
+        if found is None or stamp < found["t"]:
+            found = trade
+    return found
+
+
+def notional_at_or_better(trades: list[dict], token: str, start: int, window: int, limit: float) -> float:
+    """Dollars of taker buys at or below `limit` in the window after `start`."""
+    total = 0.0
+    deadline = start + window
+    for trade in trades:
+        if trade["token"] != token or trade["side"] != "BUY":
+            continue
+        stamp = trade["t"]
+        if stamp < start or stamp > deadline:
+            continue
+        if trade["p"] <= limit + 1e-9:
+            total += trade["s"] * trade["p"]
+    return total
+
+
+def choose_side(model: float, home_ask, away_ask):
+    """Home or away when that ask is more than 8 cents under the model."""
+    return live_choose(model, home_ask, away_ask)
+
+
+def live_choose(model: float, home_ask, away_ask):
+    best = None
+    if home_ask is not None and live.PRICE_FLOOR <= home_ask <= 1.0 - live.PRICE_FLOOR:
+        gap = model - home_ask
+        if gap > live.LIVE_EDGE:
+            best = ("home", home_ask, gap)
+    if away_ask is not None and live.PRICE_FLOOR <= away_ask <= 1.0 - live.PRICE_FLOOR:
+        gap = (1.0 - model) - away_ask
+        if gap > live.LIVE_EDGE and (best is None or gap > best[2]):
+            best = ("away", away_ask, gap)
+    return best
+
+
+def fill_alert(trades: list[dict], model: float, action: int):
+    """The paper fill, or None when the ask, the gap, or the size is not there."""
+    home = first_buy(trades, "home", action, FILL_WAIT)
+    away = first_buy(trades, "away", action, FILL_WAIT)
+    chosen = live_choose(
+        model,
+        None if home is None else home["p"],
+        None if away is None else away["p"],
+    )
+    if chosen is None:
+        return None
+    side, price, gap = chosen
+    fill = home if side == "home" else away
+    dollars = notional_at_or_better(trades, side, action, SIZE_WINDOW, price)
+    if dollars + 1e-9 < STAKE:
+        return None
+    return {
+        "side": side,
+        "price": price,
+        "gap": gap,
+        "fill_time": fill["t"],
+        "dollars": dollars,
+    }
+
+
+def match_wallclock(plays: list, period: int, clock: str, home_score: int, away_score: int):
+    """ESPN wall clock for the scoring play with this period, clock, and score."""
+    wanted = clock_seconds(clock)
+    if wanted is None:
+        return None
+    for play in plays or []:
+        if not play.get("scoringPlay"):
+            continue
+        number = (play.get("period") or {}).get("number")
+        if number != period:
+            continue
+        shown = clock_seconds((play.get("clock") or {}).get("displayValue") or "")
+        if shown != wanted:
+            continue
+        # A score of 0 is a real score. Do not treat it as missing.
+        if play.get("homeScore") is None or int(play.get("homeScore")) != int(home_score):
+            continue
+        if play.get("awayScore") is None or int(play.get("awayScore")) != int(away_score):
+            continue
+        wall = play.get("wallclock")
+        if wall:
+            return live._unix(wall)
+    return None
+
+
+def nhl_goals(payload: dict) -> list[dict]:
+    rows = []
+    for play in (payload or {}).get("plays") or []:
+        if play.get("typeDescKey") != "goal":
+            continue
+        period = play.get("periodDescriptor") or {}
+        details = play.get("details") or {}
+        rows.append({
+            "event_id": play.get("eventId"),
+            "period": period.get("number"),
+            "period_type": period.get("periodType") or "",
+            "clock": play.get("timeInPeriod") or "",
+            "situation": play.get("situationCode"),
+            "home_score": details.get("homeScore"),
+            "away_score": details.get("awayScore"),
+        })
+    return rows
+
+
+def regulation(goal: dict) -> bool:
+    if (goal.get("period_type") or "") != "REG":
+        return False
+    period = goal.get("period") or 0
+    return 1 <= period <= 3
+
+
+def has_alert(alerts: list, game_id) -> bool:
+    return any(alert["game_id"] == game_id for alert in alerts)
+
+
+def blank_log() -> dict:
+    return {
+        "rules": RULES_PLAIN,
+        "alerts": [],
+        "goals": [],
+        "pending": [],
+        "seen": {},
+        "joined": {},
+        "games": {},
+        "runs": [],
+        "summary": {},
+    }
+
+
+def load_log() -> dict:
+    if not LOG_PATH.exists():
+        return blank_log()
+    data = json.loads(LOG_PATH.read_text())
+    base = blank_log()
+    base.update(data)
+    for key in ("alerts", "goals", "pending", "runs"):
+        base[key] = data.get(key) or []
+    for key in ("seen", "joined", "games"):
+        base[key] = data.get(key) or {}
+    base["rules"] = RULES_PLAIN
+    return base
+
+
+def summarize(log: dict) -> None:
+    profits = [
+        alert["profit"]
+        for alert in log["alerts"]
+        if alert.get("status") == "settled" and alert.get("profit") is not None
+    ]
+    money = strategies._money(profits, None, SEED)
+    delays = [goal["delay_seconds"] for goal in log["goals"] if goal.get("delay_seconds") is not None]
+    average = round(sum(delays) / len(delays), 1) if delays else None
+    log["summary"] = {
+        "alerts": len(log["alerts"]),
+        "settled": len(profits),
+        "roi": money["roi"],
+        "roi_low": money["roi_low"],
+        "roi_high": money["roi_high"],
+        "avg_detection_delay": average,
+        "goals_seen": len(log["goals"]),
+    }
+
+
+def save_log(log: dict) -> None:
+    summarize(log)
+    LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    LOG_PATH.write_text(json.dumps(log, indent=2) + "\n")
+
+
+def start_of(game: dict):
+    text = game.get("startTimeUTC") or ""
+    if not text:
+        return None
+    return paper._unix(text)
+
+
+def in_window(game: dict, now: float) -> bool:
+    """A game we might still grade, or one that starts within six hours."""
+    if game.get("gameType") not in (None, 2):
+        return False
+    start = start_of(game)
+    if start is None:
+        return False
+    moment = datetime.fromtimestamp(start, timezone.utc)
+    if moment < TRACK_FROM:
+        return False
+    state = game.get("gameState") or ""
+    if state in LIVE_STATES:
+        return True
+    if state in FINAL_STATES:
+        return now - 6 * 3600 <= start <= now
+    return now <= start <= now + 6 * 3600
+
+
+def _strip_poly(row: dict, home_token: str, away_token: str):
+    token = str(row.get("token_id") or "")
+    if token == home_token:
+        which = "home"
+    elif token == away_token:
+        which = "away"
+    else:
+        return None
+    side = row.get("side") or ""
+    if side not in ("BUY", "SELL"):
+        return None
+    try:
+        return {
+            "t": int(row["timestamp"]),
+            "p": float(row["price"]),
+            "s": float(row["size"]),
+            "side": side,
+            "token": which,
+        }
+    except (TypeError, ValueError, KeyError):
+        return None
+
+
+def _strip_kalshi(row: dict):
+    side = (row.get("taker_side") or "").lower()
+    if side not in ("yes", "no"):
+        return None
+    raw_count = row.get("count_fp")
+    if raw_count is None:
+        raw_count = row.get("count")
+    try:
+        count = float(raw_count)
+        yes = float(row["yes_price_dollars"])
+        no = float(row["no_price_dollars"])
+        moment = datetime.fromisoformat(row["created_time"].replace("Z", "+00:00"))
+    except (TypeError, ValueError, KeyError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    if side == "yes":
+        token, price = "home", yes
+    else:
+        token, price = "away", no
+    return {"t": int(moment.timestamp()), "p": price, "s": count, "side": "BUY", "token": token}
+
+
+def _trades(url: str, source: str, window_start: int, window_end: int, strip):
+    """Newest-first trades inside the window. Drops wallet fields. Returns (trades, complete)."""
+    kept = []
+    cursor = None
+    complete = False
+    for _page in range(PAGE_CAP):
+        page_url = url
+        if cursor:
+            joiner = "&" if "?" in url else "?"
+            page_url = f"{url}{joiner}cursor={urllib.parse.quote(cursor, safe='')}"
+        if source == "Polymarket":
+            payload = fetch.fetch_json(page_url, source)
+            rows = payload.get("data") or []
+            page = payload.get("pagination") or {}
+            cursor = page.get("next_cursor") or ""
+            has_more = bool(page.get("has_more")) and bool(cursor)
+        else:
+            payload = kalshi._get(page_url) or {}
+            rows = payload.get("trades") or []
+            cursor = payload.get("cursor") or ""
+            has_more = bool(cursor) and bool(rows)
+        stamps = []
+        for row in rows:
+            item = strip(row)
+            if item is None:
+                continue
+            stamps.append(item["t"])
+            if window_start <= item["t"] <= window_end:
+                kept.append(item)
+        if not rows or not has_more:
+            complete = True
+            break
+        if stamps and min(stamps) < window_start:
+            complete = True
+            break
+    else:
+        complete = False
+    kept.sort(key=lambda item: item["t"])
+    return kept, complete
+
+
+def _espn_index(dates: list[str]) -> dict:
+    found = {}
+    for day in dates:
+        if not day:
+            continue
+        payload = fetch.fetch_json(
+            "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + day.replace("-", ""),
+            "ESPN",
+        )
+        for event in payload.get("events") or []:
+            competition = (event.get("competitions") or [{}])[0]
+            away = home = None
+            for competitor in competition.get("competitors") or []:
+                abbrev = live._canon((competitor.get("team") or {}).get("abbreviation") or "")
+                if competitor.get("homeAway") == "home":
+                    home = abbrev
+                else:
+                    away = abbrev
+            if away and home:
+                found[(away, home)] = str(event["id"])
+    return found
+
+
+def _book(log: dict, game: dict) -> dict:
+    """The market handles for one game. Fetched once, then reused."""
+    key = str(game["id"])
+    saved = log["games"].get(key)
+    if saved and saved.get("strength") is not None:
+        return saved
+    info = saved or {
+        "game_id": game["id"],
+        "away": game["awayTeam"]["abbrev"],
+        "home": game["homeTeam"]["abbrev"],
+        "date": game.get("gameDate") or (game.get("startTimeUTC") or "")[:10],
+        "start": game.get("startTimeUTC"),
+    }
+    if not info.get("token"):
+        event = paper._poly_event(game)
+        market = polymarket.moneyline(event) if event else None
+        if market:
+            home_name = game["homeTeam"]["commonName"]["default"]
+            away_name = game["awayTeam"]["commonName"]["default"]
+            token = download.home_token(market, home_name, away_name)
+            tokens = polymarket.parse_json_list(market.get("clobTokenIds"))
+            away_token = None
+            for item in tokens:
+                if str(item) != str(token):
+                    away_token = str(item)
+                    break
+            info["token"] = token
+            info["away_token"] = away_token
+            info["condition"] = market.get("conditionId")
+            info["fee_rate"] = lines._fee_rate(market)
+    if info.get("token") and info.get("strength") is None:
+        puck = start_of(game)
+        if puck:
+            points = paper._poly_points(info["token"], puck - 6 * 3600, puck + 60)
+            opening = paper.last_price(points, puck)
+            if opening is not None and live.PRICE_FLOOR <= opening <= 1.0 - live.PRICE_FLOOR:
+                info["opening"] = opening
+                info["strength"] = live.strength_for(opening)
+    if not info.get("ticker"):
+        info["ticker"] = kalshi.ticker(info["date"], info["away"], info["home"], info["home"])
+    if not info.get("espn_id"):
+        dates = [info["date"], (info.get("start") or "")[:10]]
+        try:
+            index = _espn_index(dates)
+        except RuntimeError:
+            index = {}
+        info["espn_id"] = index.get((info["away"], info["home"]))
+    log["games"][key] = info
+    return info
+
+
+def _model_for(info: dict, goal: dict):
+    strength = info.get("strength")
+    if strength is None:
+        return None
+    if goal.get("home_score") is None or goal.get("away_score") is None:
+        return None
+    elapsed = clock_seconds(goal.get("clock") or "")
+    if elapsed is None:
+        return None
+    minutes = live.minutes_left(int(goal["period"]), elapsed, "REG")
+    if minutes is None:
+        return None
+    return live._state_probability(
+        strength,
+        int(goal["home_score"]),
+        int(goal["away_score"]),
+        minutes,
+        goal.get("situation"),
+        "reg",
+    )
+
+
+def _attach_clocks(log: dict, info: dict) -> None:
+    waiting = [
+        goal for goal in log["goals"]
+        if str(goal["game_id"]) == str(info["game_id"]) and goal.get("goal_time") is None
+    ]
+    if waiting and info.get("espn_id"):
+        try:
+            payload = fetch.fetch_json(
+                "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + info["espn_id"],
+                "ESPN",
+            )
+        except RuntimeError:
+            payload = {}
+        plays = payload.get("plays") or []
+        for goal in waiting:
+            if goal.get("home_score") is None or goal.get("away_score") is None or goal.get("period") is None:
+                continue
+            wall = match_wallclock(
+                plays, int(goal["period"]), goal.get("clock") or "", goal["home_score"], goal["away_score"]
+            )
+            if wall is None:
+                continue
+            goal["goal_time"] = wall
+            goal["goal_at"] = iso(wall)
+            goal["delay_seconds"] = delay_seconds(goal["detect_time"], wall)
+    for alert in log["alerts"]:
+        if alert.get("delay_seconds") is not None:
+            continue
+        for goal in log["goals"]:
+            if goal.get("alert_id") == alert["id"] and goal.get("delay_seconds") is not None:
+                alert["delay_seconds"] = goal["delay_seconds"]
+                alert["goal_at"] = goal.get("goal_at")
+
+
+def _queue(log: dict, game: dict, goal: dict, detect: float) -> dict:
+    record = {
+        "game_id": game["id"],
+        "event_id": goal["event_id"],
+        "away": game["awayTeam"]["abbrev"],
+        "home": game["homeTeam"]["abbrev"],
+        "date": game.get("gameDate") or (game.get("startTimeUTC") or "")[:10],
+        "detect_time": int(detect),
+        "detect_at": iso(detect),
+        "goal_time": None,
+        "goal_at": None,
+        "delay_seconds": None,
+        "period": goal.get("period"),
+        "period_type": goal.get("period_type") or "",
+        "clock": goal.get("clock") or "",
+        "situation": goal.get("situation"),
+        "home_score": goal.get("home_score"),
+        "away_score": goal.get("away_score"),
+        "alert_id": None,
+        "skip": None,
+    }
+    if not regulation(goal):
+        record["skip"] = "not regulation"
+    elif goal.get("home_score") is None or goal.get("away_score") is None:
+        record["skip"] = "no score on the play"
+    elif has_alert(log["alerts"], game["id"]):
+        record["skip"] = "one alert per game"
+    return record
+
+
+def _ready(goal: dict, now: float) -> bool:
+    return now >= action_time(goal["detect_time"]) + SIZE_WINDOW
+
+
+def _kalshi_fill(info: dict, action: int, multiplier: float):
+    ticker = info.get("ticker")
+    if not ticker:
+        return None
+    try:
+        trades, _complete = _trades(
+            f"{kalshi.BASE}/markets/trades?ticker={ticker}&limit=1000",
+            "Kalshi",
+            action,
+            action + SIZE_WINDOW,
+            _strip_kalshi,
+        )
+    except RuntimeError:
+        return None
+    home = first_buy(trades, "home", action, FILL_WAIT)
+    away = first_buy(trades, "away", action, FILL_WAIT)
+    fill = home or away
+    if fill is None:
+        return None
+    return {
+        "price": round(fill["p"], 4),
+        "side": fill["token"],
+        "at": iso(fill["t"]),
+        "fee": round(kalshi.taker_fee_on_stake(fill["p"], multiplier), 4),
+    }
+
+
+def _open_alert(log: dict, goal: dict, info: dict, model: float, fill: dict, multiplier: float) -> dict:
+    side = fill["side"]
+    price = fill["price"]
+    fair = model if side == "home" else 1.0 - model
+    fee = strategies._poly_fee(price, float(info.get("fee_rate") or 0.0))
+    alert = {
+        "id": f"{goal['game_id']}:{goal['event_id']}",
+        "game_id": goal["game_id"],
+        "away": goal["away"],
+        "home": goal["home"],
+        "date": goal["date"],
+        "goal_at": goal.get("goal_at"),
+        "detect_at": goal.get("detect_at"),
+        "delay_seconds": goal.get("delay_seconds"),
+        "action_at": iso(action_time(goal["detect_time"])),
+        "fill_at": iso(fill["fill_time"]),
+        "side": side,
+        "price": round(price, 4),
+        "fair": round(fair, 4),
+        "gap": round(fill["gap"], 4),
+        "dollars": round(fill["dollars"], 2),
+        "stake": STAKE,
+        "fee": round(fee, 4),
+        "status": "open",
+        "won": None,
+        "profit": None,
+        "home_goals": None,
+        "away_goals": None,
+        "kalshi": _kalshi_fill(info, int(action_time(goal["detect_time"])), multiplier),
+        "delivery": "log",
+    }
+    deliver(alert)
+    return alert
+
+
+def finalize(log: dict, now: float, multiplier: float) -> int:
+    """Turn a goal whose size window has closed into an alert, or a skip."""
+    opened = 0
+    still = []
+    for goal in log["pending"]:
+        if not _ready(goal, now):
+            still.append(goal)
+            continue
+        info = log["games"].get(str(goal["game_id"])) or {}
+        same_game = [item for item in log["goals"] if item["game_id"] == goal["game_id"]]
+        if goal.get("skip"):
+            continue
+        if other_goal_in_window(goal, same_game):
+            goal["skip"] = "another goal within 2 minutes"
+            continue
+        if has_alert(log["alerts"], goal["game_id"]):
+            goal["skip"] = "one alert per game"
+            continue
+        model = _model_for(info, goal)
+        if model is None:
+            goal["skip"] = "no opening price" if info.get("strength") is None else "no clock"
+            continue
+        if not info.get("condition") or not info.get("token"):
+            goal["skip"] = "no Polymarket moneyline"
+            continue
+        action = int(action_time(goal["detect_time"]))
+        try:
+            trades, complete = _trades(
+                f"https://data-api.polymarket.com/v2/trades?condition={info['condition']}&limit=1000",
+                "Polymarket",
+                action,
+                action + SIZE_WINDOW,
+                lambda row: _strip_poly(row, info["token"], info.get("away_token") or ""),
+            )
+        except RuntimeError:
+            still.append(goal)
+            continue
+        if not complete:
+            goal["skip"] = "trade list incomplete"
+            continue
+        fill = fill_alert(trades, model, action)
+        if fill is None:
+            goal["skip"] = "no fill at the ask"
+            continue
+        alert = _open_alert(log, goal, info, model, fill, multiplier)
+        log["alerts"].append(alert)
+        goal["alert_id"] = alert["id"]
+        opened += 1
+    log["pending"] = still
+    return opened
+
+
+def watch_game(log: dict, game: dict, now: float) -> None:
+    """One live game. The first play-by-play only marks the goals already there."""
+    key = str(game["id"])
+    try:
+        payload = nhl.fetch_play_by_play(game["id"])
+    except RuntimeError:
+        return
+    goals = nhl_goals(payload)
+    fresh, seen, _joined = fresh_goals(log["seen"].get(key) or [], goals, key in log["joined"])
+    log["seen"][key] = seen
+    if key not in log["joined"]:
+        log["joined"][key] = iso(now)
+        return
+    info = _book(log, game)
+    for goal in fresh:
+        record = _queue(log, game, goal, now)
+        log["goals"].append(record)
+        if record["skip"] is None:
+            log["pending"].append(record)
+    _attach_clocks(log, info)
+
+
+def _score(team: dict | None):
+    value = (team or {}).get("score")
+    if isinstance(value, dict):
+        value = value.get("default")
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def settle(log: dict, games: list) -> int:
+    by_id = {game["id"]: game for game in games}
+    graded = 0
+    for alert in log["alerts"]:
+        if alert.get("status") == "settled":
+            continue
+        game = by_id.get(alert["game_id"])
+        if not game or game.get("gameState") not in FINAL_STATES:
+            continue
+        home = _score(game.get("homeTeam"))
+        away = _score(game.get("awayTeam"))
+        if home is None or away is None:
+            continue
+        won = home > away if alert["side"] == "home" else away > home
+        alert["won"] = bool(won)
+        alert["home_goals"] = home
+        alert["away_goals"] = away
+        alert["profit"] = round(evaluate._bet_profit(alert["price"], won) - alert["fee"], 4)
+        alert["status"] = "settled"
+        graded += 1
+    return graded
+
+
+def _fee_multiplier() -> float:
+    fees = lines._series_fee("KXNHLGAME")
+    if (fees.get("fee_type") or "").startswith("quadratic"):
+        return float(fees.get("fee_multiplier") or 1.0)
+    return 1.0
+
+
+def _note(games: list, new_goals: int, opened: int) -> str:
+    live_games = [game for game in games if game.get("gameState") in LIVE_STATES]
+    names = ", ".join(
+        f"{game['awayTeam']['abbrev']} at {game['homeTeam']['abbrev']}" for game in games[:8]
+    )
+    if not games:
+        return "No regular-season game is live or starting in this window."
+    if not live_games and new_goals == 0 and opened == 0:
+        return f"No game was live. Watched the slate ({names}). No goal, so no detection delay."
+    if new_goals == 0:
+        return f"Watched {names}. No new goal in this pass."
+    return f"Watched {names}. New goals: {new_goals}. Alerts opened: {opened}."
+
+
+def _still_needed(games: list, log: dict, now: float, started: float, budget: float) -> bool:
+    if log["pending"]:
+        return True
+    end = started + budget
+    for game in games:
+        state = game.get("gameState") or ""
+        if state in LIVE_STATES:
+            return True
+        start = start_of(game)
+        if state not in FINAL_STATES and start and now < start <= end:
+            return True
+    return False
+
+
+def _pause(games: list, log: dict) -> int:
+    if log["pending"] or any(game.get("gameState") in LIVE_STATES for game in games):
+        return POLL_SECONDS
+    return 60
+
+
+def _chain(started: float, budget: float, once: bool, chain: int, games: list, log: dict) -> None:
+    if os.path.exists(CHAIN_FLAG):
+        os.remove(CHAIN_FLAG)
+    if once or budget <= 0 or chain >= MAX_CHAIN:
+        return
+    if time.time() - started + 30 < budget:
+        return
+    still = [
+        game for game in games
+        if game.get("gameState") not in FINAL_STATES and in_window(game, time.time())
+    ]
+    if not still and not log["pending"]:
+        return
+    with open(CHAIN_FLAG, "w", encoding="utf-8") as handle:
+        handle.write(str(chain + 1))
+
+
+def run() -> dict:
+    """Poll the slate once, or through the window when a budget is set."""
+    log = load_log()
+    once = os.environ.get("ALERT_ONCE", "") in ("1", "true", "True")
+    budget = 0.0 if once else float(os.environ.get("ALERT_BUDGET_SECONDS", BUDGET_SECONDS))
+    chain = int(os.environ.get("ALERT_CHAIN", "0") or 0)
+    runner = os.environ.get("ALERT_RUNNER", "local")
+    started = time.time()
+    before = len(log["goals"])
+    opened = 0
+    settled_now = 0
+    watched = []
+    multiplier = _fee_multiplier()
+    while True:
+        now = time.time()
+        try:
+            games = paper._schedule_days(datetime.now(timezone.utc))
+        except RuntimeError as error:
+            if once:
+                watched = []
+                log["runs"].append({
+                    "at": iso(now),
+                    "runner": runner,
+                    "mode": "once",
+                    "games": [],
+                    "goals_seen": 0,
+                    "opened": 0,
+                    "settled_now": 0,
+                    "note": f"The schedule did not answer. {error}",
+                })
+                save_log(log)
+                return log
+            time.sleep(30)
+            if time.time() - started >= budget:
+                break
+            continue
+        watched = [game for game in games if in_window(game, now)]
+        for game in watched:
+            if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
+                _book(log, game)
+            if game.get("gameState") in LIVE_STATES:
+                watch_game(log, game, now)
+        opened += finalize(log, now, multiplier)
+        settled_now += settle(log, games)
+        save_log(log)
+        if once or budget <= 0 or time.time() - started >= budget:
+            break
+        if not _still_needed(watched, log, now, started, budget):
+            break
+        time.sleep(_pause(watched, log))
+    new_goals = len(log["goals"]) - before
+    log["runs"].append({
+        "at": iso(time.time()),
+        "runner": runner,
+        "mode": "once" if once else "window",
+        "chain": chain,
+        "games": [
+            {
+                "id": game["id"],
+                "away": game["awayTeam"]["abbrev"],
+                "home": game["homeTeam"]["abbrev"],
+                "state": game.get("gameState"),
+                "start": game.get("startTimeUTC"),
+            }
+            for game in watched
+        ],
+        "goals_seen": new_goals,
+        "opened": opened,
+        "settled_now": settled_now,
+        "note": _note(watched, new_goals, opened),
+    })
+    save_log(log)
+    _chain(started, budget, once, chain, watched, log)
+    print(log["runs"][-1]["note"])
+    summary = log["summary"]
+    delay = summary.get("avg_detection_delay")
+    delay_text = "no goal yet" if delay is None else f"{delay} seconds"
+    print(
+        f"alerts {summary['alerts']}, settled {summary['settled']}, "
+        f"goals seen {summary['goals_seen']}, detection delay {delay_text}"
+    )
+    return log
+
+
+if __name__ == "__main__":
+    run()

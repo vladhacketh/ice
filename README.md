@@ -71,6 +71,29 @@ python3 backtest/execute.py
 
 `execute.py` asks whether that goal bet could have been filled. The rules were set before the trades were read. The fill is the first taker buy of the token in the 30 seconds after a delay of 0, 15, 30, 60, or 120 seconds. 60 seconds is the one that is judged. One bet per game, the earliest goal whose fill covers the stake. A $50 bet and a $500 bet count only when that many dollars traded at or below the ask in the next minute. The historical Polymarket fee is charged, which is zero on these moneylines. A later 5 cent fee is shown beside it and is not the verdict. Real needs at least 100 games, a 90% range above zero, and a profit that remains after the best 10 games are removed. The edge dies at the first delay where that stops being true.
 
+## Paper goal alerts
+
+These rules were frozen on 2 December 2026, before the runner watched a live game. Do not change them because a week looks good or bad. This is paper only. No order is sent. The runner watches for two to three weeks and then stops being the question.
+
+- Regular-season games from 2 December 2026. A game that is already final is not backfilled. Goals already on the board the first time we see a live game are not alerts.
+- The NHL play-by-play has no wall clock. The goal time is the ESPN wall clock for that same goal. Detect time is when the job first sees the goal on the NHL feed. Detection delay is detect time minus goal time.
+- Regulation goals only. One alert per game.
+- The fair price is the frozen live win model after the goal: the pre-game close, then the score, the clock, and the manpower on that play.
+- We act 30 seconds after we detect the goal. That is the delay that still cleared the fill study. The 60-second row is not used.
+- The price is the first taker buy of that token in the 30 seconds after we can act. A last print is not a fill. A sale is not a buy.
+- Buy home when the model is more than 8 cents above that ask. Buy away when the away chance is more than 8 cents above that ask. If both clear, take the wider gap. Prices outside 5 to 95 cents are skipped.
+- The alert is logged only when at least $50 traded at or below that ask from the moment we can act through the next 60 seconds.
+- If another regulation goal appears before the alert is logged, and it is within 2 minutes of this goal, this goal is not an alert. An alert already in the log stays there.
+- Polymarket is the alert. Kalshi is the same moment, written beside it, not a second alert. The published fee is charged.
+- Grade at the final, overtime and shootout included. Profit is on $1 at the filled price. The $50 is the size we required, not a different payout.
+- `deliver()` is the hook for a later message. It sends nothing. No email, no Telegram, no secret in the repo.
+
+```bash
+python3 backtest/alert.py
+```
+
+A GitHub Actions job (`.github/workflows/goal-alert.yml`) runs that through each night's games from `main`. One job stays under six hours. If games are still on, it starts the next job. The log is committed to the `ice-paper` branch, as `paper/alerts.json`, not to `main` and not under `web/`. The job does not deploy the site.
+
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 
 What the replay refuses to do:

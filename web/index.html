@@ -65,6 +65,25 @@
       </table>
     </div>
     <p class="fine" id="execute-extra"></p>
+    <h2>Goal alerts, on paper</h2>
+    <p class="note" id="alert-note">The goal alert log has not been written into this folder yet.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Paper alerts</th>
+            <th class="num">Alerts</th>
+            <th class="num">Settled</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">Avg detection delay</th>
+          </tr>
+        </thead>
+        <tbody id="alert-table"></tbody>
+      </table>
+    </div>
+    <p class="note" id="alert-rules"></p>
+    <p class="fine" id="alert-status"></p>
     <h2>Two leads</h2>
     <p class="note" id="confirm-note">Loading the follow-up check…</p>
     <div id="confirm-verdicts"></div>
@@ -1071,7 +1090,52 @@
       }).catch(function () { return null; });
     }
 
-    Promise.all([loadJson("results.json"), loadJson("paper.json"), loadJson("live.json"), loadJson("execute.json")])
+    function showAlerts(report) {
+      const note = document.getElementById("alert-note");
+      const table = document.getElementById("alert-table");
+      const rules = document.getElementById("alert-rules");
+      const status = document.getElementById("alert-status");
+      if (!report) {
+        note.textContent = "The goal alert log has not been written into this folder yet.";
+        return;
+      }
+      const summary = report.summary || {};
+      const low = summary.roi_low === null || summary.roi_low === undefined ? "—" : pct(summary.roi_low);
+      const high = summary.roi_high === null || summary.roi_high === undefined ? "—" : pct(summary.roi_high);
+      const range = summary.roi_low === null || summary.roi_low === undefined ? "—" : low + " to " + high;
+      const delay = summary.avg_detection_delay === null || summary.avg_detection_delay === undefined
+        ? "—"
+        : summary.avg_detection_delay + "s";
+      table.appendChild(row([
+        "Polymarket goal",
+        String(summary.alerts || 0),
+        String(summary.settled || 0),
+        summary.roi === null || summary.roi === undefined ? "—" : pct(summary.roi),
+        range,
+        delay
+      ], 1));
+      (report.alerts || []).slice(0, 12).forEach(function (alert) {
+        const label = alert.away + " at " + alert.home + " (" + (alert.status || "open") + ", " + alert.side + ")";
+        table.appendChild(row([
+          label,
+          "1",
+          alert.status === "settled" ? "1" : "0",
+          alert.profit === null || alert.profit === undefined ? "—" : pct(alert.profit),
+          alert.price === null || alert.price === undefined ? "—" : (alert.price * 100).toFixed(1) + "¢",
+          alert.delay_seconds === null || alert.delay_seconds === undefined ? "—" : alert.delay_seconds + "s"
+        ], 1));
+      });
+      rules.textContent = report.rules || "";
+      const runs = report.runs || [];
+      const last = runs[runs.length - 1];
+      note.textContent = "Paper only. No order is sent. A goal already on the board when we join is not an alert. Detection delay is how late the NHL feed was, against the ESPN clock.";
+      if (last) {
+        const where = last.runner === "github-actions" ? "GitHub Actions" : "a local run";
+        status.textContent = "Last run " + last.at + " via " + where + ". " + (last.note || "");
+      }
+    }
+
+    Promise.all([loadJson("results.json"), loadJson("paper.json"), loadJson("live.json"), loadJson("execute.json"), loadJson("alerts.json")])
       .then(function (parts) {
         if (parts[0]) {
           show(parts[0]);
@@ -1082,6 +1146,7 @@
         }
         showForward(parts[1], parts[2]);
         showExecute(parts[3]);
+        showAlerts(parts[4]);
       });
   </script>
 </body>

@@ -517,6 +517,69 @@ def test_execution_fill():
     check(execute.JUDGED_DELAY == 60 and execute.live.LIVE_EDGE == 0.08, "the judged delay and the 8 cents stay put")
 
 
+def test_goal_alert_rules():
+    import alert
+    import execute
+
+    check(alert.ALERT_DELAY == 30 and alert.STAKE == 50, "the paper alert waits 30 seconds and needs $50")
+    check(alert.FILL_WAIT == 30 and alert.SIZE_WINDOW == 60, "the fill window and the size window stay the ones from the study")
+    check(alert.deliver({"id": "x"}) is None, "delivery sends nothing")
+    check(alert.delay_seconds(1_000_030, 1_000_000) == 30, "detection delay is when we saw it minus the goal clock")
+    check(alert.delay_seconds(1_000, None) is None, "a missing goal clock is not a made-up delay")
+    check(alert.action_time(1_000) == 1_030, "we can act 30 seconds after we detect the goal")
+    fresh, seen, joined = alert.fresh_goals([], [{"event_id": 1}, {"event_id": 2}], False)
+    check(fresh == [] and seen == [1, 2] and joined, "goals already on the board are not alerts")
+    fresh, seen, _joined = alert.fresh_goals(seen, [{"event_id": 2}, {"event_id": 3}], True)
+    check([item["event_id"] for item in fresh] == [3] and seen == [1, 2, 3], "only a goal that appears later is new")
+    goal = {"event_id": 3, "goal_time": 1000, "detect_time": 1010, "period_type": "REG"}
+    other = {"event_id": 4, "goal_time": 1100, "detect_time": 1110, "period_type": "REG"}
+    later = {"event_id": 5, "goal_time": 1300, "detect_time": 1310, "period_type": "REG"}
+    check(alert.other_goal_in_window(goal, [goal, other]), "a second goal inside 2 minutes blocks the first")
+    check(not alert.other_goal_in_window(goal, [goal, later]), "a goal after 2 minutes does not block the first")
+    check(not alert.regulation({"period_type": "OT", "period": 4}), "overtime is not an alert")
+    check(alert.regulation({"period_type": "REG", "period": 2}), "a regulation goal can be an alert")
+    trades = [
+        {"t": 1000, "p": 0.40, "s": 10, "side": "BUY", "token": "home"},
+        {"t": 1060, "p": 0.55, "s": 100, "side": "BUY", "token": "home"},
+        {"t": 1070, "p": 0.50, "s": 200, "side": "BUY", "token": "home"},
+        {"t": 1065, "p": 0.70, "s": 500, "side": "SELL", "token": "home"},
+        {"t": 1062, "p": 0.30, "s": 50, "side": "BUY", "token": "away"},
+    ]
+    check(alert.first_buy(trades, "home", 1060, 30) == execute.first_buy(trades, "home", 1060, 30), "the alert fill matches the study")
+    check(
+        abs(alert.notional_at_or_better(trades, "home", 1060, 60, 0.55) - execute.notional_at_or_better(trades, "home", 1060, 60, 0.55)) < 1e-6,
+        "the alert size matches the study",
+    )
+    filled = alert.fill_alert(trades, 0.70, 1060)
+    check(filled["side"] == "home" and filled["price"] == 0.55 and filled["dollars"] >= 50, "a $50 home ask under the model is an alert")
+    check(alert.fill_alert(trades, 0.50, 1060) is None, "an 8 cent gap that is not there is not an alert")
+    thin = [{"t": 1060, "p": 0.40, "s": 10, "side": "BUY", "token": "home"}]
+    check(alert.fill_alert(thin, 0.70, 1060) is None, "four dollars at the ask is not a $50 alert")
+    check(alert.has_alert([{"game_id": 7}], 7), "a game that already has an alert does not get a second one")
+    check(not alert.has_alert([], 7), "a game with no alert can still get one")
+    plays = [{
+        "scoringPlay": True,
+        "period": {"number": 1},
+        "clock": {"displayValue": "0:36"},
+        "homeScore": 1,
+        "awayScore": 0,
+        "wallclock": "2026-12-03T00:40:36Z",
+    }]
+    wall = alert.match_wallclock(plays, 1, "00:36", 1, 0)
+    check(wall == alert.live._unix("2026-12-03T00:40:36Z"), "the goal clock is the ESPN wall clock for that goal")
+    check(alert.match_wallclock(plays, 1, "00:36", 0, 1) is None, "a 0-0 mixup is not the same goal")
+    check(alert.delay_seconds(wall + 18, wall) == 18, "an 18 second lag is 18 seconds")
+    log = alert.blank_log()
+    log["goals"] = [
+        {"delay_seconds": 12},
+        {"delay_seconds": 18},
+        {"delay_seconds": None},
+    ]
+    alert.summarize(log)
+    check(log["summary"]["alerts"] == 0 and log["summary"]["roi"] is None, "no settled alert means no ROI")
+    check(log["summary"]["avg_detection_delay"] == 15.0, "the delay is the average of the goals we actually saw")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -534,6 +597,7 @@ def main():
     test_margin_fix_and_verdicts()
     test_paper_rules_and_live_model()
     test_execution_fill()
+    test_goal_alert_rules()
     print("All checks passed.")
 
 
