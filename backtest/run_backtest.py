@@ -15,6 +15,7 @@ import constants
 import download
 import evaluate
 import features
+import nextstudy
 import prepare
 import strategies
 import timing
@@ -50,6 +51,9 @@ def main() -> int:
     print("Strategy study")
     results["strategies"] = strategies.study(rows, results["probabilities"])
     _check(len(results["strategies"]["summary"]) == 5, "The strategy summary should be five lines.")
+    print("Totals, first half, and the Cup")
+    results.update(nextstudy.study(rows))
+    _check(len(results["next_summary"]) == 5, "The new summary should be five lines.")
     _check(results["timing"]["games"] > 900, "The price ladder is missing for most games.")
     listed_days = results["timing"]["median_days_listed"] or 0
     _check(10 <= listed_days <= 60, f"Markets look listed {listed_days} days out, which is not plausible.")
@@ -95,6 +99,7 @@ def main() -> int:
         "Goalie form uses every start since 2024/25 and is pulled toward average by 800 shots. The goalie weight itself is still the published number.",
         "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
         "The strategy tests stand on their own. Kalshi prices are the public candles. A thin market is dollars traded before puck drop, not the market's lifetime total. A streak uses only games already played.",
+        "Totals use 6.5 and 5.5, and the puck line is -1.5. The scale from chances to goals is frozen on 2024/25. A first-half stat has to line up in every season before it goes into the Cup rating. The 2026/27 Cup table is a preview, not a bet.",
         "NHL EDGE tracking is not used. MoneyPuck files are not used.",
         "No real bets were placed.",
     ]
@@ -121,6 +126,9 @@ def main() -> int:
         print(f"- {line}")
     print()
     for line in results["strategies"]["summary"]:
+        print(f"- {line}")
+    print()
+    for line in results["next_summary"]:
         print(f"- {line}")
     print()
     print(f"Wrote {page_path}")

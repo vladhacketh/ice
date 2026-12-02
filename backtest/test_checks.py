@@ -5,11 +5,15 @@
 
 import math
 
+import cup
 import evaluate
 import features
 import kalshi
+import lines
 import model
+import moneyball
 import strategies
+import teamgames
 import xg
 from download import pregame_dollars, snapshots
 
@@ -352,6 +356,72 @@ def test_gap_bet_uses_the_price_known_at_the_time():
     check(all(item["bets"] == 0 for item in agreed_bets), "equal prices are not a cheaper-side bet")
 
 
+def test_total_and_puck_line_rules():
+    # Poisson(6): P(7 or more) is about 0.394. The tail bin keeps the sum at 1.
+    over = lines.over_probability(6.0, 6.5)
+    check(abs(over - 0.3937) < 0.01, "over 6.5 when the mean is 6")
+    check(lines.over_probability(6.0, 6.5) > lines.over_probability(5.0, 6.5), "a higher mean makes the over more likely")
+    even = lines.cover_probability(3.0, 3.0)
+    check(even < 0.5, "equal teams do not cover -1.5 half the time")
+    check(lines.cover_probability(4.5, 2.0) > 0.6, "a much better team covers -1.5 most nights")
+    home = {"sportsMarketType": "spreads", "question": "Spread: Capitals (-1.5)", "outcomes": '["Capitals","Islanders"]'}
+    away = {"sportsMarketType": "spreads", "question": "Spread: Islanders (-1.5)", "outcomes": '["Islanders","Capitals"]'}
+    plus = {"sportsMarketType": "spreads", "question": "Spread: Islanders (+1.5)", "outcomes": '["Islanders","Capitals"]'}
+    side, market = lines.choose_puck_line([away, plus, home], "Capitals", "Islanders")
+    check(side == "home" and market is home, "the home -1.5 is the puck line, and +1.5 is not")
+
+
+def test_first_half_does_not_include_game_42():
+    games = [{"date": f"2025-10-{day:02d}", "id": day} for day in range(1, 51)]
+    first, rest = moneyball.split_team_games(games)
+    check(len(first) == 41 and rest[0]["id"] == 42, "game 42 is not in the first half")
+    # A team that has not finished 41 games is not labeled, even if its luck looks bad.
+    rows = []
+    for index in range(10):
+        rows.append({
+            "season": 20232024,
+            "team": f"T{index}",
+            "label_date": f"2023-12-{index + 1:02d}",
+            "first": {"xg_share": 0.60, "luck": -5},
+        })
+    check(moneyball.label_unlucky(rows) == {}, "ten teams are not enough for a median label")
+
+
+def test_cup_bracket_and_simulation():
+    teams = [
+        {"abbrev": "NYR", "conference": "E", "division": "M", "division_rank": 1, "wildcard": 0, "points": 114, "league_rank": 1},
+        {"abbrev": "CAR", "conference": "E", "division": "M", "division_rank": 2, "wildcard": 0, "points": 111, "league_rank": 2},
+        {"abbrev": "NYI", "conference": "E", "division": "M", "division_rank": 3, "wildcard": 0, "points": 94, "league_rank": 8},
+        {"abbrev": "WSH", "conference": "E", "division": "M", "division_rank": 4, "wildcard": 2, "points": 91, "league_rank": 12},
+        {"abbrev": "FLA", "conference": "E", "division": "A", "division_rank": 1, "wildcard": 0, "points": 110, "league_rank": 3},
+        {"abbrev": "BOS", "conference": "E", "division": "A", "division_rank": 2, "wildcard": 0, "points": 109, "league_rank": 4},
+        {"abbrev": "TOR", "conference": "E", "division": "A", "division_rank": 3, "wildcard": 0, "points": 102, "league_rank": 6},
+        {"abbrev": "TBL", "conference": "E", "division": "A", "division_rank": 4, "wildcard": 1, "points": 98, "league_rank": 10},
+        {"abbrev": "DAL", "conference": "W", "division": "C", "division_rank": 1, "wildcard": 0, "points": 113, "league_rank": 2},
+        {"abbrev": "WPG", "conference": "W", "division": "C", "division_rank": 2, "wildcard": 0, "points": 110, "league_rank": 5},
+        {"abbrev": "COL", "conference": "W", "division": "C", "division_rank": 3, "wildcard": 0, "points": 107, "league_rank": 6},
+        {"abbrev": "NSH", "conference": "W", "division": "C", "division_rank": 4, "wildcard": 1, "points": 99, "league_rank": 9},
+        {"abbrev": "VAN", "conference": "W", "division": "P", "division_rank": 1, "wildcard": 0, "points": 109, "league_rank": 4},
+        {"abbrev": "EDM", "conference": "W", "division": "P", "division_rank": 2, "wildcard": 0, "points": 104, "league_rank": 7},
+        {"abbrev": "LAK", "conference": "W", "division": "P", "division_rank": 3, "wildcard": 0, "points": 99, "league_rank": 11},
+        {"abbrev": "VGK", "conference": "W", "division": "P", "division_rank": 4, "wildcard": 2, "points": 98, "league_rank": 13},
+    ]
+    pairs = {tuple(sorted((left["abbrev"], right["abbrev"]))) for left, right in cup.round_one(teams)}
+    check(("NYR", "WSH") in pairs, "the better division winner plays the worse wild card")
+    check(("FLA", "TBL") in pairs and ("BOS", "TOR") in pairs, "the other division winner plays the better wild card, and 2 plays 3")
+    check(("DAL", "VGK") in pairs and ("NSH", "VAN") in pairs, "the West uses the same wild-card rule")
+    p_home = cup.game_probability(0, 0, True)
+    p_away = cup.game_probability(0, 0, False)
+    series = cup.series_win_probability(p_home, p_away)
+    check(0.50 < series < 0.60, "home ice makes a series win a little more likely than a coin flip")
+    matchups = cup.round_one(teams)
+    chances = cup.simulate(matchups, {team["abbrev"]: 0.0 for team in teams}, n=2000, seed=1)
+    check(abs(sum(chances.values()) - 1) < 1e-9, "the simulated Cup chances add up to 1")
+    check("OTT" not in chances, "a team outside the bracket is not given a Cup chance")
+    future = {"gameType": 2, "gameState": "FUT", "homeTeam": {"score": None}}
+    check(not teamgames.is_finished_regular(future), "a game that has not been played is not in the rating")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -363,6 +433,9 @@ def main():
     test_streak_ignores_tonight_and_does_not_cross_the_summer()
     test_kalshi_ticker_fee_and_cutoff()
     test_gap_bet_uses_the_price_known_at_the_time()
+    test_total_and_puck_line_rules()
+    test_first_half_does_not_include_game_42()
+    test_cup_bracket_and_simulation()
     print("All checks passed.")
 
 

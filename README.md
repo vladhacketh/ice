@@ -38,6 +38,8 @@ A good run prints whether our number beat Polymarket's, which factors helped, an
 
 The Kalshi test uses Kalshi's public price history, with no key. The quiet-market split uses dollars traded before puck drop. The lifetime total on the market page includes the game itself, so it is not used. The streak uses only games already played. The cutoffs (5 cents, 3 wins, 3 goals, the thinnest third) were set before looking at the results.
 
+The same command also checks the other 2025/26 prices (totals at 6.5 and 5.5, the -1.5 puck line, and Kalshi anytime goals when the public history covers enough games), which first-half team stats still show up in the second half, and a Stanley Cup simulation from the stats that held up. The 2026/27 Cup table on the page is a preview, not a bet. Player props and period markets are counted, and a type with fewer than 200 games is stopped.
+
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 
 What the replay refuses to do:

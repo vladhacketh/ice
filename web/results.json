@@ -718,6 +718,815 @@
       "None of the three cleared the noise. Nothing here is a bet."
     ]
   },
+  "other_bets": {
+    "finding": "Polymarket's game series in the regular season had 3095 totals on 1308 events and 1693 spreads on 1308 events. No player props and no period markets in that series. Over 6.5, 12 hours out was 1059 games, model log loss 0.7029, price 0.6839. The price was closer than our number, by more than the noise. Over 5.5, 12 hours out was 879 games, model log loss 0.6894, price 0.68. The price was closer than our number, by more than the noise. Puck line -1.5, 12 hours out was 1093 games, model log loss 0.6333, price 0.6223. The price was closer than our number, by more than the noise. Anytime-goal markets covered 907 games and 33013 listed markets. The median listed market never traded. 4686 had a last trade before puck drop. Our number was closer than the price, by more than the noise. Almost none had a trade 12 hours out, so there is no closing-line check. The test uses the last trade before puck drop. Points markets covered 889 games. They are the same kind of player bet, and this pass does not price them a second time. Polymarket's NHL game series has no period markets. Kalshi's 1st-period series covered 0 regular-season games in 2025/26 (0 markets). That is under 200, so the period model stops.",
+    "inventory": {
+      "rows": [
+        {
+          "type": "moneyline",
+          "where": "Polymarket",
+          "markets": 1312,
+          "games": 1312,
+          "median_lifetime_volume": 603778.0,
+          "volume_unit": "dollars, lifetime, includes the game itself"
+        },
+        {
+          "type": "totals",
+          "where": "Polymarket",
+          "markets": 3095,
+          "games": 1308,
+          "median_lifetime_volume": 6920.0,
+          "volume_unit": "dollars, lifetime, includes the game itself"
+        },
+        {
+          "type": "spreads",
+          "where": "Polymarket",
+          "markets": 1693,
+          "games": 1308,
+          "median_lifetime_volume": 3393.0,
+          "volume_unit": "dollars, lifetime, includes the game itself"
+        }
+      ],
+      "other_types": [],
+      "total_lines": {
+        "1.5": 2,
+        "2.5": 8,
+        "3.5": 17,
+        "4.5": 403,
+        "5.5": 1004,
+        "6.5": 1202,
+        "7.5": 413,
+        "8.5": 24,
+        "9.5": 11,
+        "10.5": 4,
+        "11.5": 4,
+        "12.5": 2,
+        "13.5": 1
+      },
+      "spread_minus_15": 1602
+    },
+    "scale": 1.859,
+    "league_xg": 1.62,
+    "median_lifetime_volume": {
+      "over_6_5": 12732.0,
+      "over_5_5": 8830.0,
+      "puck_line": 4115.0,
+      "unit": "dollars, lifetime, includes the game itself"
+    },
+    "lines": [
+      {
+        "name": "Over 6.5 at the close",
+        "plain": "Actual starter. Last trade.",
+        "games": 1076,
+        "model_log_loss": 0.7025,
+        "market_log_loss": 0.6816,
+        "gap_low": 0.0086,
+        "gap_high": 0.0321,
+        "closer": "The price was closer than our number, by more than the noise.",
+        "bets": {
+          "bets": 816,
+          "wins": 439,
+          "roi": 0.0148,
+          "mean_clv": null,
+          "roi_low": -0.039,
+          "roi_high": 0.0684,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -3.9% to +6.8%."
+        },
+        "stopped": false
+      },
+      {
+        "name": "Over 6.5, 12 hours out",
+        "plain": "Usual goalie. This is the bet we judge.",
+        "games": 1059,
+        "model_log_loss": 0.7029,
+        "market_log_loss": 0.6839,
+        "gap_low": 0.0061,
+        "gap_high": 0.033,
+        "closer": "The price was closer than our number, by more than the noise.",
+        "bets": {
+          "bets": 884,
+          "wins": 486,
+          "roi": 0.0282,
+          "mean_clv": -0.0013,
+          "roi_low": -0.0234,
+          "roi_high": 0.082,
+          "clv_low": -0.0027,
+          "clv_high": 0.0002,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -2.3% to +8.2%. Closing-line value of -0.1 cents is inside the noise too."
+        },
+        "stopped": false
+      },
+      {
+        "name": "Over 5.5 at the close",
+        "plain": "Actual starter. Last trade.",
+        "games": 896,
+        "model_log_loss": 0.6887,
+        "market_log_loss": 0.681,
+        "gap_low": -0.0005,
+        "gap_high": 0.0156,
+        "closer": "The gap between our number and the price sits inside the noise.",
+        "bets": {
+          "bets": 470,
+          "wins": 223,
+          "roi": 0.0687,
+          "mean_clv": null,
+          "roi_low": -0.0154,
+          "roi_high": 0.1446,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -1.5% to +14.5%."
+        },
+        "stopped": false
+      },
+      {
+        "name": "Over 5.5, 12 hours out",
+        "plain": "Usual goalie. Scored even if 6.5 looks better.",
+        "games": 879,
+        "model_log_loss": 0.6894,
+        "market_log_loss": 0.68,
+        "gap_low": 0.0007,
+        "gap_high": 0.0188,
+        "closer": "The price was closer than our number, by more than the noise.",
+        "bets": {
+          "bets": 479,
+          "wins": 217,
+          "roi": 0.0202,
+          "mean_clv": -0.002,
+          "roi_low": -0.0625,
+          "roi_high": 0.1053,
+          "clv_low": -0.0039,
+          "clv_high": -0.0002,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -6.2% to +10.5%. The price moved against us by 0.2 cents, and that drift is outside the noise (-0.4 to -0.0 cents)."
+        },
+        "stopped": false
+      },
+      {
+        "name": "Puck line -1.5 at the close",
+        "plain": "Home team's line when it exists. Actual starter.",
+        "games": 1103,
+        "model_log_loss": 0.6298,
+        "market_log_loss": 0.6204,
+        "gap_low": -0.0017,
+        "gap_high": 0.0191,
+        "closer": "The gap between our number and the price sits inside the noise.",
+        "bets": {
+          "bets": 707,
+          "wins": 461,
+          "roi": 0.0527,
+          "mean_clv": null,
+          "roi_low": 0.0056,
+          "roi_high": 0.1009,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +0.6% to +10.1%."
+        },
+        "stopped": false
+      },
+      {
+        "name": "Puck line -1.5, 12 hours out",
+        "plain": "Usual goalie. One side per game.",
+        "games": 1093,
+        "model_log_loss": 0.6333,
+        "market_log_loss": 0.6223,
+        "gap_low": 0.0007,
+        "gap_high": 0.0218,
+        "closer": "The price was closer than our number, by more than the noise.",
+        "bets": {
+          "bets": 710,
+          "wins": 470,
+          "roi": 0.0691,
+          "mean_clv": 0.0006,
+          "roi_low": 0.0205,
+          "roi_high": 0.1165,
+          "clv_low": -0.0009,
+          "clv_high": 0.0022,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +2.1% to +11.7%. Closing-line value of +0.1 cents is inside the noise too."
+        },
+        "stopped": false
+      }
+    ],
+    "bets": [
+      {
+        "name": "Over 6.5 at the close",
+        "plain": "Actual starter. Last trade.",
+        "bets": 816,
+        "wins": 439,
+        "roi": 0.0148,
+        "mean_clv": null,
+        "roi_low": -0.039,
+        "roi_high": 0.0684,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -3.9% to +6.8%."
+      },
+      {
+        "name": "Over 6.5, 12 hours out",
+        "plain": "Usual goalie. This is the bet we judge.",
+        "bets": 884,
+        "wins": 486,
+        "roi": 0.0282,
+        "mean_clv": -0.0013,
+        "roi_low": -0.0234,
+        "roi_high": 0.082,
+        "clv_low": -0.0027,
+        "clv_high": 0.0002,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -2.3% to +8.2%. Closing-line value of -0.1 cents is inside the noise too."
+      },
+      {
+        "name": "Over 5.5 at the close",
+        "plain": "Actual starter. Last trade.",
+        "bets": 470,
+        "wins": 223,
+        "roi": 0.0687,
+        "mean_clv": null,
+        "roi_low": -0.0154,
+        "roi_high": 0.1446,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -1.5% to +14.5%."
+      },
+      {
+        "name": "Over 5.5, 12 hours out",
+        "plain": "Usual goalie. Scored even if 6.5 looks better.",
+        "bets": 479,
+        "wins": 217,
+        "roi": 0.0202,
+        "mean_clv": -0.002,
+        "roi_low": -0.0625,
+        "roi_high": 0.1053,
+        "clv_low": -0.0039,
+        "clv_high": -0.0002,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -6.2% to +10.5%. The price moved against us by 0.2 cents, and that drift is outside the noise (-0.4 to -0.0 cents)."
+      },
+      {
+        "name": "Puck line -1.5 at the close",
+        "plain": "Home team's line when it exists. Actual starter.",
+        "bets": 707,
+        "wins": 461,
+        "roi": 0.0527,
+        "mean_clv": null,
+        "roi_low": 0.0056,
+        "roi_high": 0.1009,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +0.6% to +10.1%."
+      },
+      {
+        "name": "Puck line -1.5, 12 hours out",
+        "plain": "Usual goalie. One side per game.",
+        "bets": 710,
+        "wins": 470,
+        "roi": 0.0691,
+        "mean_clv": 0.0006,
+        "roi_low": 0.0205,
+        "roi_high": 0.1165,
+        "clv_low": -0.0009,
+        "clv_high": 0.0022,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +2.1% to +11.7%. Closing-line value of +0.1 cents is inside the noise too."
+      }
+    ],
+    "kalshi": {
+      "fee_type": "quadratic",
+      "rows": [
+        {
+          "name": "Kalshi over 6.5, 12 hours out",
+          "plain": "The price was closer than our number, by more than the noise.",
+          "stopped": false,
+          "games": 973,
+          "model_log_loss": 0.707,
+          "market_log_loss": 0.6838,
+          "bets": 808,
+          "wins": 437,
+          "roi": -0.0261,
+          "mean_clv": -0.0039,
+          "roi_low": -0.0777,
+          "roi_high": 0.0289,
+          "clv_low": -0.0059,
+          "clv_high": -0.0019,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -7.8% to +2.9%. The price moved against us by 0.4 cents, and that drift is outside the noise (-0.6 to -0.2 cents)."
+        },
+        {
+          "name": "Kalshi over 5.5, 12 hours out",
+          "plain": "The price was closer than our number, by more than the noise.",
+          "stopped": false,
+          "games": 816,
+          "model_log_loss": 0.6893,
+          "market_log_loss": 0.6792,
+          "bets": 455,
+          "wins": 197,
+          "roi": -0.0487,
+          "mean_clv": -0.0022,
+          "roi_low": -0.1366,
+          "roi_high": 0.0448,
+          "clv_low": -0.0048,
+          "clv_high": 0.0002,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -13.7% to +4.5%. Closing-line value of -0.2 cents is inside the noise too."
+        },
+        {
+          "name": "Kalshi puck line -1.5, 12 hours out",
+          "plain": "The gap between our number and the price sits inside the noise.",
+          "stopped": false,
+          "games": 1037,
+          "model_log_loss": 0.6373,
+          "market_log_loss": 0.6329,
+          "bets": 721,
+          "wins": 474,
+          "roi": 0.0592,
+          "mean_clv": 0.0051,
+          "roi_low": 0.0087,
+          "roi_high": 0.1111,
+          "clv_low": 0.003,
+          "clv_high": 0.0075,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +0.9% to +11.1%. The price moved our way by 0.5 cents, and that drift is outside the noise (0.3 to 0.8 cents)."
+        }
+      ],
+      "note": "Kalshi's price is the last trade in the public candle. The fee is the taker fee when the series charges one."
+    },
+    "props": {
+      "stopped": false,
+      "games": 907,
+      "markets": 33013,
+      "median_lifetime_contracts": 0.0,
+      "points_games": 889,
+      "points_markets": 38699,
+      "points_median_lifetime_contracts": 0.0,
+      "finding": "Anytime-goal markets covered 907 games and 33013 listed markets. The median listed market never traded. 4686 had a last trade before puck drop. Our number was closer than the price, by more than the noise. Almost none had a trade 12 hours out, so there is no closing-line check. The test uses the last trade before puck drop. Points markets covered 889 games. They are the same kind of player bet, and this pass does not price them a second time.",
+      "close": {
+        "games": 4686,
+        "model_log_loss": 0.5155,
+        "market_log_loss": 0.5265,
+        "closer": "Our number was closer than the price, by more than the noise."
+      },
+      "early": null,
+      "bets": [
+        {
+          "name": "Anytime goal at the close",
+          "plain": "Shrunk goals per game. Actual roster. Last trade.",
+          "bets": 1326,
+          "wins": 910,
+          "roi": 0.1024,
+          "mean_clv": null,
+          "roi_low": 0.0446,
+          "roi_high": 0.1657,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +4.5% to +16.6%."
+        }
+      ]
+    },
+    "periods": {
+      "stopped": true,
+      "games": 0,
+      "markets": 0,
+      "median_lifetime_contracts": null,
+      "polymarket": true,
+      "finding": "Polymarket's NHL game series has no period markets. Kalshi's 1st-period series covered 0 regular-season games in 2025/26 (0 markets). That is under 200, so the period model stops."
+    }
+  },
+  "moneyball": {
+    "finding": "Held up: Chance quality share, Power play minus penalty kill. First-half luck also lined up with the second half, so it was not all luck. The unlucky good teams won 49% of their second-half games. The lucky good teams won 57%. The pretend bet is still $1 on the unlucky team, which is the bet we agreed to before looking. 304 bets at the close, -3.5% ROI. The profit sits inside the noise. A 90% range for the ROI is -12.8% to +6.0%.",
+    "stats": [
+      {
+        "id": "xg_share",
+        "name": "Chance quality share",
+        "seasons": {
+          "20232024": 0.616,
+          "20242025": 0.578,
+          "20252026": 0.526
+        },
+        "average": 0.573,
+        "holds_up": true,
+        "playoff_rounds": 0.447,
+        "luck": false
+      },
+      {
+        "id": "gsax",
+        "name": "Goalie goals saved per 60",
+        "seasons": {
+          "20232024": 0.061,
+          "20242025": 0.348,
+          "20252026": -0.176
+        },
+        "average": 0.078,
+        "holds_up": false,
+        "playoff_rounds": -0.01,
+        "luck": false
+      },
+      {
+        "id": "special",
+        "name": "Power play minus penalty kill",
+        "seasons": {
+          "20232024": 0.667,
+          "20242025": 0.243,
+          "20252026": 0.237
+        },
+        "average": 0.382,
+        "holds_up": true,
+        "playoff_rounds": 0.389,
+        "luck": false
+      },
+      {
+        "id": "depth",
+        "name": "Goals from outside the top 3 scorers",
+        "seasons": {
+          "20232024": -0.225,
+          "20242025": -0.338,
+          "20252026": -0.189
+        },
+        "average": -0.251,
+        "holds_up": false,
+        "playoff_rounds": -0.154,
+        "luck": false
+      },
+      {
+        "id": "pdo",
+        "name": "PDO, shooting plus save rate",
+        "seasons": {
+          "20232024": 0.409,
+          "20242025": 0.593,
+          "20252026": 0.12
+        },
+        "average": 0.374,
+        "holds_up": false,
+        "playoff_rounds": 0.111,
+        "luck": true
+      },
+      {
+        "id": "luck",
+        "name": "Goal difference minus chance difference",
+        "seasons": {
+          "20232024": 0.648,
+          "20242025": 0.62,
+          "20252026": 0.193
+        },
+        "average": 0.487,
+        "holds_up": false,
+        "playoff_rounds": 0.298,
+        "luck": true
+      }
+    ],
+    "held": [
+      "xg_share",
+      "special"
+    ],
+    "groups": [
+      {
+        "season": "2023/24",
+        "teams": 32,
+        "unlucky_teams": 6,
+        "unlucky_second_half": 0.492,
+        "lucky_teams": 12,
+        "lucky_second_half": 0.573
+      },
+      {
+        "season": "2024/25",
+        "teams": 32,
+        "unlucky_teams": 6,
+        "unlucky_second_half": 0.476,
+        "lucky_teams": 10,
+        "lucky_second_half": 0.566
+      },
+      {
+        "season": "2025/26",
+        "teams": 32,
+        "unlucky_teams": 11,
+        "unlucky_second_half": 0.499,
+        "lucky_teams": 7,
+        "lucky_second_half": 0.557
+      }
+    ],
+    "bets": [
+      {
+        "name": "Unlucky team, 12 hours out",
+        "plain": "Flat $1. No edge cutoff. Usual price, then the close.",
+        "bets": 304,
+        "wins": 152,
+        "roi": -0.0269,
+        "mean_clv": 0.0041,
+        "roi_low": -0.1293,
+        "roi_high": 0.0699,
+        "clv_low": 0.0019,
+        "clv_high": 0.0065,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -12.9% to +7.0%. The price moved our way by 0.4 cents, and that drift is outside the noise (0.2 to 0.7 cents). It is too small to bet."
+      },
+      {
+        "name": "Unlucky team at the close",
+        "plain": "Flat $1 on that team. This is the bet we judge.",
+        "bets": 304,
+        "wins": 152,
+        "roi": -0.0346,
+        "mean_clv": null,
+        "roi_low": -0.1277,
+        "roi_high": 0.0596,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -12.8% to +6.0%."
+      }
+    ],
+    "unlucky_teams": [
+      {
+        "season": 20232024,
+        "team": "BUF",
+        "xg_share": 0.509,
+        "luck": -18.33
+      },
+      {
+        "season": 20232024,
+        "team": "MIN",
+        "xg_share": 0.508,
+        "luck": -19.96
+      },
+      {
+        "season": 20232024,
+        "team": "NJD",
+        "xg_share": 0.505,
+        "luck": -2.26
+      },
+      {
+        "season": 20232024,
+        "team": "NSH",
+        "xg_share": 0.504,
+        "luck": -4.11
+      },
+      {
+        "season": 20232024,
+        "team": "NYI",
+        "xg_share": 0.497,
+        "luck": -8.12
+      },
+      {
+        "season": 20232024,
+        "team": "SEA",
+        "xg_share": 0.517,
+        "luck": -4.65
+      },
+      {
+        "season": 20242025,
+        "team": "BOS",
+        "xg_share": 0.508,
+        "luck": -20.72
+      },
+      {
+        "season": 20242025,
+        "team": "CBJ",
+        "xg_share": 0.504,
+        "luck": -10.93
+      },
+      {
+        "season": 20242025,
+        "team": "CGY",
+        "xg_share": 0.515,
+        "luck": -19.24
+      },
+      {
+        "season": 20242025,
+        "team": "OTT",
+        "xg_share": 0.514,
+        "luck": -1.19
+      },
+      {
+        "season": 20242025,
+        "team": "PHI",
+        "xg_share": 0.512,
+        "luck": -26.21
+      },
+      {
+        "season": 20242025,
+        "team": "UTA",
+        "xg_share": 0.524,
+        "luck": -11.71
+      },
+      {
+        "season": 20252026,
+        "team": "CAR",
+        "xg_share": 0.562,
+        "luck": -9.33
+      },
+      {
+        "season": 20252026,
+        "team": "CBJ",
+        "xg_share": 0.504,
+        "luck": -14.44
+      },
+      {
+        "season": 20252026,
+        "team": "CGY",
+        "xg_share": 0.531,
+        "luck": -18.09
+      },
+      {
+        "season": 20252026,
+        "team": "FLA",
+        "xg_share": 0.531,
+        "luck": -10.29
+      },
+      {
+        "season": 20252026,
+        "team": "LAK",
+        "xg_share": 0.512,
+        "luck": -2.37
+      },
+      {
+        "season": 20252026,
+        "team": "NJD",
+        "xg_share": 0.515,
+        "luck": -14.97
+      },
+      {
+        "season": 20252026,
+        "team": "NSH",
+        "xg_share": 0.497,
+        "luck": -19.09
+      },
+      {
+        "season": 20252026,
+        "team": "NYR",
+        "xg_share": 0.495,
+        "luck": -4.68
+      },
+      {
+        "season": 20252026,
+        "team": "OTT",
+        "xg_share": 0.557,
+        "luck": -15.03
+      },
+      {
+        "season": 20252026,
+        "team": "UTA",
+        "xg_share": 0.547,
+        "luck": -5.43
+      },
+      {
+        "season": 20252026,
+        "team": "VGK",
+        "xg_share": 0.521,
+        "luck": -2.76
+      }
+    ]
+  },
+  "cup": {
+    "finding": "The rating is the stats that held up (xg_share, special). Three Cups is not a test that can prove anything. 2023/24 FLA: our number 8.5%, Polymarket 11.5%. 2024/25 FLA: our number 6.5%, Polymarket 10.0%. 2025/26 CAR: our number 22.2%, Polymarket 13.5%. The 2026/27 table is a preview, not a bet.",
+    "rows": [
+      {
+        "season": "2023/24",
+        "winner": "FLA",
+        "model": 0.0849,
+        "model_rank": 4,
+        "polymarket": 0.115,
+        "polymarket_rank": 2,
+        "polymarket_march": null,
+        "kalshi": null,
+        "kalshi_rank": null,
+        "field": 16,
+        "rating": "stats"
+      },
+      {
+        "season": "2024/25",
+        "winner": "FLA",
+        "model": 0.0647,
+        "model_rank": 9,
+        "polymarket": 0.1,
+        "polymarket_rank": 3,
+        "polymarket_march": 0.1,
+        "kalshi": 0.12,
+        "kalshi_rank": 2,
+        "field": 16,
+        "rating": "stats"
+      },
+      {
+        "season": "2025/26",
+        "winner": "CAR",
+        "model": 0.2216,
+        "model_rank": 1,
+        "polymarket": 0.135,
+        "polymarket_rank": 3,
+        "polymarket_march": 0.105,
+        "kalshi": 0.15,
+        "kalshi_rank": 2,
+        "field": 16,
+        "rating": "stats"
+      }
+    ],
+    "preview": {
+      "label": "Not a bet. If the 2026/27 season ended on 2 December 2026. Prices are the ones on the page that day.",
+      "rating": "stats",
+      "held": [
+        "xg_share",
+        "special"
+      ],
+      "rows": [
+        {
+          "team": "CAR",
+          "model": 0.2871,
+          "polymarket": 0.145,
+          "kalshi": 0.19
+        },
+        {
+          "team": "VGK",
+          "model": 0.1551,
+          "polymarket": 0.075,
+          "kalshi": 0.07
+        },
+        {
+          "team": "FLA",
+          "model": 0.0917,
+          "polymarket": 0.055,
+          "kalshi": 0.08
+        },
+        {
+          "team": "UTA",
+          "model": 0.0723,
+          "polymarket": 0.0215,
+          "kalshi": 0.04
+        },
+        {
+          "team": "DAL",
+          "model": 0.0706,
+          "polymarket": 0.055,
+          "kalshi": 0.06
+        },
+        {
+          "team": "COL",
+          "model": 0.0704,
+          "polymarket": 0.085,
+          "kalshi": 0.11
+        },
+        {
+          "team": "TBL",
+          "model": 0.0622,
+          "polymarket": 0.065,
+          "kalshi": 0.07
+        },
+        {
+          "team": "EDM",
+          "model": 0.0385,
+          "polymarket": 0.125,
+          "kalshi": 0.1
+        },
+        {
+          "team": "MIN",
+          "model": 0.0346,
+          "polymarket": 0.1005,
+          "kalshi": 0.11
+        },
+        {
+          "team": "NJD",
+          "model": 0.0244,
+          "polymarket": 0.0605,
+          "kalshi": 0.08
+        },
+        {
+          "team": "NYI",
+          "model": 0.0222,
+          "polymarket": 0.0055,
+          "kalshi": 0.01
+        },
+        {
+          "team": "BOS",
+          "model": 0.0217,
+          "polymarket": 0.0265,
+          "kalshi": 0.03
+        },
+        {
+          "team": "NSH",
+          "model": 0.0215,
+          "polymarket": 0.0065,
+          "kalshi": 0.01
+        },
+        {
+          "team": "OTT",
+          "model": 0.0145,
+          "polymarket": 0.0305,
+          "kalshi": 0.04
+        },
+        {
+          "team": "MTL",
+          "model": 0.0109,
+          "polymarket": 0.055,
+          "kalshi": 0.06
+        },
+        {
+          "team": "SEA",
+          "model": 0.0023,
+          "polymarket": 0.0035,
+          "kalshi": 0.01
+        }
+      ]
+    },
+    "held": [
+      "xg_share",
+      "special"
+    ]
+  },
+  "next_summary": [
+    "Totals and the puck line both had more than 200 games. The price was closer than our number, by more than the noise on over 6.5. The price was closer than our number, by more than the noise on the puck line. The 12-hour puck-line bet still made +6.9% ROI, noise +2.1% to +11.7%. Almost every one of those bets was against the favorite laying -1.5, because our total model thinks blowouts are rarer than they are. Closing-line value was +0.1 cents. That drift is inside the noise.",
+    "Anytime goals: 907 games, 33013 listed markets, 4686 with a pre-game trade. Model log loss 0.5155, price 0.5265. The close bet made +10.2% ROI, noise +4.5% to +16.6%. There was no 12-hour trade to compare. Polymarket's NHL game series has no period markets. Kalshi's 1st-period series covered 0 regular-season games in 2025/26 (0 markets). That is under 200, so the period model stops.",
+    "First-half chance quality and special teams held up. Luck was not all luck: unlucky good teams won about 49% in the second half, lucky good teams about 57%. Betting the unlucky teams at the close: -3.5% ROI, noise -12.8% to +6.0%.",
+    "Three Cups, not proof. 2023/24 FLA model 8% (rank 4), Polymarket 12% (rank 2), no Kalshi price. 2024/25 FLA model 6% (rank 9), Polymarket 10% (rank 3), Kalshi 12%. 2025/26 CAR model 22% (rank 1), Polymarket 14% (rank 3), Kalshi 15%.",
+    "The totals did not beat the price, and the unlucky-team bet did not either. The puck-line and anytime-goal bets made money in this one season. The puck line was not confirmed by the closing line, and the goal props had no 12-hour price. The 2026/27 Cup table is not a bet."
+  ],
   "early_price_kinds": {
     "24h": 1162
   },
@@ -757,6 +1566,7 @@
     "Goalie form uses every start since 2024/25 and is pulled toward average by 800 shots. The goalie weight itself is still the published number.",
     "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
     "The strategy tests stand on their own. Kalshi prices are the public candles. A thin market is dollars traded before puck drop, not the market's lifetime total. A streak uses only games already played.",
+    "Totals use 6.5 and 5.5, and the puck line is -1.5. The scale from chances to goals is frozen on 2024/25. A first-half stat has to line up in every season before it goes into the Cup rating. The 2026/27 Cup table is a preview, not a bet.",
     "NHL EDGE tracking is not used. MoneyPuck files are not used.",
     "No real bets were placed."
   ]
