@@ -1527,6 +1527,256 @@
     "Three Cups, not proof. 2023/24 FLA model 8% (rank 4), Polymarket 12% (rank 2), no Kalshi price. 2024/25 FLA model 6% (rank 9), Polymarket 10% (rank 3), Kalshi 12%. 2025/26 CAR model 22% (rank 1), Polymarket 14% (rank 3), Kalshi 15%.",
     "The totals did not beat the price, and the unlucky-team bet did not either. The puck-line and anytime-goal bets made money in this one season. The puck line was not confirmed by the closing line, and the goal props had no 12-hour price. The 2026/27 Cup table is not a bet."
   ],
+  "confirm": {
+    "verdicts": [
+      {
+        "lead": "Puck line -1.5 fade, polymarket",
+        "verdict": "maybe",
+        "clock": "h24",
+        "counts": {
+          "open": 1102,
+          "h24": 1072,
+          "h12": 1093,
+          "close": 1103
+        },
+        "bets": 1072,
+        "roi": 0.0743,
+        "roi_low": 0.0331,
+        "roi_high": 0.1126,
+        "mean_clv": 0.0139,
+        "clv_low": 0.0113,
+        "clv_high": 0.0167,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +3.3% to +11.3%. The price moved our way by 1.4 cents, and that drift is outside the noise (1.1 to 1.7 cents).",
+        "why": "Polymarket's NHL series has no 2024/25 puck line (history starts 2025-10-02), so a second season was not available and this cannot be called real. On 2025/26 the 24-hour fade was 1072 bets, ROI +7.4%, noise +3.3% to +11.3%, closing-line value +1.4 cents. That is the same season the lead came from. polymarket fade, the first trade made +22.9% on 1102 bets, closing-line value +8.3 cents. polymarket fade, 12 hours out made +4.6% on 1093 bets, closing-line value -0.2 cents. The fixed model at that same hour made +10.6% on 496 bets, 395 of them were the fade."
+      },
+      {
+        "lead": "Puck line -1.5 fade, kalshi",
+        "verdict": "maybe",
+        "clock": "h24",
+        "counts": {
+          "open": 1117,
+          "h24": 686,
+          "h12": 1035,
+          "close": 1120
+        },
+        "bets": 680,
+        "roi": 0.0849,
+        "roi_low": 0.012,
+        "roi_high": 0.1567,
+        "mean_clv": 0.0102,
+        "clv_low": 0.0058,
+        "clv_high": 0.0147,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +1.2% to +15.7%. The price moved our way by 1.0 cents, and that drift is outside the noise (0.6 to 1.5 cents).",
+        "why": "Kalshi has no 2024/25 puck line (history starts KXNHLSPREAD-25OCT22MINNJ-MIN1), so a second season was not available and this cannot be called real. On 2025/26 the 24-hour fade was 680 bets, ROI +8.5%, noise +1.2% to +15.7%, closing-line value +1.0 cents. That is the same season the lead came from. kalshi fade, the first trade made +18.4% on 1099 bets, closing-line value +2.8 cents. kalshi fade, 12 hours out made +2.6% on 1033 bets, closing-line value +0.1 cents. The fixed model at that same hour made +13.1% on 355 bets, 300 of them were the fade."
+      },
+      {
+        "lead": "Kalshi anytime goal",
+        "verdict": "noise",
+        "clock": "open",
+        "bets": 105,
+        "roi": -0.0865,
+        "roi_low": -0.228,
+        "roi_high": 0.0504,
+        "mean_clv": 0.0194,
+        "clv_low": 0.0076,
+        "clv_high": 0.0302,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -22.8% to +5.0%. The price moved our way by 1.9 cents, and that drift is outside the noise (0.8 to 3.0 cents). It is too small to bet.",
+        "why": "No prior season. The oldest ticker day is 2025-11-21. The shrink target fit before 2026-02-01 was 0.170 goals a night. The first trade produced 105 edge bets, under 200. ROI -8.6%, noise -22.8% to +5.0%, closing-line value +1.9 cents. On the test half the model log loss was 0.5255 and the closing price was 0.533."
+      }
+    ],
+    "calibration": [
+      {
+        "season": "2023/24",
+        "games": 1312,
+        "pred_blowout": 0.613,
+        "actual_blowout": 0.619,
+        "pred_goals": 6.159,
+        "actual_goals": 6.163,
+        "fit": true
+      },
+      {
+        "season": "2024/25",
+        "games": 1312,
+        "pred_blowout": 0.613,
+        "actual_blowout": 0.617,
+        "pred_goals": 6.149,
+        "actual_goals": 6.022,
+        "fit": false
+      },
+      {
+        "season": "2025/26",
+        "games": 1163,
+        "pred_blowout": 0.617,
+        "actual_blowout": 0.573,
+        "pred_goals": 6.235,
+        "actual_goals": 6.159,
+        "fit": false
+      }
+    ],
+    "puck": {
+      "goal_bump": 0.2,
+      "home_edge": 0.15,
+      "dispersion": 4,
+      "coverage": {
+        "kalshi_oldest": "KXNHLSPREAD-25OCT22MINNJ-MIN1",
+        "kalshi_2024_season": false,
+        "polymarket_2024_slug": false,
+        "polymarket_oldest": "2025-10-02"
+      },
+      "rows": [
+        {
+          "name": "polymarket fade, the first trade",
+          "plain": "Flat $1 against the team laying -1.5. Usual goalie is not used, because the side does not depend on the model.",
+          "judged": false,
+          "bets": 1102,
+          "wins": 743,
+          "roi": 0.2291,
+          "mean_clv": 0.0833,
+          "roi_low": 0.1856,
+          "roi_high": 0.274,
+          "clv_low": 0.0789,
+          "clv_high": 0.0877,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +18.6% to +27.4%. The price moved our way by 8.3 cents, and that drift is outside the noise (7.9 to 8.8 cents)."
+        },
+        {
+          "name": "polymarket fade, 24 hours out",
+          "plain": "Flat $1 against the team laying -1.5. Usual goalie is not used, because the side does not depend on the model.",
+          "judged": true,
+          "bets": 1072,
+          "wins": 720,
+          "roi": 0.0743,
+          "mean_clv": 0.0139,
+          "roi_low": 0.0331,
+          "roi_high": 0.1126,
+          "clv_low": 0.0113,
+          "clv_high": 0.0167,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +3.3% to +11.3%. The price moved our way by 1.4 cents, and that drift is outside the noise (1.1 to 1.7 cents)."
+        },
+        {
+          "name": "polymarket fade, 12 hours out",
+          "plain": "Flat $1 against the team laying -1.5. Usual goalie is not used, because the side does not depend on the model.",
+          "judged": false,
+          "bets": 1093,
+          "wins": 737,
+          "roi": 0.0456,
+          "mean_clv": -0.0016,
+          "roi_low": 0.0084,
+          "roi_high": 0.0854,
+          "clv_low": -0.0027,
+          "clv_high": -0.0004,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +0.8% to +8.5%. The price moved against us by 0.2 cents, and that drift is outside the noise (-0.3 to -0.0 cents)."
+        },
+        {
+          "name": "polymarket fixed model, 5 cent edge",
+          "plain": "Context. Same 5 cent rule as before, with the wider margin model. Not the fade we are judging.",
+          "judged": false,
+          "bets": 496,
+          "wins": 281,
+          "roi": 0.1062,
+          "mean_clv": 0.0283,
+          "roi_low": 0.0264,
+          "roi_high": 0.1875,
+          "clv_low": 0.0233,
+          "clv_high": 0.0337,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +2.6% to +18.8%. The price moved our way by 2.8 cents, and that drift is outside the noise (2.3 to 3.4 cents).",
+          "fades": 395
+        },
+        {
+          "name": "kalshi fade, the first trade",
+          "plain": "Flat $1 against the team laying -1.5. Usual goalie is not used, because the side does not depend on the model.",
+          "judged": false,
+          "bets": 1099,
+          "wins": 737,
+          "roi": 0.1838,
+          "mean_clv": 0.0278,
+          "roi_low": 0.114,
+          "roi_high": 0.2561,
+          "clv_low": 0.0235,
+          "clv_high": 0.0321,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +11.4% to +25.6%. The price moved our way by 2.8 cents, and that drift is outside the noise (2.4 to 3.2 cents)."
+        },
+        {
+          "name": "kalshi fade, 24 hours out",
+          "plain": "Flat $1 against the team laying -1.5. Usual goalie is not used, because the side does not depend on the model.",
+          "judged": true,
+          "bets": 680,
+          "wins": 444,
+          "roi": 0.0849,
+          "mean_clv": 0.0102,
+          "roi_low": 0.012,
+          "roi_high": 0.1567,
+          "clv_low": 0.0058,
+          "clv_high": 0.0147,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +1.2% to +15.7%. The price moved our way by 1.0 cents, and that drift is outside the noise (0.6 to 1.5 cents)."
+        },
+        {
+          "name": "kalshi fade, 12 hours out",
+          "plain": "Flat $1 against the team laying -1.5. Usual goalie is not used, because the side does not depend on the model.",
+          "judged": false,
+          "bets": 1033,
+          "wins": 689,
+          "roi": 0.0262,
+          "mean_clv": 0.0009,
+          "roi_low": -0.0129,
+          "roi_high": 0.0645,
+          "clv_low": -0.0008,
+          "clv_high": 0.0028,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -1.3% to +6.5%. Closing-line value of +0.1 cents is inside the noise too."
+        },
+        {
+          "name": "kalshi fixed model, 5 cent edge",
+          "plain": "Context. Same 5 cent rule as before, with the wider margin model. Not the fade we are judging.",
+          "judged": false,
+          "bets": 355,
+          "wins": 197,
+          "roi": 0.131,
+          "mean_clv": 0.0295,
+          "roi_low": 0.0013,
+          "roi_high": 0.2698,
+          "clv_low": 0.0223,
+          "clv_high": 0.0373,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +0.1% to +27.0%. The price moved our way by 2.9 cents, and that drift is outside the noise (2.2 to 3.7 cents).",
+          "fades": 300
+        }
+      ]
+    },
+    "props": {
+      "other_season": false,
+      "oldest": "2025-11-21",
+      "split": "2026-02-01",
+      "rate": 0.1704,
+      "clock": "open",
+      "counts": {
+        "open": 372,
+        "h24": 0,
+        "h12": 0,
+        "close": 488
+      },
+      "test_markets": 488,
+      "close": {
+        "games": 488,
+        "model_log_loss": 0.5255,
+        "market_log_loss": 0.533,
+        "closer": "The gap between our number and the price sits inside the noise."
+      },
+      "entry": {
+        "name": "Anytime goal, test half, open",
+        "games": 372,
+        "model_log_loss": 0.5355,
+        "market_log_loss": 0.5274,
+        "closer": "The gap between our number and the price sits inside the noise.",
+        "bets": 105,
+        "wins": 62,
+        "roi": -0.0865,
+        "mean_clv": 0.0194,
+        "roi_low": -0.228,
+        "roi_high": 0.0504,
+        "clv_low": 0.0076,
+        "clv_high": 0.0302,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -22.8% to +5.0%. The price moved our way by 1.9 cents, and that drift is outside the noise (0.8 to 3.0 cents). It is too small to bet."
+      }
+    }
+  },
   "early_price_kinds": {
     "24h": 1162
   },
@@ -1567,6 +1817,7 @@
     "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
     "The strategy tests stand on their own. Kalshi prices are the public candles. A thin market is dollars traded before puck drop, not the market's lifetime total. A streak uses only games already played.",
     "Totals use 6.5 and 5.5, and the puck line is -1.5. The scale from chances to goals is frozen on 2024/25. A first-half stat has to line up in every season before it goes into the Cup rating. The 2026/27 Cup table is a preview, not a bet.",
+    "The puck-line check uses a wider margin model frozen on 2023/24 scores. The fade is judged at 24 hours when that price exists. Anytime goals use Kalshi's public trades, with the rate fit before 1 February 2026 and tested after.",
     "NHL EDGE tracking is not used. MoneyPuck files are not used.",
     "No real bets were placed."
   ]

@@ -11,6 +11,39 @@
   <main>
     <p class="mark">ICE</p>
     <h1>Does our model beat Polymarket?</h1>
+    <h2>Two leads</h2>
+    <p class="note" id="confirm-note">Loading the follow-up check…</p>
+    <div id="confirm-verdicts"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lead</th>
+            <th>Verdict</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">CLV</th>
+          </tr>
+        </thead>
+        <tbody id="confirm-table"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Clock</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">CLV</th>
+          </tr>
+        </thead>
+        <tbody id="confirm-clocks"></tbody>
+      </table>
+    </div>
+    <p class="note" id="confirm-calibration"></p>
     <p class="answer" id="answer">Loading the season replay…</p>
     <p class="note" id="sentence"></p>
 
@@ -463,6 +496,7 @@
         method.appendChild(li);
       });
 
+      showConfirm(data);
       showTiming(data.timing);
       showStrategies(data.strategies);
       showNext(data);
@@ -636,6 +670,72 @@
         p.textContent = line;
         box.appendChild(p);
       });
+    }
+
+    function showConfirm(data) {
+      const report = data.confirm;
+      const note = document.getElementById("confirm-note");
+      const verdicts = document.getElementById("confirm-verdicts");
+      const table = document.getElementById("confirm-table");
+      const calibration = document.getElementById("confirm-calibration");
+      if (!report) {
+        note.textContent = "The follow-up check is not in this file yet.";
+        return;
+      }
+      note.textContent = "The puck-line fade and the anytime-goal bet, checked again. Real needs a result that was not already in the season we learned from. Maybe means the money showed up, but not cleanly. Noise means it did not clear.";
+      (report.verdicts || []).forEach(function (item) {
+        const p = document.createElement("p");
+        p.className = "note";
+        const word = document.createElement("strong");
+        word.textContent = item.verdict;
+        p.appendChild(word);
+        p.appendChild(document.createTextNode(" — " + item.lead + ". " + item.why));
+        verdicts.appendChild(p);
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+        table.appendChild(row([
+          item.lead,
+          item.verdict,
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          low + " to " + high,
+          clv
+        ], 1));
+      });
+      const clocks = document.getElementById("confirm-clocks");
+      const extra = (report.puck && report.puck.rows) || [];
+      extra.forEach(function (item) {
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+        const name = item.judged ? item.name + " (the one we judge)" : item.name;
+        clocks.appendChild(row([
+          name,
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          low + " to " + high,
+          clv
+        ], 1));
+      });
+      if (report.props && report.props.entry) {
+        const item = report.props.entry;
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+        clocks.appendChild(row([
+          item.name,
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          low + " to " + high,
+          clv
+        ], 1));
+      }
+      const bits = (report.calibration || []).map(function (item) {
+        const tag = item.fit ? " (the fit)" : "";
+        return item.season + tag + " " + pct(item.pred_blowout) + " predicted, " + pct(item.actual_blowout) + " actual";
+      });
+      calibration.textContent = bits.length ? "Blowout rate after the margin fix: " + bits.join(". ") + "." : "";
     }
 
     function showNext(data) {

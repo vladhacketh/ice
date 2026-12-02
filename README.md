@@ -40,6 +40,8 @@ The Kalshi test uses Kalshi's public price history, with no key. The quiet-marke
 
 The same command also checks the other 2025/26 prices (totals at 6.5 and 5.5, the -1.5 puck line, and Kalshi anytime goals when the public history covers enough games), which first-half team stats still show up in the second half, and a Stanley Cup simulation from the stats that held up. The 2026/27 Cup table on the page is a preview, not a bet. Player props and period markets are counted, and a type with fewer than 200 games is stopped.
 
+The follow-up at the top of the page asks whether two leads survive a second look. The puck line uses a wider margin model whose three settings were taken from 2023/24 final scores, then fades the -1.5 side at the 24-hour price. Anytime goals use Kalshi's public trades. The scoring rate is fit on games before 1 February 2026 and tested after. A lead is real only when the out-of-sample money and the closing line both clear the noise.
+
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 
 What the replay refuses to do:

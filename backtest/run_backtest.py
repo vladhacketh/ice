@@ -11,6 +11,7 @@ import json
 import sys
 
 import cache
+import confirm
 import constants
 import download
 import evaluate
@@ -18,6 +19,7 @@ import features
 import nextstudy
 import prepare
 import strategies
+import teamgames
 import timing
 
 
@@ -54,6 +56,11 @@ def main() -> int:
     print("Totals, first half, and the Cup")
     results.update(nextstudy.study(rows))
     _check(len(results["next_summary"]) == 5, "The new summary should be five lines.")
+    print("Confirming the two leads")
+    results["confirm"] = confirm.study(teamgames.build())
+    words = {item["verdict"] for item in results["confirm"]["verdicts"]}
+    _check(words <= {"real", "maybe", "noise"}, f"Unexpected verdict {words}.")
+    _check(len(results["confirm"]["verdicts"]) == 3, "Expected one verdict for each book and one for props.")
     _check(results["timing"]["games"] > 900, "The price ladder is missing for most games.")
     listed_days = results["timing"]["median_days_listed"] or 0
     _check(10 <= listed_days <= 60, f"Markets look listed {listed_days} days out, which is not plausible.")
@@ -100,6 +107,7 @@ def main() -> int:
         "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
         "The strategy tests stand on their own. Kalshi prices are the public candles. A thin market is dollars traded before puck drop, not the market's lifetime total. A streak uses only games already played.",
         "Totals use 6.5 and 5.5, and the puck line is -1.5. The scale from chances to goals is frozen on 2024/25. A first-half stat has to line up in every season before it goes into the Cup rating. The 2026/27 Cup table is a preview, not a bet.",
+        "The puck-line check uses a wider margin model frozen on 2023/24 scores. The fade is judged at 24 hours when that price exists. Anytime goals use Kalshi's public trades, with the rate fit before 1 February 2026 and tested after.",
         "NHL EDGE tracking is not used. MoneyPuck files are not used.",
         "No real bets were placed.",
     ]
@@ -130,6 +138,9 @@ def main() -> int:
     print()
     for line in results["next_summary"]:
         print(f"- {line}")
+    print()
+    for item in results["confirm"]["verdicts"]:
+        print(f"- {item['verdict'].upper()}: {item['why']}")
     print()
     print(f"Wrote {page_path}")
     return 0

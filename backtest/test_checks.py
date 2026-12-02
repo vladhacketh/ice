@@ -5,6 +5,7 @@
 
 import math
 
+import confirm
 import cup
 import evaluate
 import features
@@ -422,6 +423,24 @@ def test_cup_bracket_and_simulation():
     check(not teamgames.is_finished_regular(future), "a game that has not been played is not in the rating")
 
 
+def test_margin_fix_and_verdicts():
+    equal = confirm.cover_probability(3.0, 3.0)
+    poisson = lines.cover_probability(3.0, 3.0)
+    check(equal > poisson, "the wider margin model covers -1.5 more often than a Poisson")
+    home, away = confirm.adjust_means(3.0, 3.0)
+    check(home > away, "home gets the frozen scoring edge")
+    check(abs((home + away) - (6.0 + 2 * confirm.GOAL_BUMP)) < 1e-9, "the goal bump is added to both teams")
+    strong = {"bets": 400, "roi_low": 0.02, "clv_low": 0.001}
+    weak = {"bets": 400, "roi_low": -0.01, "clv_low": 0.001}
+    check(confirm.fade_verdict(0, strong) == "maybe", "a strong fade on the discovery season is maybe, not real")
+    check(confirm.fade_verdict(200, strong) == "real", "a strong fade on a second season is real")
+    check(confirm.fade_verdict(200, weak) == "noise", "a fade whose ROI includes zero is noise")
+    check(confirm.prop_verdict(strong, True) == "real", "a prop lead is real only when the model is also closer")
+    check(confirm.prop_verdict(strong, False) == "maybe", "money without a better probability is maybe")
+    check(confirm._choose_clock({"h24": 199, "h12": 800, "open": 900}) == "h12", "the clock falls through when 24 hours is thin")
+    check(confirm._choose_clock({"h24": 10, "h12": 10, "open": 10}) is None, "a thin book does not get a clock")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -436,6 +455,7 @@ def main():
     test_total_and_puck_line_rules()
     test_first_half_does_not_include_game_42()
     test_cup_bracket_and_simulation()
+    test_margin_fix_and_verdicts()
     print("All checks passed.")
 
 
