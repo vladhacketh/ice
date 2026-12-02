@@ -7,8 +7,15 @@ name: Paper puck-line fade
 
 on:
   schedule:
+    # GitHub runs this cron only from the default branch. It is not main here.
     - cron: "15 16 * * *"
   workflow_dispatch:
+  # A push of this file runs the same job, so the tracker can be proven
+  # before the branch is the default. The log commit does not match this path.
+  push:
+    branches: [backtest-v1]
+    paths:
+      - .github/workflows/paper-fade.yml
 
 permissions:
   contents: write
