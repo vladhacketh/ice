@@ -1,0 +1,252 @@
+{
+  "season": "2025/26",
+  "warmup_before": "2025-10-28",
+  "games_in_feature_table": 1312,
+  "games_after_warmup": 1163,
+  "games_scored_against_market": 1162,
+  "games_missing_a_price": 1,
+  "home_win_rate": 0.5215,
+  "mean_home_price": 0.5334,
+  "headline": {
+    "beats_market": false,
+    "answer": "No. Polymarket's closing price scored better, by more than the noise.",
+    "sentence": "No. Polymarket's closing price scored better, by more than the noise. On 1162 games, our log loss was 0.693 and Polymarket's was 0.681. Lower is better. Polymarket has the lower number. The average gap is +0.012 log loss per game, and the noise is about 0.004.",
+    "model_minus_market_log_loss": 0.0121,
+    "standard_error": 0.0041,
+    "gap_larger_than_noise": true
+  },
+  "model": {
+    "games": 1162,
+    "log_loss": 0.6932,
+    "brier": 0.2498,
+    "accuracy": 0.5353
+  },
+  "market": {
+    "games": 1162,
+    "log_loss": 0.6811,
+    "brier": 0.2441,
+    "accuracy": 0.5521
+  },
+  "reference": {
+    "full": {
+      "games": 1162,
+      "log_loss": 0.6932,
+      "brier": 0.2498,
+      "accuracy": 0.5353
+    },
+    "home_ice_only": {
+      "games": 1162,
+      "log_loss": 0.6929,
+      "brier": 0.2499,
+      "accuracy": 0.5215
+    },
+    "coin_flip": {
+      "games": 1162,
+      "log_loss": 0.6931,
+      "brier": 0.25,
+      "accuracy": null
+    }
+  },
+  "factors": [
+    {
+      "id": "xg",
+      "name": "Chance quality",
+      "plain": "Who has been creating the better 5-on-5 chances when the game was still close, not just who scored.",
+      "log_loss_change_when_removed": 0.0027,
+      "brier_change_when_removed": 0.0013,
+      "accuracy_change_when_removed": 0.0,
+      "log_loss_change_when_added": -0.0067,
+      "removed": "Removing it made log loss 0.003 worse, Brier 0.001 worse, and accuracy unchanged.",
+      "added": "On its own, next to home ice, it improved log loss by 0.007."
+    },
+    {
+      "id": "rest",
+      "name": "Rest",
+      "plain": "A team that played yesterday, when the opponent did not, is about 4 points worse. Published, not refit.",
+      "log_loss_change_when_removed": 0.0002,
+      "brier_change_when_removed": 0.0001,
+      "accuracy_change_when_removed": 0.0017,
+      "log_loss_change_when_added": -0.0008,
+      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 0.2 points worse.",
+      "added": "On its own, next to home ice, it barely changed the score."
+    },
+    {
+      "id": "special",
+      "name": "Special teams",
+      "plain": "Power play, penalty kill, and how often a team goes to the penalty box.",
+      "log_loss_change_when_removed": 0.0,
+      "brier_change_when_removed": 0.0,
+      "accuracy_change_when_removed": -0.0043,
+      "log_loss_change_when_added": -0.0013,
+      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 0.4 points better.",
+      "added": "On its own, next to home ice, it improved log loss by 0.001."
+    },
+    {
+      "id": "home",
+      "name": "Home ice",
+      "plain": "Home teams win about 54% of games. That number is published, and we do not refit it.",
+      "log_loss_change_when_removed": -0.0004,
+      "brier_change_when_removed": -0.0002,
+      "accuracy_change_when_removed": 0.0112,
+      "log_loss_change_when_added": -0.0002,
+      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 1.1 points worse.",
+      "added": "Against a coin flip, home ice barely changed log loss."
+    },
+    {
+      "id": "elo",
+      "name": "Team strength",
+      "plain": "How good each team has been in earlier games, from wins and losses only.",
+      "log_loss_change_when_removed": -0.0021,
+      "brier_change_when_removed": -0.0009,
+      "accuracy_change_when_removed": 0.0035,
+      "log_loss_change_when_added": -0.0051,
+      "removed": "Removing it made log loss 0.002 better, Brier 0.001 better, and accuracy 0.4 points worse.",
+      "added": "On its own, next to home ice, it improved log loss by 0.005."
+    },
+    {
+      "id": "goalie",
+      "name": "Starting goalie",
+      "plain": "How many goals the starter has saved above a normal goalie, before this game.",
+      "log_loss_change_when_removed": -0.0086,
+      "brier_change_when_removed": -0.004,
+      "accuracy_change_when_removed": -0.0069,
+      "log_loss_change_when_added": 0.0055,
+      "removed": "Removing it made log loss 0.009 better, Brier 0.004 better, and accuracy 0.7 points better.",
+      "added": "On its own, next to home ice, it made log loss 0.005 worse."
+    }
+  ],
+  "market_plus_factor": [
+    {
+      "id": "elo",
+      "name": "Team strength",
+      "plain": "How good each team has been in earlier games, from wins and losses only.",
+      "log_loss": 0.6806,
+      "log_loss_change": -0.0005,
+      "brier_change": -0.0002,
+      "accuracy_change": -0.0056,
+      "meaning": "No real change. The price already reflected this."
+    },
+    {
+      "id": "special",
+      "name": "Special teams",
+      "plain": "Power play, penalty kill, and how often a team goes to the penalty box.",
+      "log_loss": 0.6809,
+      "log_loss_change": -0.0002,
+      "brier_change": -0.0001,
+      "accuracy_change": 0.0047,
+      "meaning": "No real change. The price already reflected this."
+    },
+    {
+      "id": "goalie",
+      "name": "Starting goalie",
+      "plain": "How many goals the starter has saved above a normal goalie, before this game.",
+      "log_loss": 0.681,
+      "log_loss_change": -0.0001,
+      "brier_change": 0.0,
+      "accuracy_change": 0.0047,
+      "meaning": "No real change. The price already reflected this."
+    },
+    {
+      "id": "xg",
+      "name": "Chance quality",
+      "plain": "Who has been creating the better 5-on-5 chances when the game was still close, not just who scored.",
+      "log_loss": 0.6812,
+      "log_loss_change": 0.0001,
+      "brier_change": 0.0,
+      "accuracy_change": -0.0005,
+      "meaning": "No real change. The price already reflected this."
+    },
+    {
+      "id": "home",
+      "name": "Home ice",
+      "plain": "Home teams win about 54% of games. That number is published, and we do not refit it.",
+      "log_loss": 0.6817,
+      "log_loss_change": 0.0006,
+      "brier_change": 0.0003,
+      "accuracy_change": 0.0047,
+      "meaning": "No real change. The price already reflected this."
+    },
+    {
+      "id": "rest",
+      "name": "Rest",
+      "plain": "A team that played yesterday, when the opponent did not, is about 4 points worse. Published, not refit.",
+      "log_loss": 0.6821,
+      "log_loss_change": 0.001,
+      "brier_change": 0.0005,
+      "accuracy_change": 0.0017,
+      "meaning": "No real change. The price already reflected this."
+    }
+  ],
+  "price_move": {
+    "games": 1162,
+    "mean_move_home": -0.0054,
+    "mean_abs_move": 0.0202,
+    "games_that_moved_a_point": 879,
+    "model_called_the_move": 520,
+    "model_called_share": 0.5916
+  },
+  "betting": {
+    "edge": 0.05,
+    "stake": "1 unit at the price of the side we take",
+    "at_closing_price": {
+      "bets": 527,
+      "wins": 250,
+      "profit_units": -1.86,
+      "roi": -0.0035,
+      "mean_clv": null
+    },
+    "at_early_price": {
+      "bets": 516,
+      "wins": 251,
+      "profit_units": 7.09,
+      "roi": 0.0137,
+      "mean_clv": 0.0068
+    },
+    "note": "Closing-line value is only meaningful for the day-before bets. It is how far the last price before puck drop moved toward the side we took. Bets at the closing price have no closing-line value left."
+  },
+  "summary": [
+    "No. Polymarket's closing price scored better, by more than the noise. On 1162 games, our log loss was 0.693 and Polymarket's was 0.681. Lower is better. Polymarket has the lower number. The average gap is +0.012 log loss per game, and the noise is about 0.004.",
+    "Chance quality helped inside the full model, and only by a little. Starting goalie made predictions worse: taking it out improved log loss by 0.009. The full formula did not beat a plain home-ice call.",
+    "None of the six factors improved the Polymarket price. The market already reflected them.",
+    "Pretend $1 bets at the closing price: 527 bets, ROI -0.4%. That is not a profit. Day-before bets: 516 bets, ROI +1.4%, closing-line value +0.7 cents. The model was on the side the price later moved 59% of the time (a coin flip is 50%), but a typical move was only 2.0 cents.",
+    "No real bets were placed. One season is a noisy test. Home teams won 52% of these games, under the 54% figure we took from published research."
+  ],
+  "early_price_kinds": {
+    "24h": 1162
+  },
+  "stale_closing_prices": 0,
+  "prior_season": {
+    "league_power_play": 0.2171,
+    "league_penalties_per_game": 3.133
+  },
+  "shot_model": {
+    "names": [
+      "intercept",
+      "distance",
+      "angle",
+      "tip",
+      "slap",
+      "backhand",
+      "wrap"
+    ],
+    "unblocked_2024_25": [
+      -0.5917,
+      -0.0473,
+      -0.0167,
+      -0.7739,
+      0.1853,
+      -0.4356,
+      -1.0196
+    ],
+    "plain": "Expected goals come from shot distance, angle, and type. The fit for each month uses only shots from games already played. Chance quality keeps only 5-on-5 shots from when the score was tied or within one goal."
+  },
+  "method": [
+    "Games before 2025-10-28 are a warm-up. They train the ratings and are not scored.",
+    "Each prediction uses standings, shots, and goalie form from earlier days only.",
+    "Home ice, the back-to-back penalty, and the goalie weight are published numbers. They are not fit on 2025/26.",
+    "The other weights are re-fit for each date, using only games before that date.",
+    "The market number is the last Polymarket trade before puck drop. The early number is about 24 hours before that, or the opening trade if the market opened later.",
+    "NHL EDGE tracking is not used. MoneyPuck files are not used.",
+    "No real bets were placed."
+  ]
+}

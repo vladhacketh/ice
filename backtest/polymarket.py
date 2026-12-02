@@ -1,33 +1,58 @@
 """Find the Polymarket NHL market for one game. No key.
 
-Gamma is the market list. CLOB is the order book and price history.
-This file only reads Gamma. A resolved game's book is gone, so the
-smoke test does not call CLOB.
+Gamma is the market list. CLOB is the price history. A resolved game's
+order book is gone, so the backtest reads the trade history instead.
 """
 
 import json
-import urllib.error
 import urllib.parse
-import urllib.request
+
+import fetch
 
 GAMMA = "https://gamma-api.polymarket.com"
-USER_AGENT = "Mozilla/5.0 (compatible; ICE/0.1; +https://github.com/vladhacketh/ice)"
+CLOB = "https://clob.polymarket.com"
+
+# The NHL game series on Gamma. This is the id the /sports list published
+# for sport "nhl" when this backtest was written.
+NHL_SERIES_ID = "10346"
 
 
 def fetch_json(url: str):
     """GET a URL and parse the JSON body."""
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+    return fetch.fetch_json(url, source="Polymarket")
+
+
+def fetch_events_page(offset: int, limit: int = 50) -> list:
+    """One page of NHL events, oldest games first in practice."""
+    url = (
+        f"{GAMMA}/events?series_id={NHL_SERIES_ID}"
+        f"&limit={limit}&offset={offset}"
     )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            raw = response.read()
-    except urllib.error.HTTPError as error:
-        raise RuntimeError(f"Polymarket returned HTTP {error.code} for {url}") from error
-    except urllib.error.URLError as error:
-        raise RuntimeError(f"Could not reach Polymarket ({url}): {error.reason}") from error
-    return json.loads(raw.decode("utf-8"))
+    page = fetch_json(url)
+    if not isinstance(page, list):
+        return []
+    return page
+
+
+def fetch_price_history(token_id: str, start_ts: int, end_ts: int) -> list:
+    """Trades for one outcome token between two unix times.
+
+    fidelity=2 asks for a point about every two minutes, which is enough
+    to see the price the day before and the last price before puck drop.
+    """
+    url = (
+        f"{CLOB}/prices-history?market={token_id}"
+        f"&startTs={start_ts}&endTs={end_ts}&fidelity=2"
+    )
+    payload = fetch_json(url)
+    return payload.get("history") or []
+
+
+def parse_json_list(value):
+    """Gamma sometimes returns a list, sometimes a JSON string of a list."""
+    if isinstance(value, str):
+        return json.loads(value)
+    return value or []
 
 
 def fetch_event_by_slug(slug: str) -> dict | None:

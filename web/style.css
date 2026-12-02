@@ -4,6 +4,7 @@
   --text: #e7e4dc;
   --muted: #a3abb4;
   --faint: #6e7882;
+  --line: #2a313a;
 }
 
 * {
@@ -19,9 +20,9 @@ body {
 }
 
 main {
-  max-width: 36rem;
+  max-width: 44rem;
   margin: 0 auto;
-  padding: 18vh 1.5rem 4rem;
+  padding: 10vh 1.25rem 4rem;
 }
 
 .mark {
@@ -33,21 +34,86 @@ main {
 
 h1 {
   margin: 0;
-  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
   font-weight: 520;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 2.4rem 0 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.answer {
+  margin: 1.1rem 0 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
 }
 
 .note {
-  margin: 1.25rem 0 0;
+  margin: 0.75rem 0 0;
   color: var(--muted);
-  font-size: 1.05rem;
+  font-size: 1.02rem;
   line-height: 1.5;
 }
 
 .fine {
-  margin: 3rem 0 0;
+  margin: 0.8rem 0 0;
   color: var(--faint);
   font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 0.9rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+th {
+  text-align: left;
+  color: var(--faint);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+td,
+th {
+  padding: 0.65rem 0.75rem 0.65rem 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sub {
+  margin-top: 0.35rem;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
+
+ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--muted);
+}
+
+li {
+  margin: 0.4rem 0;
+  line-height: 1.45;
 }

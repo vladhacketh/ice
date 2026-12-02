@@ -1,0 +1,116 @@
+"""Replay the 2025/26 regular season and write the results page.
+
+From the repo folder:
+
+    python3 backtest/run_backtest.py
+
+The first run downloads the season. Later runs reuse data/raw/.
+"""
+
+import json
+import sys
+
+import cache
+import constants
+import download
+import evaluate
+import features
+import prepare
+
+
+def _check(condition: bool, message: str) -> None:
+    if not condition:
+        raise RuntimeError(message)
+
+
+def main() -> int:
+    bundle = download.download_all()
+    games, coefficients = prepare.build(bundle["games"])
+    test_games = [game for game in games if game["season"] == constants.TEST_SEASON]
+    _check(1200 <= len(test_games) <= 1400, f"Expected about 1,312 regular-season games, found {len(test_games)}.")
+
+    print("Building pre-game features")
+    rows, prior = features.build_feature_table(games)
+    priced = download.attach_prices(rows, games, bundle["matched"])
+    print(f"  {len(rows)} games in 2025/26, {priced} with a Polymarket price")
+    print(
+        f"  last season's power play was {prior['league_power_play']:.1%}, "
+        f"penalties per team-game {prior['league_penalties_per_game']:.2f}"
+    )
+    _check(0.15 <= prior["league_power_play"] <= 0.28, "Power-play rate looks wrong.")
+
+    print("Scoring the season (walk-forward)")
+    results = evaluate.evaluate(rows)
+    scored = results["games_scored_against_market"]
+    _check(scored > 900, f"Only {scored} games had a price after the warm-up.")
+    _check(0.50 <= results["home_win_rate"] <= 0.60, f"Home win rate {results['home_win_rate']} is not plausible.")
+    _check(
+        0.50 <= results["mean_home_price"] <= 0.62,
+        f"Average home price is {results['mean_home_price']}. The home token may be the away team.",
+    )
+    _check(0.55 <= results["market"]["log_loss"] <= 0.80, f"Market log loss {results['market']['log_loss']} is not plausible.")
+    _check(0.55 <= results["model"]["log_loss"] <= 0.80, f"Model log loss {results['model']['log_loss']} is not plausible.")
+
+    early_kinds = {}
+    stale_closes = 0
+    for row in rows:
+        if not row["scored"] or row.get("price_close") is None:
+            continue
+        kind = row.get("early_kind") or "missing"
+        early_kinds[kind] = early_kinds.get(kind, 0) + 1
+        if (row.get("close_age_hours") or 0) > 6:
+            stale_closes += 1
+
+    results["early_price_kinds"] = early_kinds
+    results["stale_closing_prices"] = stale_closes
+    results["prior_season"] = prior
+    results["shot_model"] = {
+        "names": ["intercept", "distance", "angle", "tip", "slap", "backhand", "wrap"],
+        "unblocked_2024_25": coefficients["unblocked"],
+        "plain": (
+            "Expected goals come from shot distance, angle, and type. "
+            "The fit for each month uses only shots from games already played. "
+            "Chance quality keeps only 5-on-5 shots from when the score was tied or within one goal."
+        ),
+    }
+    results["method"] = [
+        f"Games before {constants.WARMUP_BEFORE} are a warm-up. They train the ratings and are not scored.",
+        "Each prediction uses standings, shots, and goalie form from earlier days only.",
+        "Home ice, the back-to-back penalty, and the goalie weight are published numbers. They are not fit on 2025/26.",
+        "The other weights are re-fit for each date, using only games before that date.",
+        "The market number is the last Polymarket trade before puck drop. The early number is about 24 hours before that, or the opening trade if the market opened later.",
+        "NHL EDGE tracking is not used. MoneyPuck files are not used.",
+        "No real bets were placed.",
+    ]
+
+    probabilities = results.pop("probabilities")
+    debug_path = cache.REPO_ROOT / "data" / "processed" / "predictions.json"
+    debug_path.write_text(
+        json.dumps(
+            [
+                {"game_id": game_id, "home_win_probability": round(probability, 4)}
+                for game_id, probability in sorted(probabilities.items())
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    page_path = cache.REPO_ROOT / "web" / "results.json"
+    page_path.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+
+    print()
+    print(results["headline"]["sentence"])
+    print()
+    for line in results["summary"]:
+        print(f"- {line}")
+    print()
+    print(f"Wrote {page_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except RuntimeError as error:
+        print(f"Backtest failed: {error}")
+        sys.exit(1)

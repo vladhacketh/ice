@@ -4,18 +4,219 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>ICE</title>
+  <title>ICE backtest</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <p class="mark">ICE</p>
-    <h1>ICE backtest: results coming soon</h1>
-    <p class="note">
-      We replay the 2025/26 NHL season before publishing any edge.
-      This page will show that record.
-    </p>
-    <p class="fine">Analysis, not a bet. 18+.</p>
+    <h1>Does our model beat Polymarket?</h1>
+    <p class="answer" id="answer">Loading the season replay…</p>
+    <p class="note" id="sentence"></p>
+
+    <h2>The numbers</h2>
+    <p class="note" id="sample"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Who</th>
+            <th class="num">Accuracy</th>
+            <th class="num">Log loss</th>
+            <th class="num">Brier</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboard"></tbody>
+      </table>
+    </div>
+    <p class="fine">Accuracy is how often the side above 50% won. Log loss and Brier punish confident mistakes. Lower is better for those two.</p>
+
+    <h2>Which factors actually matter</h2>
+    <p class="note">Ranked by how much the full model needs each factor. The sentence is the change when that factor is removed. A factor that matters makes the score worse when it is taken out.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Factor</th>
+            <th>In plain English</th>
+            <th>When we remove it</th>
+          </tr>
+        </thead>
+        <tbody id="factors"></tbody>
+      </table>
+    </div>
+
+    <h2>Did the market already know?</h2>
+    <p class="note">Here we start from the Polymarket price and add one factor. If the score does not improve, the price already reflected that factor.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Factor</th>
+            <th>On top of the price</th>
+          </tr>
+        </thead>
+        <tbody id="market-factors"></tbody>
+      </table>
+    </div>
+
+    <h2>Pretend bets</h2>
+    <div id="bets"></div>
+
+    <h2>How the price moved</h2>
+    <p class="note" id="move"></p>
+
+    <h2>How the test stays honest</h2>
+    <ul id="method"></ul>
+
+    <div id="summary"></div>
+
+    <p class="fine">Analysis, not a bet. 18+. ICE does not place bets and does not hold anyone's money.</p>
   </main>
+  <script>
+    function pct(value) {
+      if (value === null || value === undefined) return "—";
+      return (value * 100).toFixed(1) + "%";
+    }
+
+    function num(value) {
+      if (value === null || value === undefined) return "—";
+      return Number(value).toFixed(3);
+    }
+
+    function cell(text) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      return td;
+    }
+
+    function row(values, numericFrom) {
+      const tr = document.createElement("tr");
+      values.forEach(function (value, index) {
+        const td = cell(value);
+        if (index >= numericFrom) td.className = "num";
+        tr.appendChild(td);
+      });
+      return tr;
+    }
+
+    function show(data) {
+      document.getElementById("answer").textContent = data.headline.answer;
+      document.getElementById("sentence").textContent = data.headline.sentence;
+      document.getElementById("sample").textContent =
+        data.games_scored_against_market +
+        " games after " + data.warmup_before +
+        ". Home teams won " + pct(data.home_win_rate) +
+        ". The average Polymarket home price was " + pct(data.mean_home_price) +
+        ". " + data.games_missing_a_price +
+        (data.games_missing_a_price === 1 ? " game had" : " games had") +
+        " no usable price and " +
+        (data.games_missing_a_price === 1 ? "is" : "are") +
+        " left out of this comparison.";
+
+      const board = document.getElementById("scoreboard");
+      const lines = [
+        ["Our model", data.model],
+        ["Polymarket, last price before puck drop", data.market],
+        ["Always pick the home team (we rate them 54%)", data.reference.home_ice_only]
+      ];
+      lines.forEach(function (line) {
+        board.appendChild(row(
+          [line[0], pct(line[1].accuracy), num(line[1].log_loss), num(line[1].brier)],
+          1
+        ));
+      });
+
+      const factors = document.getElementById("factors");
+      data.factors.forEach(function (factor) {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(factor.name));
+        const meaning = document.createElement("td");
+        meaning.textContent = factor.plain;
+        const extra = document.createElement("div");
+        extra.className = "sub";
+        extra.textContent = factor.added;
+        meaning.appendChild(extra);
+        tr.appendChild(meaning);
+        tr.appendChild(cell(factor.removed));
+        factors.appendChild(tr);
+      });
+
+      const marketBody = document.getElementById("market-factors");
+      data.market_plus_factor.forEach(function (factor) {
+        marketBody.appendChild(row([factor.name, factor.meaning], 99));
+      });
+
+      const bets = data.betting;
+      const close = bets.at_closing_price;
+      const early = bets.at_early_price;
+      const betBox = document.getElementById("bets");
+      function betLine(title, item, withClv) {
+        const p = document.createElement("p");
+        p.className = "note";
+        if (!item.bets) {
+          p.textContent = title + ": no bets. The model was never more than 5 points away from that price.";
+        } else {
+          let text = title + ": " + item.bets + " bets of $1, " +
+            item.wins + " won, profit " + item.profit_units + " units, ROI " + pct(item.roi) + ".";
+          if (withClv && item.mean_clv !== null) {
+            text += " Closing-line value " + (item.mean_clv * 100).toFixed(1) + " cents (positive means the price moved our way before puck drop).";
+          }
+          p.textContent = text;
+        }
+        betBox.appendChild(p);
+      }
+      betLine("If we had bet the last price before puck drop", close, false);
+      betLine("If we had bet the price from about a day earlier", early, true);
+      const note = document.createElement("p");
+      note.className = "fine";
+      note.textContent = bets.note;
+      betBox.appendChild(note);
+
+      const move = data.price_move;
+      const moveText = document.getElementById("move");
+      if (!move.games) {
+        moveText.textContent = "No price history to compare.";
+      } else {
+        const share = move.model_called_share === null ? "—" : pct(move.model_called_share);
+        moveText.textContent =
+          "Across " + move.games + " games the home price moved " +
+          (move.mean_abs_move * 100).toFixed(1) +
+          " cents on average between the early snapshot and the close. When it moved by at least 1 cent (" +
+          move.games_that_moved_a_point + " games), our model was on the side it moved toward " +
+          share + " of the time. A coin flip is 50%.";
+      }
+
+      const method = document.getElementById("method");
+      data.method.forEach(function (line) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        method.appendChild(li);
+      });
+
+      const summary = document.getElementById("summary");
+      const heading = document.createElement("h2");
+      heading.textContent = "In short";
+      summary.appendChild(heading);
+      data.summary.slice(1).forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        summary.appendChild(p);
+      });
+    }
+
+    fetch("results.json")
+      .then(function (response) {
+        if (!response.ok) throw new Error("missing");
+        return response.json();
+      })
+      .then(show)
+      .catch(function () {
+        document.getElementById("answer").textContent = "Results are not in this folder yet.";
+        document.getElementById("sentence").textContent =
+          "Run python3 backtest/run_backtest.py from the repo folder, then reload this page.";
+      });
+  </script>
 </body>
 </html>

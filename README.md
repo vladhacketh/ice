@@ -4,7 +4,7 @@ ICE is an NHL analytics project. For each game we estimate the chance a team win
 
 ICE does not take bets and does not hold anyone's money. It sells analysis, later, only if the backtest shows the number is worth publishing.
 
-The backtest comes first. We replay the 2025/26 regular season using only facts that were known before each game. The website below is a placeholder until that test has a result.
+The backtest comes first. We replay the 2025/26 regular season using only facts that were known before each game. The site in `web/` shows that result.
 
 ## What is in this repo
 
@@ -14,11 +14,43 @@ AGENTS.md                         rules for coding tools
 docs/ROADMAP.md                   phases; the backtest is the gate
 docs/research/nhl-edge-inputs.md  which stats are safe to use
 backtest/                         Python for the season replay
-web/                              results site (one placeholder page)
+web/                              results page (plain HTML)
 data/                             cached API replies (not in git)
 ```
 
-`backtest/` today only checks that we can read one real 2025/26 game from the NHL and the matching Polymarket market. There is no win-probability model yet.
+`backtest/run_backtest.py` replays the season. `backtest/smoke_test.py` only checks that the NHL and Polymarket are talking about the same game.
+
+## How to rerun the backtest
+
+You need Python 3.11 or newer, and numpy.
+
+From the repo folder:
+
+```bash
+python3 backtest/run_backtest.py
+```
+
+If Python says numpy is missing, install it once with `pip install numpy` and run the command again.
+
+The first run downloads the 2024/25 and 2025/26 seasons from the NHL, and the Polymarket prices. That takes a while. It saves the raw replies under `data/raw/`. That folder stays on your machine. It is listed in `.gitignore`, so it is not committed. The next run reuses those files and only downloads what is missing.
+
+A good run prints whether our number beat Polymarket's, which factors helped, and the pretend-bet result. It writes `web/results.json`. No bets are placed.
+
+What the replay refuses to do:
+
+- It does not use a game's own shots or score to predict that game. Ratings update after the day is scored.
+- The first three weeks (before 28 October 2025) train the ratings and are not graded.
+- Home ice (54%), the back-to-back penalty (about 4 points), and the goalie weight are published numbers. They are not adjusted to fit this season.
+- Expected goals are fit from shot distance, angle, and type, using only games already played.
+- NHL EDGE tracking is not used. MoneyPuck files are not used.
+
+Open the results on your own computer:
+
+```bash
+python3 -m http.server 8000 --directory web
+```
+
+Then visit `http://localhost:8000`. Stop the server with Ctrl+C.
 
 ## How to run the data check
 
@@ -38,7 +70,7 @@ Open the site on your own computer:
 python3 -m http.server 8000 --directory web
 ```
 
-Then visit `http://localhost:8000`. The page says results are coming soon. Stop the server with Ctrl+C.
+Then visit `http://localhost:8000`. Stop the server with Ctrl+C.
 
 ## How deploys work
 
