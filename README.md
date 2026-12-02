@@ -1,6 +1,6 @@
 # ICE
 
-ICE is an NHL analytics project. For each game we estimate the chance a team wins **before puck drop**, then compare that number with the price on Polymarket (and later Kalshi). The gap between the two is the edge. We explain the gap in plain language.
+ICE is an NHL analytics project. For each game we estimate the chance a team wins **before puck drop**, then compare that number with the price on Polymarket and Kalshi. The gap between the two is the edge. We explain the gap in plain language.
 
 ICE does not take bets and does not hold anyone's money. It sells analysis, later, only if the backtest shows the number is worth publishing.
 
@@ -34,7 +34,9 @@ If Python says numpy is missing, install it once with `pip install numpy` and ru
 
 The first run downloads the 2024/25 and 2025/26 seasons from the NHL, and the Polymarket prices. That takes a while. It saves the raw replies under `data/raw/`. That folder stays on your machine. It is listed in `.gitignore`, so it is not committed. The next run reuses those files and only downloads what is missing.
 
-A good run prints whether our number beat Polymarket's, which factors helped, and the pretend-bet result. It also prints a timing study: the market's score at each hour before puck drop, whether unexpected goalies move the price, and pretend bets placed early. It writes `web/results.json`. No bets are placed.
+A good run prints whether our number beat Polymarket's, which factors helped, and the pretend-bet result. It also prints a timing study: the market's score at each hour before puck drop, whether unexpected goalies move the price, and pretend bets placed early. Then it prints three strategy tests: the Kalshi price against Polymarket, fading a win streak, and betting only in the quietest third of markets. It writes `web/results.json`. No bets are placed.
+
+The Kalshi test uses Kalshi's public price history, with no key. The quiet-market split uses dollars traded before puck drop. The lifetime total on the market page includes the game itself, so it is not used. The streak uses only games already played. The cutoffs (5 cents, 3 wins, 3 goals, the thinnest third) were set before looking at the results.
 
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 

@@ -7,9 +7,11 @@ import math
 
 import evaluate
 import features
+import kalshi
 import model
+import strategies
 import xg
-from download import snapshots
+from download import pregame_dollars, snapshots
 
 
 def check(condition, message):
@@ -218,6 +220,138 @@ def test_price_snapshots_and_metrics():
     check(0.68 < metrics["log_loss"] < 0.71, "log loss of a 54% home call is near 0.69")
 
 
+def _plain_game(game_id, season, date, home_score, away_score):
+    return {
+        "id": game_id,
+        "season": season,
+        "date": date,
+        "start": date + "T23:00:00Z",
+        "home_id": 10,
+        "away_id": 6,
+        "home_abbrev": "TOR",
+        "away_abbrev": "BOS",
+        "home_name": "Maple Leafs",
+        "away_name": "Bruins",
+        "home_score": home_score,
+        "away_score": away_score,
+        "home_starter": "111",
+        "away_starter": "222",
+        "home_pen": 2,
+        "away_pen": 3,
+        "home_pp_opps": 4,
+        "away_pp_opps": 4,
+        "home_pp_goals": 1,
+        "away_pp_goals": 1,
+        "home_xg": 2.0,
+        "away_xg": 1.5,
+        "goalie_updates": {
+            "111": {"xg": 2.0, "goals": 1, "shots": 25},
+            "222": {"xg": 1.5, "goals": 2, "shots": 20},
+        },
+    }
+
+
+def test_streak_ignores_tonight_and_does_not_cross_the_summer():
+    prior = [
+        _plain_game(index + 1, 20242025, f"2025-03-{index + 1:02d}", 6, 1)
+        for index in range(4)
+    ]
+    opener = _plain_game(50, 20252026, "2025-10-08", 1, 5)
+    rows, _prior = features.build_feature_table(prior + [opener])
+    by_id = {row["game_id"]: row for row in rows}
+    check(by_id[50]["home_streak"] == 0, "an April win streak is not a streak in October")
+    check(by_id[50]["home_last_margin"] is None, "last year's margin is not tonight's last game")
+
+    wins = [
+        _plain_game(index + 1, 20252026, f"2025-11-{index + 1:02d}", 5, 1)
+        for index in range(3)
+    ]
+    tonight = _plain_game(80, 20252026, "2025-11-04", 1, 4)
+    built, _prior = features.build_feature_table(wins + [tonight])
+    found = {row["game_id"]: row for row in built}
+    check(found[80]["home_streak"] == 3, "three earlier wins are a streak of 3 going into tonight")
+    check(found[80]["home_last_margin"] == 4, "the last game's margin is knowable before tonight")
+
+    louder = dict(tonight)
+    louder["home_score"] = 9
+    louder["away_score"] = 0
+    again, _prior = features.build_feature_table(wins + [louder])
+    changed = {row["game_id"]: row for row in again}
+    check(changed[80]["home_streak"] == found[80]["home_streak"], "changing tonight's score does not change tonight's streak")
+    check(changed[80]["home_last_margin"] == found[80]["home_last_margin"], "changing tonight's score does not change the previous margin")
+
+
+def test_kalshi_ticker_fee_and_cutoff():
+    name = kalshi.ticker("2026-03-09", "LAK", "CBJ", "CBJ")
+    check(name == "KXNHLGAME-26MAR09LACBJ-CBJ", "Los Angeles uses Kalshi's LA code, and the date is the local game date")
+    known = kalshi.ticker("2025-12-13", "EDM", "TOR", "TOR")
+    check(known == "KXNHLGAME-25DEC13EDMTOR-TOR", "Edmonton at Toronto matches the ticker Kalshi published")
+    check(kalshi.taker_fee_per_contract(0.50) == 0.02, "one contract at 50 cents costs 2 cents in Kalshi taker fee")
+    check(kalshi.taker_fee_on_stake(0.50) == 0.04, "a $1 stake at 50 cents costs 4 cents in Kalshi taker fee")
+
+    candles = [
+        {"end_period_ts": 1000, "price": {"close": "0.40", "previous": "0.40"}, "yes_ask": {"close": "0.42"}},
+        {"end_period_ts": 2000, "price": {"close": None, "previous": "0.40"}, "yes_ask": {"close": "0.41"}},
+        {"end_period_ts": 5000, "price": {"close": "0.70", "previous": "0.40"}, "yes_ask": {"close": "0.72"}},
+    ]
+    last, ask = kalshi.price_at(candles, 2000)
+    check(last == 0.40 and ask == 0.41, "a minute with no trade keeps the previous price")
+    later, later_ask = kalshi.price_at(candles, 1999)
+    check(later == 0.40 and later_ask == 0.42, "a candle that ends after the cutoff is ignored")
+    check(kalshi.price_at(candles, 5000)[0] == 0.70, "the last trade is used once its minute has ended")
+
+    total, early = pregame_dollars(
+        [
+            {"timestamp": 10, "size": "5", "price": "0.40"},
+            {"timestamp": 20, "size": "2", "price": "0.50"},
+            {"timestamp": 30, "size": "100", "price": "0.50"},
+        ],
+        puck_ts=30,
+        early_ts=20,
+    )
+    check(total == 3.0 and early == 2.0, "a trade at puck drop is left out, and a trade at the early cutoff is not counted early")
+
+
+def test_gap_bet_uses_the_price_known_at_the_time():
+    row = {
+        "game_id": 1,
+        "date": "2025-11-01",
+        "season": 20252026,
+        "scored": True,
+        "home_win": 1,
+        "price_close": 0.55,
+        "prices": {"h1": 0.50, "h6": 0.50, "h12": 0.50, "h24": 0.50, "h3": 0.50, "m15": 0.55},
+        "poly_fee_rate": 0.0,
+        "kalshi_home": {"h1": 0.40, "close": 0.42, "h6": 0.40},
+        "kalshi_away": {"h1": 0.60, "close": 0.58, "h6": 0.60},
+        "kalshi_home_ask": {"h1": 0.41, "close": 0.43},
+        "kalshi_away_ask": {"h1": 0.61, "close": 0.59},
+        "home_streak": 0,
+        "away_streak": 0,
+        "home_last_margin": None,
+        "away_last_margin": None,
+    }
+    gap = strategies._fee_gap(row, "h1", 1.0)
+    # Kalshi 0.40 plus 2 cents of fee, Polymarket 0.50 with no fee.
+    check(gap is not None and gap > 0.05, "a 10 cent raw gap is still over 5 cents after the Kalshi fee")
+    bets = strategies._gap_bets([row], 1.0)
+    headline = next(item for item in bets if item["headline"])
+    check(headline["bets"] == 1, "the cheaper home price is a bet when the fee-adjusted gap is over 5 cents")
+    # A later Kalshi print must not be the 1-hour price.
+    leaked = dict(row)
+    leaked["kalshi_home"] = {"h1": None, "close": 0.40, "h6": 0.40}
+    check(strategies._fee_gap(leaked, "h1", 1.0) is None, "a Kalshi price that is not known yet is not the 1-hour gap")
+    agreed = dict(row)
+    agreed["kalshi_home"] = {"h1": 0.50, "close": 0.50, "h6": 0.50}
+    agreed["prices"] = dict(row["prices"])
+    agreed["prices"]["h1"] = 0.50
+    agreed["price_close"] = 0.50
+    agreed_gap = strategies._fee_gap(agreed, "h1", 1.0)
+    check(agreed_gap is not None and abs(agreed_gap) < 0.03, "a fee does not invent a gap when the two prices agree")
+    agreed_bets = strategies._gap_bets([agreed], 1.0)
+    check(all(item["bets"] == 0 for item in agreed_bets), "equal prices are not a cheaper-side bet")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -226,6 +360,9 @@ def main():
     test_features_ignore_the_game_itself()
     test_likely_sit_ignores_tonights_starter()
     test_price_snapshots_and_metrics()
+    test_streak_ignores_tonight_and_does_not_cross_the_summer()
+    test_kalshi_ticker_fee_and_cutoff()
+    test_gap_bet_uses_the_price_known_at_the_time()
     print("All checks passed.")
 
 

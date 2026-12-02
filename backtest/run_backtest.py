@@ -16,6 +16,7 @@ import download
 import evaluate
 import features
 import prepare
+import strategies
 import timing
 
 
@@ -33,6 +34,7 @@ def main() -> int:
     print("Building pre-game features")
     rows, prior = features.build_feature_table(games)
     priced = download.attach_prices(rows, games, bundle["matched"])
+    download.attach_strategy_inputs(rows, games, bundle["matched"])
     print(f"  {len(rows)} games in 2025/26, {priced} with a Polymarket price")
     print(
         f"  last season's power play was {prior['league_power_play']:.1%}, "
@@ -45,6 +47,9 @@ def main() -> int:
     print("Timing study")
     usual_probs = timing.early_probabilities(rows)
     results["timing"] = timing.study(rows, results["probabilities"], usual_probs, results["factors"])
+    print("Strategy study")
+    results["strategies"] = strategies.study(rows, results["probabilities"])
+    _check(len(results["strategies"]["summary"]) == 5, "The strategy summary should be five lines.")
     _check(results["timing"]["games"] > 900, "The price ladder is missing for most games.")
     listed_days = results["timing"]["median_days_listed"] or 0
     _check(10 <= listed_days <= 60, f"Markets look listed {listed_days} days out, which is not plausible.")
@@ -89,6 +94,7 @@ def main() -> int:
         "The timing table reads the last trade at each clock time. The listing price is the first trade, walked back in two-week pieces. A point about every two minutes is enough for the 15-minute snapshot.",
         "Goalie form uses every start since 2024/25 and is pulled toward average by 800 shots. The goalie weight itself is still the published number.",
         "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
+        "The strategy tests stand on their own. Kalshi prices are the public candles. A thin market is dollars traded before puck drop, not the market's lifetime total. A streak uses only games already played.",
         "NHL EDGE tracking is not used. MoneyPuck files are not used.",
         "No real bets were placed.",
     ]
@@ -112,6 +118,9 @@ def main() -> int:
     print(results["headline"]["sentence"])
     print()
     for line in results["summary"]:
+        print(f"- {line}")
+    print()
+    for line in results["strategies"]["summary"]:
         print(f"- {line}")
     print()
     print(f"Wrote {page_path}")

@@ -51,6 +51,11 @@ class Memory:
         # Recent starters, oldest first. Used only to name the usual goalie.
         self.recent_starters = defaultdict(lambda: deque(maxlen=constants.GOALIE_USAGE_GAMES))
         self.last_starter = {}
+        # Wins in a row are positive, losses in a row are negative.
+        # 0 means the last result broke the run, or the team has not played.
+        self.streak = defaultdict(int)
+        # Goal margin from this team's point of view in its previous game.
+        self.last_margin = {}
         self.league_pp = 0.20
         self.league_pen_per_game = 3.5
         self.rolled = False
@@ -90,6 +95,9 @@ class Memory:
         self.pk_opps.clear()
         self.penalties.clear()
         self.games_played.clear()
+        # A win streak from April is not a streak in October.
+        self.streak.clear()
+        self.last_margin.clear()
         # Goalie history, the recent starter list, and the regressed Elo stay.
         # They are the prior. last_date stays too, but October is not the
         # day after April, so no team starts the season on a back-to-back.
@@ -206,6 +214,10 @@ class Memory:
             "away_likely_sit": self._likely_sit(away, game["date"]),
             "home_unexpected": unexpected(home_starter, home_expected),
             "away_unexpected": unexpected(away_starter, away_expected),
+            "home_streak": self.streak[home],
+            "away_streak": self.streak[away],
+            "home_last_margin": self.last_margin.get(home),
+            "away_last_margin": self.last_margin.get(away),
             "home_bias": 1.0,
         }
 
@@ -259,6 +271,19 @@ class Memory:
 
         self.last_date[home] = game["date"]
         self.last_date[away] = game["date"]
+
+        margin = game["home_score"] - game["away_score"]
+        self._extend_streak(home, margin > 0)
+        self._extend_streak(away, margin < 0)
+        self.last_margin[home] = margin
+        self.last_margin[away] = -margin
+
+    def _extend_streak(self, team: str, won: bool) -> None:
+        current = self.streak[team]
+        if won:
+            self.streak[team] = current + 1 if current > 0 else 1
+        else:
+            self.streak[team] = current - 1 if current < 0 else -1
 
 
 def build_feature_table(games: list[dict]) -> tuple[list[dict], dict]:

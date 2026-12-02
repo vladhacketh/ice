@@ -5,11 +5,13 @@ skips anything already saved.
 """
 
 import re
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 
 import cache
 import constants
+import fetch
 import nhl
 import polymarket
 
@@ -467,8 +469,144 @@ def attach_prices(rows: list[dict], games: list[dict], matched: dict) -> int:
     return found
 
 
+def pregame_dollars(trades: list, puck_ts: int, early_ts: int) -> tuple[float, float]:
+    """Dollars traded before puck drop, and the part traded before `early_ts`.
+
+    A trade at or after puck drop is the game itself. It does not count.
+    """
+    total = 0.0
+    early = 0.0
+    for trade in trades:
+        stamp = int(trade["timestamp"])
+        if stamp >= puck_ts:
+            continue
+        dollars = float(trade["size"]) * float(trade["price"])
+        total += dollars
+        if stamp < early_ts:
+            early += dollars
+    return total, early
+
+
+def download_pregame_volume(games: list[dict], matched: dict) -> int:
+    """Sum pre-game dollars from the public trade list.
+
+    The volume number on the market page includes trading after the
+    puck drops, which would leak into a "thin market" split. The trade
+    list also carries wallet addresses, so we keep the total only.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    jobs = []
+    for game in games:
+        if game["season"] != constants.TEST_SEASON:
+            continue
+        info = matched.get(game["id"])
+        if not info:
+            continue
+        condition = (info["market"].get("conditionId") or info["market"].get("condition_id") or "")
+        if not condition:
+            continue
+        relative = f"polymarket/pregame-volume/{condition}.json"
+        if cache.exists(relative):
+            continue
+        jobs.append((relative, condition, _puck_ts(game, info)))
+
+    print(f"Pre-game volume: {len(jobs)} markets to fetch")
+    if not jobs:
+        return 0
+
+    def one(job):
+        relative, condition, puck = job
+        cursor = None
+        pages = 0
+        trades = []
+        complete = False
+        while pages < 40:
+            url = f"https://data-api.polymarket.com/v2/trades?condition={condition}&limit=1000"
+            if cursor:
+                url += "&cursor=" + urllib.parse.quote(cursor, safe="")
+            payload = fetch.fetch_json(url, "Polymarket")
+            rows = payload.get("data") or []
+            pages += 1
+            trades.extend(rows)
+            page = payload.get("pagination") or {}
+            cursor = page.get("next_cursor") or payload.get("next_cursor")
+            has_more = page.get("has_more", bool(cursor))
+            if not rows or not cursor or not has_more:
+                complete = True
+                break
+        else:
+            complete = False
+        total, early = pregame_dollars(trades, puck, puck - 12 * 3600)
+        cache.save_json(
+            relative,
+            {
+                "complete": complete,
+                "pregame_usdc": round(total, 2),
+                "volume_before_12h": round(early, 2),
+                "trades_seen": len(trades),
+                "puck": puck,
+            },
+            pretty=False,
+        )
+        return complete
+
+    done = 0
+    with ThreadPoolExecutor(4) as pool:
+        futures = [pool.submit(one, job) for job in jobs]
+        for future in as_completed(futures):
+            future.result()
+            done += 1
+            if done % 200 == 0 or done == len(jobs):
+                print(f"  fetched {done}/{len(jobs)}")
+    return len(jobs)
+
+
+def attach_strategy_inputs(rows: list[dict], games: list[dict], matched: dict) -> None:
+    """Copy Kalshi prices, the Polymarket fee, and pre-game volume onto each row."""
+    import kalshi
+
+    by_id = {game["id"]: game for game in games}
+    for row in rows:
+        row["poly_fee_rate"] = 0.0
+        row["pregame_volume"] = None
+        row["volume_before_12h"] = None
+        row["kalshi_home"] = None
+        row["kalshi_away"] = None
+        row["kalshi_home_ask"] = None
+        row["kalshi_away_ask"] = None
+        game = by_id.get(row["game_id"])
+        if not game:
+            continue
+        info = matched.get(row["game_id"])
+        if info:
+            market = info["market"]
+            if market.get("feesEnabled"):
+                schedule = market.get("feeSchedule") or {}
+                try:
+                    row["poly_fee_rate"] = float(schedule.get("rate") or 0.0)
+                except (TypeError, ValueError):
+                    row["poly_fee_rate"] = 0.0
+            condition = market.get("conditionId") or market.get("condition_id")
+            if condition:
+                volume = cache.load_json(f"polymarket/pregame-volume/{condition}.json")
+                if volume and volume.get("complete"):
+                    row["pregame_volume"] = volume.get("pregame_usdc")
+                    row["volume_before_12h"] = volume.get("volume_before_12h")
+        home = kalshi.load_side(game, game["home_abbrev"])
+        away = kalshi.load_side(game, game["away_abbrev"])
+        if home:
+            row["kalshi_home"] = home["prices"]
+            row["kalshi_home_ask"] = home["asks"]
+        if away:
+            row["kalshi_away"] = away["prices"]
+            row["kalshi_away_ask"] = away["asks"]
+
+
 def download_all() -> dict:
     """Schedules, play-by-play, Polymarket events, and price histories."""
+    import kalshi
+
     games = download_schedules()
     download_play_by_play(games)
     print("Polymarket event list")
@@ -478,6 +616,8 @@ def download_all() -> dict:
     # A few passes: each one walks 13 days further back, then stops.
     while download_listing(games, matched):
         pass
+    kalshi.download_markets(games, matched)
+    download_pregame_volume(games, matched)
     return {"games": games, "matched": matched}
 
 

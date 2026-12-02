@@ -120,6 +120,93 @@
     <p class="note" id="timing-goalie-input"></p>
     <div id="timing-summary"></div>
 
+    <h2>Strategies</h2>
+    <p class="note" id="strategies-plain"></p>
+
+    <h3>Kalshi versus Polymarket</h3>
+    <p class="note" id="strat-kalshi"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th class="num">Games</th>
+            <th class="num">Average gap</th>
+            <th class="num">Kalshi minus Polymarket</th>
+            <th class="num">Over 5¢ after fees</th>
+          </tr>
+        </thead>
+        <tbody id="strat-gaps"></tbody>
+      </table>
+    </div>
+    <p class="note" id="strat-gap-close"></p>
+    <p class="note" id="strat-arb"></p>
+    <p class="note" id="strat-fee"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="strat-kalshi-bets"></tbody>
+      </table>
+    </div>
+
+    <h3>Overreaction</h3>
+    <p class="note" id="strat-over"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="strat-over-bets"></tbody>
+      </table>
+    </div>
+
+    <h3>Thin markets</h3>
+    <p class="note" id="strat-thin"></p>
+    <p class="note" id="strat-volume"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Group</th>
+            <th class="num">Games</th>
+            <th class="num">Median traded before puck drop</th>
+            <th class="num">Market log loss</th>
+            <th class="num">Model log loss</th>
+          </tr>
+        </thead>
+        <tbody id="strat-thirds"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="strat-thin-bets"></tbody>
+      </table>
+    </div>
+    <div id="strategies-summary"></div>
+
     <h2>How the test stays honest</h2>
     <ul id="method"></ul>
 
@@ -249,6 +336,7 @@
       });
 
       showTiming(data.timing);
+      showStrategies(data.strategies);
 
       const summary = document.getElementById("summary");
       const heading = document.createElement("h2");
@@ -331,6 +419,89 @@
 
       const box = document.getElementById("timing-summary");
       timing.summary.forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        box.appendChild(p);
+      });
+    }
+
+    function fillBets(body, items) {
+      if (!items || !items.length) {
+        body.appendChild(row(["No bets", "0", "—", "—", ""], 1));
+        return;
+      }
+      items.forEach(function (item) {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.textContent = item.name;
+        const extra = document.createElement("div");
+        extra.className = "sub";
+        extra.textContent = item.plain || "";
+        name.appendChild(extra);
+        tr.appendChild(name);
+        tr.appendChild(cell(item.bets ? String(item.bets) : "0"));
+        const roi = cell(item.roi === null || item.roi === undefined ? "—" : pct(item.roi));
+        roi.className = "num";
+        tr.appendChild(roi);
+        const clv = cell(item.mean_clv === null || item.mean_clv === undefined ? "—" : cents(item.mean_clv));
+        clv.className = "num";
+        tr.appendChild(clv);
+        tr.appendChild(cell(item.noise || ""));
+        body.appendChild(tr);
+      });
+    }
+
+    function dollars(value) {
+      if (value === null || value === undefined) return "—";
+      return "$" + Math.round(value).toLocaleString("en-US");
+    }
+
+    function showStrategies(report) {
+      const plain = document.getElementById("strategies-plain");
+      if (!report) {
+        plain.textContent = "The strategy tests are not in this file yet.";
+        return;
+      }
+      plain.textContent = report.plain;
+      const kalshi = report.kalshi || {};
+      document.getElementById("strat-kalshi").textContent = kalshi.finding || "";
+      document.getElementById("strat-gap-close").textContent = kalshi.gap_close || "";
+      document.getElementById("strat-arb").textContent = kalshi.arb || "";
+      document.getElementById("strat-fee").textContent = kalshi.fee_note || "";
+      const gaps = document.getElementById("strat-gaps");
+      (kalshi.gaps || []).forEach(function (item) {
+        gaps.appendChild(row([
+          item.label,
+          String(item.games),
+          cents(item.mean_abs_gap),
+          cents(item.mean_gap),
+          item.share_over_5_cents_after_fees === null ? "—" : pct(item.share_over_5_cents_after_fees)
+        ], 1));
+      });
+      fillBets(document.getElementById("strat-kalshi-bets"), kalshi.bets);
+
+      const over = report.overreaction || {};
+      document.getElementById("strat-over").textContent = over.finding || "";
+      fillBets(document.getElementById("strat-over-bets"), over.bets);
+
+      const thin = report.thin || {};
+      document.getElementById("strat-thin").textContent = thin.finding || "";
+      document.getElementById("strat-volume").textContent = thin.volume_note || "";
+      const thirds = document.getElementById("strat-thirds");
+      (thin.thirds || []).forEach(function (item) {
+        thirds.appendChild(row([
+          item.name,
+          String(item.games),
+          dollars(item.median_volume),
+          num(item.market_log_loss),
+          num(item.model_log_loss)
+        ], 1));
+      });
+      fillBets(document.getElementById("strat-thin-bets"), thin.bets);
+
+      const box = document.getElementById("strategies-summary");
+      (report.summary || []).forEach(function (line) {
         const p = document.createElement("p");
         p.className = "note";
         p.textContent = line;
