@@ -10,16 +10,16 @@
   "headline": {
     "beats_market": false,
     "answer": "No. Polymarket's closing price scored better, by more than the noise.",
-    "sentence": "No. Polymarket's closing price scored better, by more than the noise. On 1162 games, our log loss was 0.693 and Polymarket's was 0.681. Lower is better. Polymarket has the lower number. The average gap is +0.012 log loss per game, and the noise is about 0.004.",
-    "model_minus_market_log_loss": 0.0121,
-    "standard_error": 0.0041,
+    "sentence": "No. Polymarket's closing price scored better, by more than the noise. On 1162 games, our log loss was 0.689 and Polymarket's was 0.681. Lower is better. Polymarket has the lower number. The average gap is +0.008 log loss per game, and the noise is about 0.003.",
+    "model_minus_market_log_loss": 0.0079,
+    "standard_error": 0.0034,
     "gap_larger_than_noise": true
   },
   "model": {
     "games": 1162,
-    "log_loss": 0.6932,
-    "brier": 0.2498,
-    "accuracy": 0.5353
+    "log_loss": 0.689,
+    "brier": 0.2478,
+    "accuracy": 0.5387
   },
   "market": {
     "games": 1162,
@@ -30,9 +30,9 @@
   "reference": {
     "full": {
       "games": 1162,
-      "log_loss": 0.6932,
-      "brier": 0.2498,
-      "accuracy": 0.5353
+      "log_loss": 0.689,
+      "brier": 0.2478,
+      "accuracy": 0.5387
     },
     "home_ice_only": {
       "games": 1162,
@@ -52,31 +52,31 @@
       "id": "xg",
       "name": "Chance quality",
       "plain": "Who has been creating the better 5-on-5 chances when the game was still close, not just who scored.",
-      "log_loss_change_when_removed": 0.0027,
-      "brier_change_when_removed": 0.0013,
-      "accuracy_change_when_removed": 0.0,
+      "log_loss_change_when_removed": 0.0028,
+      "brier_change_when_removed": 0.0014,
+      "accuracy_change_when_removed": 0.0008,
       "log_loss_change_when_added": -0.0067,
-      "removed": "Removing it made log loss 0.003 worse, Brier 0.001 worse, and accuracy unchanged.",
+      "removed": "Removing it made log loss 0.003 worse, Brier 0.001 worse, and accuracy 0.1 points worse.",
       "added": "On its own, next to home ice, it improved log loss by 0.007."
     },
     {
       "id": "rest",
       "name": "Rest",
       "plain": "A team that played yesterday, when the opponent did not, is about 4 points worse. Published, not refit.",
-      "log_loss_change_when_removed": 0.0002,
-      "brier_change_when_removed": 0.0001,
-      "accuracy_change_when_removed": 0.0017,
+      "log_loss_change_when_removed": 0.0003,
+      "brier_change_when_removed": 0.0002,
+      "accuracy_change_when_removed": 0.0,
       "log_loss_change_when_added": -0.0008,
-      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 0.2 points worse.",
+      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy unchanged.",
       "added": "On its own, next to home ice, it barely changed the score."
     },
     {
       "id": "special",
       "name": "Special teams",
       "plain": "Power play, penalty kill, and how often a team goes to the penalty box.",
-      "log_loss_change_when_removed": 0.0,
-      "brier_change_when_removed": 0.0,
-      "accuracy_change_when_removed": -0.0043,
+      "log_loss_change_when_removed": -0.0002,
+      "brier_change_when_removed": -0.0001,
+      "accuracy_change_when_removed": -0.0035,
       "log_loss_change_when_added": -0.0013,
       "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 0.4 points better.",
       "added": "On its own, next to home ice, it improved log loss by 0.001."
@@ -86,33 +86,33 @@
       "name": "Home ice",
       "plain": "Home teams win about 54% of games. That number is published, and we do not refit it.",
       "log_loss_change_when_removed": -0.0004,
-      "brier_change_when_removed": -0.0002,
-      "accuracy_change_when_removed": 0.0112,
+      "brier_change_when_removed": -0.0001,
+      "accuracy_change_when_removed": 0.0069,
       "log_loss_change_when_added": -0.0002,
-      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 1.1 points worse.",
+      "removed": "Removing it made log loss unchanged, Brier unchanged, and accuracy 0.7 points worse.",
       "added": "Against a coin flip, home ice barely changed log loss."
     },
     {
       "id": "elo",
       "name": "Team strength",
       "plain": "How good each team has been in earlier games, from wins and losses only.",
-      "log_loss_change_when_removed": -0.0021,
-      "brier_change_when_removed": -0.0009,
-      "accuracy_change_when_removed": 0.0035,
+      "log_loss_change_when_removed": -0.0017,
+      "brier_change_when_removed": -0.0007,
+      "accuracy_change_when_removed": 0.0008,
       "log_loss_change_when_added": -0.0051,
-      "removed": "Removing it made log loss 0.002 better, Brier 0.001 better, and accuracy 0.4 points worse.",
+      "removed": "Removing it made log loss 0.002 better, Brier 0.001 better, and accuracy 0.1 points worse.",
       "added": "On its own, next to home ice, it improved log loss by 0.005."
     },
     {
       "id": "goalie",
       "name": "Starting goalie",
       "plain": "How many goals the starter has saved above a normal goalie, before this game.",
-      "log_loss_change_when_removed": -0.0086,
-      "brier_change_when_removed": -0.004,
-      "accuracy_change_when_removed": -0.0069,
-      "log_loss_change_when_added": 0.0055,
-      "removed": "Removing it made log loss 0.009 better, Brier 0.004 better, and accuracy 0.7 points better.",
-      "added": "On its own, next to home ice, it made log loss 0.005 worse."
+      "log_loss_change_when_removed": -0.0044,
+      "brier_change_when_removed": -0.002,
+      "accuracy_change_when_removed": -0.0035,
+      "log_loss_change_when_added": 0.0021,
+      "removed": "Removing it made log loss 0.004 better, Brier 0.002 better, and accuracy 0.4 points better.",
+      "added": "On its own, next to home ice, it made log loss 0.002 worse."
     }
   ],
   "market_plus_factor": [
@@ -143,7 +143,7 @@
       "log_loss": 0.681,
       "log_loss_change": -0.0001,
       "brier_change": 0.0,
-      "accuracy_change": 0.0047,
+      "accuracy_change": 0.0056,
       "meaning": "No real change. The price already reflected this."
     },
     {
@@ -182,35 +182,275 @@
     "mean_move_home": -0.0054,
     "mean_abs_move": 0.0202,
     "games_that_moved_a_point": 879,
-    "model_called_the_move": 520,
-    "model_called_share": 0.5916
+    "model_called_the_move": 508,
+    "model_called_share": 0.5779
   },
   "betting": {
     "edge": 0.05,
     "stake": "1 unit at the price of the side we take",
     "at_closing_price": {
-      "bets": 527,
-      "wins": 250,
-      "profit_units": -1.86,
-      "roi": -0.0035,
+      "bets": 412,
+      "wins": 191,
+      "profit_units": -0.98,
+      "roi": -0.0024,
       "mean_clv": null
     },
     "at_early_price": {
-      "bets": 516,
-      "wins": 251,
-      "profit_units": 7.09,
-      "roi": 0.0137,
-      "mean_clv": 0.0068
+      "bets": 402,
+      "wins": 197,
+      "profit_units": 16.31,
+      "roi": 0.0406,
+      "mean_clv": 0.0069
     },
     "note": "Closing-line value is only meaningful for the day-before bets. It is how far the last price before puck drop moved toward the side we took. Bets at the closing price have no closing-line value left."
   },
   "summary": [
-    "No. Polymarket's closing price scored better, by more than the noise. On 1162 games, our log loss was 0.693 and Polymarket's was 0.681. Lower is better. Polymarket has the lower number. The average gap is +0.012 log loss per game, and the noise is about 0.004.",
-    "Chance quality helped inside the full model, and only by a little. Starting goalie made predictions worse: taking it out improved log loss by 0.009. The full formula did not beat a plain home-ice call.",
+    "No. Polymarket's closing price scored better, by more than the noise. On 1162 games, our log loss was 0.689 and Polymarket's was 0.681. Lower is better. Polymarket has the lower number. The average gap is +0.008 log loss per game, and the noise is about 0.003.",
+    "Chance quality helped inside the full model, and only by a little. Starting goalie made predictions worse: taking it out improved log loss by 0.004.",
     "None of the six factors improved the Polymarket price. The market already reflected them.",
-    "Pretend $1 bets at the closing price: 527 bets, ROI -0.4%. That is not a profit. Day-before bets: 516 bets, ROI +1.4%, closing-line value +0.7 cents. The model was on the side the price later moved 59% of the time (a coin flip is 50%), but a typical move was only 2.0 cents.",
+    "Pretend $1 bets at the closing price: 412 bets, ROI -0.2%. That is not a profit. Day-before bets: 402 bets, ROI +4.1%, closing-line value +0.7 cents. The model was on the side the price later moved 58% of the time (a coin flip is 50%), but a typical move was only 2.0 cents.",
     "No real bets were placed. One season is a noisy test. Home teams won 52% of these games, under the 54% figure we took from published research."
   ],
+  "timing": {
+    "plain": "The finest step the price API offers is one minute. These snapshots use a point about every two minutes, which is already saved, and read the last point at or before each time. One request cannot look back more than about two weeks, so the listing price is stitched from 13-day pieces. The NHL feed does not timestamp a starter announcement. The 1-to-3-hour window is the usual morning-skate hour, not a clock we observed.",
+    "games": 1162,
+    "median_days_listed": 27.3,
+    "snapshots": [
+      {
+        "id": "open",
+        "label": "When the market was listed",
+        "games": 1162,
+        "accuracy": 0.4754,
+        "log_loss": 0.6969,
+        "brier": 0.2516,
+        "log_loss_vs_close": 0.0158,
+        "median_trade_age_minutes": null
+      },
+      {
+        "id": "h24",
+        "label": "24 hours before",
+        "games": 1162,
+        "accuracy": 0.5507,
+        "log_loss": 0.6816,
+        "brier": 0.2444,
+        "log_loss_vs_close": 0.0005,
+        "median_trade_age_minutes": 1.8
+      },
+      {
+        "id": "h12",
+        "label": "12 hours before",
+        "games": 1162,
+        "accuracy": 0.5504,
+        "log_loss": 0.682,
+        "brier": 0.2445,
+        "log_loss_vs_close": 0.0009,
+        "median_trade_age_minutes": 1.8
+      },
+      {
+        "id": "h6",
+        "label": "6 hours before",
+        "games": 1162,
+        "accuracy": 0.559,
+        "log_loss": 0.6809,
+        "brier": 0.244,
+        "log_loss_vs_close": -0.0002,
+        "median_trade_age_minutes": 1.8
+      },
+      {
+        "id": "h3",
+        "label": "3 hours before",
+        "games": 1162,
+        "accuracy": 0.5592,
+        "log_loss": 0.6804,
+        "brier": 0.2438,
+        "log_loss_vs_close": -0.0007,
+        "median_trade_age_minutes": 1.8
+      },
+      {
+        "id": "h1",
+        "label": "1 hour before",
+        "games": 1162,
+        "accuracy": 0.5534,
+        "log_loss": 0.6808,
+        "brier": 0.244,
+        "log_loss_vs_close": -0.0003,
+        "median_trade_age_minutes": 1.8
+      },
+      {
+        "id": "m15",
+        "label": "15 minutes before",
+        "games": 1162,
+        "accuracy": 0.5547,
+        "log_loss": 0.6811,
+        "brier": 0.2441,
+        "log_loss_vs_close": 0.0,
+        "median_trade_age_minutes": 0.8
+      },
+      {
+        "id": "close",
+        "label": "Last trade before puck drop",
+        "games": 1162,
+        "accuracy": 0.5521,
+        "log_loss": 0.6811,
+        "brier": 0.2441,
+        "log_loss_vs_close": 0.0,
+        "median_trade_age_minutes": 1.8
+      }
+    ],
+    "arrival": "The market learns before game day. From the listing to 24 hours out, log loss improved by 0.015. Over the last day it changed by less than 0.001, and over the last 3 hours by less than 0.001. Nothing important arrives in the morning-skate window.",
+    "goalie_news": {
+      "how_we_flag": "The usual goalie is whoever started most of the team's last 15 games. An unexpected starter is anyone else. A likely sit is a team that played yesterday and whose usual goalie started that game. Both are known before tonight's lineup.",
+      "what_we_cannot_time": "Free NHL data does not say when the starter was announced. We cannot prove a price move was the announcement.",
+      "sit_check": "When the usual goalie played yesterday, he sat 91% of the time (213 of 235). On other nights a different goalie started 38% of the time. The schedule does tell us a sit is coming. The price barely moves when it does.",
+      "groups": [
+        {
+          "id": "unexpected",
+          "name": "Unexpected starter",
+          "games": 787,
+          "mean_abs_move_3h_to_1h": 0.0049,
+          "mean_abs_move_3h_to_close": 0.0094
+        },
+        {
+          "id": "usual",
+          "name": "Usual starters",
+          "games": 375,
+          "mean_abs_move_3h_to_1h": 0.0055,
+          "mean_abs_move_3h_to_close": 0.0084
+        },
+        {
+          "id": "back_to_back",
+          "name": "A team played yesterday",
+          "games": 324,
+          "mean_abs_move_3h_to_1h": 0.0054,
+          "mean_abs_move_3h_to_close": 0.0094
+        },
+        {
+          "id": "rested",
+          "name": "Neither team played yesterday",
+          "games": 838,
+          "mean_abs_move_3h_to_1h": 0.005,
+          "mean_abs_move_3h_to_close": 0.0089
+        }
+      ],
+      "move_difference": "From 3 hours out to 1 hour out, unexpected-starter games moved -0.1 cents versus usual games. A 90% range for that gap is -0.2 to 0.1 cents. That includes zero, so it is not a clear difference.",
+      "followed_games": 463,
+      "followed_share": 0.5767,
+      "followed": "Where the price moved by at least half a cent (463 games), it moved toward our goalie surprise 58% of the time. The average move was +0.2 cents. That is not a usable reaction. Half a cent is the whole story."
+    },
+    "strategies": [
+      {
+        "name": "Fade a likely sit, 24 hours out",
+        "plain": "Bet against the team whose usual goalie played yesterday. Placed a day before the game.",
+        "fair": true,
+        "bets": 189,
+        "wins": 107,
+        "roi": 0.0545,
+        "mean_clv": 0.0088,
+        "roi_low": -0.0589,
+        "roi_high": 0.1647,
+        "clv_low": 0.0051,
+        "clv_high": 0.0126,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -5.9% to +16.5%. The price did move our way by 0.9 cents, and that drift is outside the noise (0.5 to 1.3 cents). It is too small to bet."
+      },
+      {
+        "name": "Fade a likely sit, 12 hours out",
+        "plain": "Same bet, placed 12 hours out, before the usual morning-skate hour.",
+        "fair": true,
+        "bets": 189,
+        "wins": 107,
+        "roi": 0.0489,
+        "mean_clv": 0.0055,
+        "roi_low": -0.0573,
+        "roi_high": 0.1622,
+        "clv_low": 0.0025,
+        "clv_high": 0.0084,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -5.7% to +16.2%. The price did move our way by 0.5 cents, and that drift is outside the noise (0.2 to 0.8 cents). It is too small to bet."
+      },
+      {
+        "name": "Fade a likely sit, 6 hours out",
+        "plain": "Same bet, placed 6 hours out.",
+        "fair": true,
+        "bets": 189,
+        "wins": 107,
+        "roi": 0.0462,
+        "mean_clv": 0.0033,
+        "roi_low": -0.0651,
+        "roi_high": 0.157,
+        "clv_low": 0.0015,
+        "clv_high": 0.0052,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -6.5% to +15.7%. The price did move our way by 0.3 cents, and that drift is outside the noise (0.1 to 0.5 cents). It is too small to bet."
+      },
+      {
+        "name": "Model, usual goalie, 24 hours out",
+        "plain": "Bet when our number, using the usual goalie, differs from the 24-hour price by more than 5 points.",
+        "fair": true,
+        "bets": 384,
+        "wins": 181,
+        "roi": 0.011,
+        "mean_clv": 0.001,
+        "roi_low": -0.0802,
+        "roi_high": 0.1021,
+        "clv_low": -0.0015,
+        "clv_high": 0.0033,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -8.0% to +10.2%. Closing-line value of +0.1 cents is inside the noise too."
+      },
+      {
+        "name": "Model, usual goalie, 12 hours out",
+        "plain": "Same rule at the 12-hour price. Still does not use tonight's announced starter.",
+        "fair": true,
+        "bets": 402,
+        "wins": 189,
+        "roi": 0.0265,
+        "mean_clv": -0.0002,
+        "roi_low": -0.0629,
+        "roi_high": 0.1168,
+        "clv_low": -0.0021,
+        "clv_high": 0.0015,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -6.3% to +11.7%. Closing-line value of -0.0 cents is inside the noise too."
+      },
+      {
+        "name": "Model, usual goalie, 3 hours out",
+        "plain": "Same rule at the 3-hour price.",
+        "fair": true,
+        "bets": 424,
+        "wins": 192,
+        "roi": -0.0087,
+        "mean_clv": -0.0005,
+        "roi_low": -0.101,
+        "roi_high": 0.0796,
+        "clv_low": -0.0016,
+        "clv_high": 0.0005,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -10.1% to +8.0%. Closing-line value of -0.1 cents is inside the noise too."
+      },
+      {
+        "name": "Model, confirmed starter, 24 hours out",
+        "plain": "Same 5-point rule, but this one already knows who started. Only fair if the team had announced him a day early, which we cannot check.",
+        "fair": false,
+        "bets": 402,
+        "wins": 197,
+        "roi": 0.0406,
+        "mean_clv": 0.0069,
+        "roi_low": -0.048,
+        "roi_high": 0.1351,
+        "clv_low": 0.0042,
+        "clv_high": 0.0096,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -4.8% to +13.5%. The price did move our way by 0.7 cents, and that drift is outside the noise (0.4 to 1.0 cents). It is too small to bet."
+      }
+    ],
+    "goalie_input": {
+      "prior_shots": 800.0,
+      "uses": "Every start since the start of 2024/25, pulled toward a league-average goalie by 800 shots.",
+      "log_loss_change_when_removed": -0.0044,
+      "sentence": "Pulling each goalie toward average with 800 shots, and using every start since 2024/25, the starter still made the model worse. Taking him out improved log loss by 0.004."
+    },
+    "summary": [
+      "On 1162 games the market was already listed about 27 days before puck drop. Log loss was 0.697 at the listing, 0.682 a day out, and 0.681 at the last trade. Lower is better. The price is essentially finished a day before the game.",
+      "The market learns before game day. From the listing to 24 hours out, log loss improved by 0.015. Over the last day it changed by less than 0.001, and over the last 3 hours by less than 0.001. Nothing important arrives in the morning-skate window.",
+      "When the usual goalie played yesterday, he sat 91% of the time (213 of 235). On other nights a different goalie started 38% of the time. The schedule does tell us a sit is coming. The price barely moves when it does. From 3 hours out to 1 hour out, unexpected-starter games moved -0.1 cents versus usual games. A 90% range for that gap is -0.2 to 0.1 cents. That includes zero, so it is not a clear difference. Where the price moved by at least half a cent (463 games), it moved toward our goalie surprise 58% of the time. The average move was +0.2 cents. That is not a usable reaction. Half a cent is the whole story.",
+      "Fade a likely sit, 12 hours out: 189 bets, ROI +4.9%, closing-line value +0.5 cents. The profit sits inside the noise. A 90% range for the ROI is -5.7% to +16.2%. The price did move our way by 0.5 cents, and that drift is outside the noise (0.2 to 0.8 cents). It is too small to bet. Model, usual goalie, 12 hours out: 402 bets, ROI +2.6%, closing-line value -0.0 cents. The profit sits inside the noise. A 90% range for the ROI is -6.3% to +11.7%. Closing-line value of -0.0 cents is inside the noise too.",
+      "Model, confirmed starter, 24 hours out: 402 bets, ROI +4.1%, closing-line value +0.7 cents. The profit sits inside the noise. A 90% range for the ROI is -4.8% to +13.5%. The price did move our way by 0.7 cents, and that drift is outside the noise (0.4 to 1.0 cents). It is too small to bet. Pulling each goalie toward average with 800 shots, and using every start since 2024/25, the starter still made the model worse. Taking him out improved log loss by 0.004. No real bets were placed."
+    ]
+  },
   "early_price_kinds": {
     "24h": 1162
   },
@@ -246,6 +486,9 @@
     "Home ice, the back-to-back penalty, and the goalie weight are published numbers. They are not fit on 2025/26.",
     "The other weights are re-fit for each date, using only games before that date.",
     "The market number is the last Polymarket trade before puck drop. The early number is about 24 hours before that, or the opening trade if the market opened later.",
+    "The timing table reads the last trade at each clock time. The listing price is the first trade, walked back in two-week pieces. A point about every two minutes is enough for the 15-minute snapshot.",
+    "Goalie form uses every start since 2024/25 and is pulled toward average by 800 shots. The goalie weight itself is still the published number.",
+    "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
     "NHL EDGE tracking is not used. MoneyPuck files are not used.",
     "No real bets were placed."
   ]

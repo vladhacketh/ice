@@ -34,7 +34,9 @@ If Python says numpy is missing, install it once with `pip install numpy` and ru
 
 The first run downloads the 2024/25 and 2025/26 seasons from the NHL, and the Polymarket prices. That takes a while. It saves the raw replies under `data/raw/`. That folder stays on your machine. It is listed in `.gitignore`, so it is not committed. The next run reuses those files and only downloads what is missing.
 
-A good run prints whether our number beat Polymarket's, which factors helped, and the pretend-bet result. It writes `web/results.json`. No bets are placed.
+A good run prints whether our number beat Polymarket's, which factors helped, and the pretend-bet result. It also prints a timing study: the market's score at each hour before puck drop, whether unexpected goalies move the price, and pretend bets placed early. It writes `web/results.json`. No bets are placed.
+
+Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 
 What the replay refuses to do:
 

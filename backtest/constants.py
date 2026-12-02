@@ -27,6 +27,7 @@ REST_LOG_ODDS = 0.16
 # Starting goalie. Feature is the difference in shrunk goals-saved
 # above expected per 60 minutes. 0.25 goals per 60 is treated as
 # about a 4 point edge (0.25 * 0.64 = 0.16 log-odds).
+# This weight is published. Do not change it to fit 2025/26.
 GOALIE_LOG_ODDS = 0.64
 
 # Elo. K is the step size for one game. HOME_ELO_POINTS is the same
@@ -44,7 +45,14 @@ XG_PRIOR_GOALS = 12.0
 XG_WINDOW = 25
 SPECIAL_PRIOR_CHANCES = 40.0
 PENALTY_PRIOR_GAMES = 10.0
-GOALIE_PRIOR_SHOTS = 200.0
+# Pull each goalie toward a league-average saver (zero goals saved
+# above expected). 800 shots is about 25 starts. A short hot streak
+# cannot swing the number the way 200 shots did. This is shrinkage,
+# not a weight fit to the 2025/26 scores.
+GOALIE_PRIOR_SHOTS = 800.0
+# Recent starts used only to name a team's usual goalie. The
+# goals-saved number itself uses every start since 2024/25.
+GOALIE_USAGE_GAMES = 15
 # A typical start faces about 30 shots an hour. Used to turn
 # per-shot goals saved into a per-60 number.
 SHOTS_PER_60 = 30.0

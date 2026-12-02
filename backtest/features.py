@@ -48,6 +48,9 @@ class Memory:
         self.goalie_xg = defaultdict(float)
         self.goalie_goals = defaultdict(float)
         self.goalie_shots = defaultdict(float)
+        # Recent starters, oldest first. Used only to name the usual goalie.
+        self.recent_starters = defaultdict(lambda: deque(maxlen=constants.GOALIE_USAGE_GAMES))
+        self.last_starter = {}
         self.league_pp = 0.20
         self.league_pen_per_game = 3.5
         self.rolled = False
@@ -87,7 +90,9 @@ class Memory:
         self.pk_opps.clear()
         self.penalties.clear()
         self.games_played.clear()
-        # Goalie history and the regressed Elo stay. They are the prior.
+        # Goalie history, the recent starter list, and the regressed Elo stay.
+        # They are the prior. last_date stays too, but October is not the
+        # day after April, so no team starts the season on a back-to-back.
         self.rolled = True
 
     def _xg_share(self, team: str) -> float:
@@ -122,6 +127,37 @@ class Memory:
         shots = self.goalie_shots[key] + constants.GOALIE_PRIOR_SHOTS
         return saved / shots * constants.SHOTS_PER_60
 
+    def _expected_starter(self, team: str):
+        """The goalie who started most of this team's recent games.
+
+        None until the team has a few starts on record. Ties go to the
+        goalie who started more recently. Tonight's starter is not in
+        this list yet.
+        """
+        recent = list(self.recent_starters[team])
+        if len(recent) < 3:
+            return None
+        counts = {}
+        latest = {}
+        for index, goalie in enumerate(recent):
+            counts[goalie] = counts.get(goalie, 0) + 1
+            latest[goalie] = index
+        return max(counts, key=lambda goalie: (counts[goalie], latest[goalie]))
+
+    def _likely_sit(self, team: str, date: str) -> int:
+        """1 when the usual goalie played yesterday.
+
+        That is knowable from the schedule the morning after that game.
+        It does not look at who actually started tonight.
+        """
+        if not self._back_to_back(team, date):
+            return 0
+        expected = self._expected_starter(team)
+        last = self.last_starter.get(team)
+        if not expected or not last:
+            return 0
+        return 1 if str(expected) == str(last) else 0
+
     def _back_to_back(self, team: str, date: str) -> int:
         previous = self.last_date.get(team)
         if previous is None:
@@ -133,6 +169,16 @@ class Memory:
         home = game["home_abbrev"]
         away = game["away_abbrev"]
         home_win = 1 if game["home_score"] > game["away_score"] else 0
+        home_expected = self._expected_starter(home)
+        away_expected = self._expected_starter(away)
+        home_starter = game.get("home_starter")
+        away_starter = game.get("away_starter")
+
+        def unexpected(actual, expected):
+            if not actual or not expected:
+                return None
+            return 0 if str(actual) == str(expected) else 1
+
         return {
             "game_id": game["id"],
             "date": game["date"],
@@ -149,8 +195,17 @@ class Memory:
             "pp": self._pp(home) - self._pp(away),
             "pk": self._pk(home) - self._pk(away),
             "pen": self._pen_rate(away) - self._pen_rate(home),
-            "gsax": self._gsax60(game.get("home_starter")) - self._gsax60(game.get("away_starter")),
+            "gsax": self._gsax60(home_starter) - self._gsax60(away_starter),
+            # Same number, but for the usual goalie rather than tonight's starter.
+            # Knowable before any morning-skate announcement.
+            "gsax_expected": self._gsax60(home_expected) - self._gsax60(away_expected),
             "rest": self._back_to_back(away, game["date"]) - self._back_to_back(home, game["date"]),
+            "home_b2b": self._back_to_back(home, game["date"]),
+            "away_b2b": self._back_to_back(away, game["date"]),
+            "home_likely_sit": self._likely_sit(home, game["date"]),
+            "away_likely_sit": self._likely_sit(away, game["date"]),
+            "home_unexpected": unexpected(home_starter, home_expected),
+            "away_unexpected": unexpected(away_starter, away_expected),
             "home_bias": 1.0,
         }
 
@@ -192,6 +247,15 @@ class Memory:
             self.goalie_xg[key] += update["xg"]
             self.goalie_goals[key] += update["goals"]
             self.goalie_shots[key] += update["shots"]
+
+        if game.get("home_starter"):
+            starter = str(game["home_starter"])
+            self.recent_starters[home].append(starter)
+            self.last_starter[home] = starter
+        if game.get("away_starter"):
+            starter = str(game["away_starter"])
+            self.recent_starters[away].append(starter)
+            self.last_starter[away] = starter
 
         self.last_date[home] = game["date"]
         self.last_date[away] = game["date"]

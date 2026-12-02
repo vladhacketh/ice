@@ -16,6 +16,7 @@ import download
 import evaluate
 import features
 import prepare
+import timing
 
 
 def _check(condition: bool, message: str) -> None:
@@ -41,6 +42,12 @@ def main() -> int:
 
     print("Scoring the season (walk-forward)")
     results = evaluate.evaluate(rows)
+    print("Timing study")
+    usual_probs = timing.early_probabilities(rows)
+    results["timing"] = timing.study(rows, results["probabilities"], usual_probs, results["factors"])
+    _check(results["timing"]["games"] > 900, "The price ladder is missing for most games.")
+    listed_days = results["timing"]["median_days_listed"] or 0
+    _check(10 <= listed_days <= 60, f"Markets look listed {listed_days} days out, which is not plausible.")
     scored = results["games_scored_against_market"]
     _check(scored > 900, f"Only {scored} games had a price after the warm-up.")
     _check(0.50 <= results["home_win_rate"] <= 0.60, f"Home win rate {results['home_win_rate']} is not plausible.")
@@ -79,6 +86,9 @@ def main() -> int:
         "Home ice, the back-to-back penalty, and the goalie weight are published numbers. They are not fit on 2025/26.",
         "The other weights are re-fit for each date, using only games before that date.",
         "The market number is the last Polymarket trade before puck drop. The early number is about 24 hours before that, or the opening trade if the market opened later.",
+        "The timing table reads the last trade at each clock time. The listing price is the first trade, walked back in two-week pieces. A point about every two minutes is enough for the 15-minute snapshot.",
+        "Goalie form uses every start since 2024/25 and is pulled toward average by 800 shots. The goalie weight itself is still the published number.",
+        "A bet placed before the game uses the usual goalie, not tonight's starter, unless the row says it peeks.",
         "NHL EDGE tracking is not used. MoneyPuck files are not used.",
         "No real bets were placed.",
     ]

@@ -66,6 +66,60 @@
     <h2>How the price moved</h2>
     <p class="note" id="move"></p>
 
+    <h2>Timing</h2>
+    <p class="note" id="timing-plain"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th class="num">Accuracy</th>
+            <th class="num">Log loss</th>
+            <th>Versus the close</th>
+          </tr>
+        </thead>
+        <tbody id="timing-snapshots"></tbody>
+      </table>
+    </div>
+    <p class="note" id="timing-arrival"></p>
+
+    <h3>Goalie news</h3>
+    <p class="note" id="timing-goalie"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Which games</th>
+            <th class="num">Count</th>
+            <th class="num">3h to 1h</th>
+            <th class="num">3h to close</th>
+          </tr>
+        </thead>
+        <tbody id="timing-groups"></tbody>
+      </table>
+    </div>
+    <p class="note" id="timing-diff"></p>
+    <p class="note" id="timing-followed"></p>
+
+    <h3>Pretend bets on the clock</h3>
+    <p class="note">Flat $1. A fair bet does not use tonight's starter. Closing-line value is how far the last price moved toward the side we took.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="timing-bets"></tbody>
+      </table>
+    </div>
+    <p class="note" id="timing-goalie-input"></p>
+    <div id="timing-summary"></div>
+
     <h2>How the test stays honest</h2>
     <ul id="method"></ul>
 
@@ -194,6 +248,8 @@
         method.appendChild(li);
       });
 
+      showTiming(data.timing);
+
       const summary = document.getElementById("summary");
       const heading = document.createElement("h2");
       heading.textContent = "In short";
@@ -203,6 +259,82 @@
         p.className = "note";
         p.textContent = line;
         summary.appendChild(p);
+      });
+    }
+
+    function cents(value) {
+      if (value === null || value === undefined) return "—";
+      return (value * 100).toFixed(1) + "¢";
+    }
+
+    function showTiming(timing) {
+      const plain = document.getElementById("timing-plain");
+      if (!timing) {
+        plain.textContent = "The timing study is not in this file yet.";
+        return;
+      }
+      const listed = timing.median_days_listed === null
+        ? ""
+        : " Markets were listed a median of " + timing.median_days_listed + " days before puck drop.";
+      plain.textContent = timing.plain + listed + " Same " + timing.games + " games in every row of the clock.";
+      document.getElementById("timing-arrival").textContent = timing.arrival;
+
+      const snaps = document.getElementById("timing-snapshots");
+      timing.snapshots.forEach(function (item) {
+        let versus = "—";
+        if (item.id === "close") versus = "This is the close.";
+        else if (item.log_loss_vs_close === 0) versus = "Same as the close.";
+        else if (item.log_loss_vs_close > 0) versus = item.log_loss_vs_close.toFixed(3) + " worse than the close.";
+        else versus = Math.abs(item.log_loss_vs_close).toFixed(3) + " better than the close.";
+        const snapRow = row([item.label, pct(item.accuracy), num(item.log_loss), versus], 99);
+        snapRow.children[1].className = "num";
+        snapRow.children[2].className = "num";
+        snaps.appendChild(snapRow);
+      });
+
+      const goalie = timing.goalie_news;
+      document.getElementById("timing-goalie").textContent =
+        goalie.how_we_flag + " " + goalie.what_we_cannot_time + " " + (goalie.sit_check || "");
+      const groups = document.getElementById("timing-groups");
+      goalie.groups.forEach(function (group) {
+        groups.appendChild(row([
+          group.name,
+          String(group.games),
+          cents(group.mean_abs_move_3h_to_1h),
+          cents(group.mean_abs_move_3h_to_close)
+        ], 1));
+      });
+      document.getElementById("timing-diff").textContent = goalie.move_difference;
+      document.getElementById("timing-followed").textContent = goalie.followed;
+
+      const bets = document.getElementById("timing-bets");
+      timing.strategies.forEach(function (item) {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.textContent = item.name;
+        const extra = document.createElement("div");
+        extra.className = "sub";
+        extra.textContent = item.fair ? item.plain : "Not a fair bet. " + item.plain;
+        name.appendChild(extra);
+        tr.appendChild(name);
+        tr.appendChild(cell(item.bets ? String(item.bets) : "0"));
+        const roi = cell(item.roi === null ? "—" : pct(item.roi));
+        roi.className = "num";
+        tr.appendChild(roi);
+        const clv = cell(item.mean_clv === null ? "—" : cents(item.mean_clv));
+        clv.className = "num";
+        tr.appendChild(clv);
+        tr.appendChild(cell(item.noise));
+        bets.appendChild(tr);
+      });
+      document.getElementById("timing-goalie-input").textContent = timing.goalie_input.sentence;
+
+      const box = document.getElementById("timing-summary");
+      timing.summary.forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        box.appendChild(p);
       });
     }
 

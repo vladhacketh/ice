@@ -149,17 +149,70 @@ def test_features_ignore_the_game_itself():
     check(again[901]["xg"] != by_id[901]["xg"], "changing yesterday's shots does change tomorrow")
 
 
+def test_likely_sit_ignores_tonights_starter():
+    def game(game_id, date, home_starter):
+        return {
+            "id": game_id,
+            "season": 20252026,
+            "date": date,
+            "start": date + "T00:00:00Z",
+            "home_id": 10,
+            "away_id": 6,
+            "home_abbrev": "TOR",
+            "away_abbrev": "BOS",
+            "home_name": "Maple Leafs",
+            "away_name": "Bruins",
+            "home_score": 3,
+            "away_score": 1,
+            "home_starter": home_starter,
+            "away_starter": "222",
+            "home_pen": 2,
+            "away_pen": 3,
+            "home_pp_opps": 3,
+            "away_pp_opps": 2,
+            "home_pp_goals": 1,
+            "away_pp_goals": 0,
+            "home_xg": 2.0,
+            "away_xg": 1.5,
+            "goalie_updates": {
+                home_starter: {"xg": 2.0, "goals": 1, "shots": 25},
+                "222": {"xg": 1.5, "goals": 2, "shots": 20},
+            },
+        }
+
+    prior = [game(index + 1, f"2025-11-{index + 1:02d}", "111") for index in range(5)]
+    tonight = game(90, "2025-11-06", "999")
+    rows, _prior = features.build_feature_table(prior + [tonight])
+    by_id = {row["game_id"]: row for row in rows}
+    check(by_id[90]["home_likely_sit"] == 1, "a usual goalie who played yesterday is a likely sit")
+    check(by_id[90]["home_unexpected"] == 1, "a backup tonight is flagged after the fact")
+
+    announced = game(90, "2025-11-06", "111")
+    again, _prior = features.build_feature_table(prior + [announced])
+    same = {row["game_id"]: row for row in again}
+    check(same[90]["home_likely_sit"] == by_id[90]["home_likely_sit"], "changing tonight's starter does not change the sit flag")
+    check(same[90]["gsax_expected"] == by_id[90]["gsax_expected"], "the usual-goalie number ignores tonight's starter")
+    check(same[90]["home_unexpected"] == 0, "the usual starter is not a surprise")
+
+
 def test_price_snapshots_and_metrics():
     puck = 1_000_000
     history = [
         {"t": puck - 40 * 3600, "p": 0.40},
         {"t": puck - 20 * 3600, "p": 0.48},
+        {"t": puck - 3 * 3600 - 10, "p": 0.50},
+        {"t": puck - 10 * 60, "p": 0.60},
         {"t": puck - 60, "p": 0.55},
         {"t": puck + 600, "p": 0.99},
     ]
-    snap = snapshots(history, puck)
+    earlier = [{"t": puck - 20 * 24 * 3600, "p": 0.33}]
+    snap = snapshots(history, puck, earlier)
     check(snap["early"] == 0.40 and snap["kind"] == "24h", "early price is the last trade 24h before puck drop")
     check(snap["close"] == 0.55, "closing price ignores trades after puck drop")
+    check(snap["prices"]["open"] == 0.33 and snap["open_is_listing"], "open is the first trade, not the 4-day file")
+    check(snap["prices"]["h3"] == 0.50, "3-hour price ignores later trades")
+    check(snap["prices"]["m15"] == 0.50, "15-minute price ignores a trade 10 minutes before puck drop")
+    check(snap["prices"]["close"] == 0.55, "close is the last trade before puck drop")
     metrics = evaluate.summarize([(0.54, 1), (0.54, 0)])
     check(metrics["games"] == 2, "metrics count games")
     check(0.68 < metrics["log_loss"] < 0.71, "log loss of a 54% home call is near 0.69")
@@ -171,6 +224,7 @@ def main():
     test_logistic_finds_a_positive_link()
     test_walk_forward_does_not_peek()
     test_features_ignore_the_game_itself()
+    test_likely_sit_ignores_tonights_starter()
     test_price_snapshots_and_metrics()
     print("All checks passed.")
 

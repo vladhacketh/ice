@@ -15,6 +15,10 @@ import polymarket
 
 WORKERS = 8
 SLUG_RE = re.compile(r"^nhl-([a-z]+)-([a-z]+)-(\d{4}-\d{2}-\d{2})$")
+# The price API rejects a window much longer than 14 days.
+LISTING_WINDOW_DAYS = 13
+# A first trade this far after the window opened is the real listing.
+LISTING_GAP_SECONDS = 6 * 3600
 
 
 def _cached(relative_path: str, url: str, loader):
@@ -266,37 +270,160 @@ def download_prices(games: list[dict], matched: dict) -> int:
     return len(jobs)
 
 
-def snapshots(history: list, puck_ts: int) -> dict | None:
-    """Last price before puck drop, and a price about 24 hours earlier.
+def _listing_is_complete(history: list, start_ts: int) -> bool:
+    """True when this window contains the first trade, or has no trades."""
+    if not history:
+        return True
+    first = min(item["t"] for item in history if item.get("t") is not None)
+    return first - start_ts >= LISTING_GAP_SECONDS
 
-    The closing line here is the last trade before the game, not a trade
-    after the puck drops. If the market opened inside the last day, the
-    early price is the first trade instead.
+
+def download_listing(games: list[dict], matched: dict) -> int:
+    """One more 13-day piece of coarse history, walking back toward the listing.
+
+    The two-minute file covers the last four days. These markets open
+    about four weeks earlier, and one request cannot span that. Call this
+    again until it returns 0. Each pass fetches the next missing piece.
     """
+    jobs = []
+    for game in games:
+        if game["season"] != constants.TEST_SEASON:
+            continue
+        info = matched.get(game["id"])
+        if not info:
+            continue
+        token = home_token(info["market"], game["home_name"], game["away_name"])
+        if not token:
+            continue
+        puck = _puck_ts(game, info)
+        end = puck - 4 * 24 * 3600
+        for step in range(4):
+            start = end - LISTING_WINDOW_DAYS * 24 * 3600
+            relative = f"polymarket/listing/{token}-{step}.json"
+            if not cache.exists(relative):
+                jobs.append((relative, token, start, end))
+                break
+            saved = cache.load_json(relative) or {}
+            if _listing_is_complete(saved.get("history") or [], start):
+                break
+            end = start
+
+    print(f"Listing history: {len(jobs)} windows to fetch")
+    if not jobs:
+        return 0
+
+    done = 0
+
+    def one(job):
+        relative, token, start, end = job
+        history = polymarket.fetch_price_history(token, start, end, fidelity=60)
+        cache.save_json(relative, {"history": history, "start": start, "end": end}, pretty=False)
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        futures = [pool.submit(one, job) for job in jobs]
+        for future in as_completed(futures):
+            future.result()
+            done += 1
+            if done % 200 == 0 or done == len(jobs):
+                print(f"  fetched {done}/{len(jobs)}")
+    return len(jobs)
+
+
+def listing_history(token: str) -> list:
+    """Saved points from before the two-minute file, oldest window last in the walk."""
     points = []
-    for item in history:
+    for step in range(4):
+        payload = cache.load_json(f"polymarket/listing/{token}-{step}.json")
+        if not payload:
+            break
+        points.extend(payload.get("history") or [])
+    return points
+
+
+# Last trade at or before each of these moments. "open" is filled in
+# from the earliest trade we can see, which may sit outside `history`.
+SNAPSHOTS = (
+    ("open", None),
+    ("h24", 24 * 3600),
+    ("h12", 12 * 3600),
+    ("h6", 6 * 3600),
+    ("h3", 3 * 3600),
+    ("h1", 3600),
+    ("m15", 15 * 60),
+    ("close", 0),
+)
+
+
+def _points_before(history: list, puck_ts: int) -> list[tuple[int, float]]:
+    points = []
+    for item in history or []:
         stamp = item.get("t")
         price = item.get("p")
         if stamp is None or price is None or stamp >= puck_ts:
             continue
-        points.append((stamp, float(price)))
-    if not points:
-        return None
+        points.append((int(stamp), float(price)))
     points.sort()
-    close_stamp, close_price = points[-1]
+    return points
+
+
+def snapshots(history: list, puck_ts: int, earlier: list | None = None) -> dict | None:
+    """Prices at fixed times before puck drop.
+
+    The closing line is the last trade before the game, not a trade
+    after the puck drops. A snapshot at 15 minutes uses the last trade
+    at or before that minute, never a later one. If the market had no
+    trade yet, that snapshot is missing.
+
+    `earlier` is coarser history from before the two-minute file. It is
+    how we find the real first trade. The two-minute file itself starts
+    four days out, and these markets are listed before that.
+    """
+    fine = _points_before(history, puck_ts)
+    if not fine:
+        return None
+    opening_points = _points_before(earlier, puck_ts) + fine
+    close_stamp, close_price = fine[-1]
+    prices = {}
+    age_minutes = {}
+    for name, seconds in SNAPSHOTS:
+        if name == "open":
+            stamp, price = opening_points[0]
+            prices[name] = price
+            age_minutes[name] = 0.0
+            continue
+        cutoff = puck_ts - seconds
+        chosen = None
+        for stamp, price in fine:
+            if stamp <= cutoff:
+                chosen = (stamp, price)
+            else:
+                break
+        if chosen is None:
+            prices[name] = None
+            age_minutes[name] = None
+            continue
+        stamp, price = chosen
+        prices[name] = price
+        age_minutes[name] = (cutoff - stamp) / 60.0
+
     cutoff = puck_ts - 24 * 3600
-    early_points = [price for stamp, price in points if stamp <= cutoff]
+    early_points = [price for stamp, price in fine if stamp <= cutoff]
     if early_points:
         early = early_points[-1]
         kind = "24h"
     else:
-        early = points[0][1]
+        early = fine[0][1]
         kind = "opening"
+    listed_in_fine_file = opening_points[0][0] == fine[0][0]
     return {
         "close": close_price,
         "early": early,
         "kind": kind,
         "close_age_hours": (puck_ts - close_stamp) / 3600.0,
+        "prices": prices,
+        "age_minutes": age_minutes,
+        "open_is_listing": not listed_in_fine_file,
+        "open_hours_before_puck": (puck_ts - opening_points[0][0]) / 3600.0,
     }
 
 
@@ -319,7 +446,11 @@ def attach_prices(rows: list[dict], games: list[dict], matched: dict) -> int:
         payload = cache.load_json(f"polymarket/prices/{token}.json")
         if not payload:
             continue
-        snap = snapshots(payload.get("history") or [], _puck_ts(game, info))
+        snap = snapshots(
+            payload.get("history") or [],
+            _puck_ts(game, info),
+            listing_history(token),
+        )
         if snap is None:
             continue
         row.update({
@@ -327,6 +458,10 @@ def attach_prices(rows: list[dict], games: list[dict], matched: dict) -> int:
             "price_early": snap["early"],
             "early_kind": snap["kind"],
             "close_age_hours": round(snap["close_age_hours"], 2),
+            "prices": snap["prices"],
+            "price_age_minutes": snap["age_minutes"],
+            "open_is_listing": snap["open_is_listing"],
+            "open_hours_before_puck": round(snap["open_hours_before_puck"], 1),
         })
         found += 1
     return found
@@ -340,6 +475,9 @@ def download_all() -> dict:
     events = download_events()
     matched = match_events(games, events)
     download_prices(games, matched)
+    # A few passes: each one walks 13 days further back, then stops.
+    while download_listing(games, matched):
+        pass
     return {"games": games, "matched": matched}
 
 

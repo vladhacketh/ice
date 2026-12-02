@@ -34,15 +34,17 @@ def fetch_events_page(offset: int, limit: int = 50) -> list:
     return page
 
 
-def fetch_price_history(token_id: str, start_ts: int, end_ts: int) -> list:
+def fetch_price_history(token_id: str, start_ts: int, end_ts: int, fidelity: int = 2) -> list:
     """Trades for one outcome token between two unix times.
 
-    fidelity=2 asks for a point about every two minutes, which is enough
-    to see the price the day before and the last price before puck drop.
+    fidelity is the step in minutes. 1 is the finest the API accepts.
+    A window longer than about 14 days is rejected, so a longer look
+    back has to be fetched in pieces. fidelity=2 is a point about every
+    two minutes, which is enough to read a price 15 minutes before puck drop.
     """
     url = (
         f"{CLOB}/prices-history?market={token_id}"
-        f"&startTs={start_ts}&endTs={end_ts}&fidelity=2"
+        f"&startTs={start_ts}&endTs={end_ts}&fidelity={fidelity}"
     )
     payload = fetch_json(url)
     return payload.get("history") or []
