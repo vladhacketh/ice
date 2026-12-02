@@ -47,6 +47,24 @@
     </div>
     <p class="note" id="live-extra"></p>
     <p class="fine" id="edge-note"></p>
+    <h2>Could you have traded the goal?</h2>
+    <p class="note" id="execute-note">The fill check has not been written into this folder yet.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Delay</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">$500 bets</th>
+            <th class="num">$500 ROI</th>
+          </tr>
+        </thead>
+        <tbody id="execute-table"></tbody>
+      </table>
+    </div>
+    <p class="fine" id="execute-extra"></p>
     <h2>Two leads</h2>
     <p class="note" id="confirm-note">Loading the follow-up check…</p>
     <div id="confirm-verdicts"></div>
@@ -926,6 +944,53 @@
       ];
     }
 
+    function showExecute(report) {
+      const note = document.getElementById("execute-note");
+      const table = document.getElementById("execute-table");
+      const extra = document.getElementById("execute-extra");
+      if (!report) {
+        note.textContent = "The fill check has not been written into this folder yet.";
+        return;
+      }
+      const word = document.createElement("strong");
+      word.textContent = report.verdict || "";
+      note.textContent = "";
+      note.appendChild(word);
+      note.appendChild(document.createTextNode(" — " + (report.why || "")));
+      const small = {};
+      const large = {};
+      (report.rows || []).forEach(function (item) {
+        if (item.book !== "polymarket") return;
+        const key = String(item.delay);
+        if (item.filter === "one game, $50") small[key] = item;
+        if (item.filter === "one game, $500") large[key] = item;
+      });
+      Object.keys(small).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (key) {
+        const item = small[key];
+        const big = large[key] || {};
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        table.appendChild(row([
+          key + " seconds",
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          item.roi_low === null || item.roi_low === undefined ? "—" : low + " to " + high,
+          big.bets === undefined ? "—" : String(big.bets),
+          big.roi === null || big.roi === undefined ? "—" : pct(big.roi)
+        ], 1));
+      });
+      const fee = report.hypothetical_fee || {};
+      const ref = report.reference || {};
+      const cover = report.coverage || {};
+      extra.textContent = (report.rules || "")
+        + " Historical fee on these moneylines is zero. Charging the later 5 cent schedule on the same $50 bets gives "
+        + (fee.bets || 0) + " bets"
+        + (fee.roi === null || fee.roi === undefined ? "." : ", ROI " + pct(fee.roi) + ".")
+        + " The original last-trade rule, recomputed: " + (ref.bets || 0) + " bets"
+        + (ref.roi === null || ref.roi === undefined ? "." : ", ROI " + pct(ref.roi) + ".")
+        + " Trade lists reached " + (cover.poly_complete || 0) + " of " + (cover.games || 0) + " games.";
+    }
+
     function showForward(paper, liveReport) {
       const note = document.getElementById("forward-note");
       const verdicts = document.getElementById("forward-verdicts");
@@ -1006,7 +1071,7 @@
       }).catch(function () { return null; });
     }
 
-    Promise.all([loadJson("results.json"), loadJson("paper.json"), loadJson("live.json")])
+    Promise.all([loadJson("results.json"), loadJson("paper.json"), loadJson("live.json"), loadJson("execute.json")])
       .then(function (parts) {
         if (parts[0]) {
           show(parts[0]);
@@ -1016,6 +1081,7 @@
             "Run python3 backtest/run_backtest.py from the repo folder, then reload this page.";
         }
         showForward(parts[1], parts[2]);
+        showExecute(parts[3]);
       });
   </script>
 </body>

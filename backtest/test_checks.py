@@ -483,6 +483,40 @@ def test_paper_rules_and_live_model():
     check(live.last_trade([(10, 0.4)], 100, 40) is None, "a trade from before the goal is not the post-goal price")
 
 
+def test_execution_fill():
+    import execute
+
+    trades = [
+        {"t": 1000, "p": 0.40, "s": 10, "side": "BUY", "token": "home"},
+        {"t": 1060, "p": 0.55, "s": 100, "side": "BUY", "token": "home"},
+        {"t": 1070, "p": 0.50, "s": 200, "side": "BUY", "token": "home"},
+        {"t": 1065, "p": 0.70, "s": 500, "side": "SELL", "token": "home"},
+        {"t": 1062, "p": 0.30, "s": 50, "side": "BUY", "token": "away"},
+    ]
+    fill = execute.first_buy(trades, "home", 1060, 30)
+    check(fill["p"] == 0.55 and fill["t"] == 1060, "the fill is the first ask at the moment we can act")
+    check(execute.first_buy(trades, "home", 1030, 20) is None, "a trade before we can act is not a fill")
+    dollars = execute.notional_at_or_better(trades, "home", 1060, 60, 0.55)
+    check(abs(dollars - 155.0) < 1e-6, "size counts buys at or below the ask")
+    check(execute.choose_side(0.70, 0.55, 0.40)[0] == "home", "an ask 15 cents under the model is a home buy")
+    check(execute.choose_side(0.40, 0.55, 0.30)[0] == "away", "a cheap away ask is an away buy")
+    check(execute.choose_side(0.50, 0.48, 0.48) is None, "a 2 cent gap is not a bet")
+    strong = {"bets": 100, "roi": 0.10, "roi_low": 0.02}
+    check(execute.execution_verdict(strong, False) == "real", "a cleared range on 100 games is real")
+    check(execute.execution_verdict({"bets": 100, "roi": 0.10, "roi_low": -0.01}, False) == "maybe", "a range through zero is maybe")
+    check(execute.execution_verdict({"bets": 100, "roi": -0.01, "roi_low": -0.05}, False) == "noise", "a losing fill is noise")
+    check(execute.execution_verdict({"bets": 50, "roi": 0.20, "roi_low": 0.05}, False) == "noise", "under 100 games is noise")
+    check(execute.execution_verdict(strong, True) == "maybe", "a result carried by ten games is maybe")
+    cells = {
+        15: {"bets": 100, "roi": 0.10, "roi_low": 0.01},
+        30: {"bets": 100, "roi": 0.05, "roi_low": -0.01},
+        60: {"bets": 100, "roi": -0.02, "roi_low": -0.10},
+        120: {"bets": 10, "roi": None, "roi_low": None},
+    }
+    check(execute.dies_at(cells) == 30, "the edge dies at the first delay whose range includes zero")
+    check(execute.JUDGED_DELAY == 60 and execute.live.LIVE_EDGE == 0.08, "the judged delay and the 8 cents stay put")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -499,6 +533,7 @@ def main():
     test_cup_bracket_and_simulation()
     test_margin_fix_and_verdicts()
     test_paper_rules_and_live_model()
+    test_execution_fill()
     print("All checks passed.")
 
 

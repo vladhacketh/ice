@@ -66,7 +66,10 @@ python3 backtest/paper.py
 
 ```bash
 python3 backtest/live.py
+python3 backtest/execute.py
 ```
+
+`execute.py` asks whether that goal bet could have been filled. The rules were set before the trades were read. The fill is the first taker buy of the token in the 30 seconds after a delay of 0, 15, 30, 60, or 120 seconds. 60 seconds is the one that is judged. One bet per game, the earliest goal whose fill covers the stake. A $50 bet and a $500 bet count only when that many dollars traded at or below the ask in the next minute. The historical Polymarket fee is charged, which is zero on these moneylines. A later 5 cent fee is shown beside it and is not the verdict. Real needs at least 100 games, a 90% range above zero, and a profit that remains after the best 10 games are removed. The edge dies at the first delay where that stops being true.
 
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 

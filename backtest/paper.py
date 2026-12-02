@@ -35,7 +35,9 @@ import strategies
 # The clock that makes a game eligible. Not a number that was fit.
 TRACK_FROM = datetime(2026, 12, 2, tzinfo=timezone.utc)
 ENTRY_SECONDS = 24 * 3600
-LOG_PATH = cache.REPO_ROOT / "web" / "paper.json"
+# The preview page reads web/paper.json. PAPER_LOG is set when the
+# scheduled job on main writes the log outside the site directory.
+LOG_PATH = cache.REPO_ROOT / os.environ.get("PAPER_LOG", "web/paper.json")
 SEED = 6300
 
 # Slug letters on Polymarket's NHL series, read off the live series on
