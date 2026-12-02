@@ -634,9 +634,23 @@ def study() -> dict:
     low = judged.get("roi_low")
     high = judged.get("roi_high")
     band = "no range" if low is None else f"{low * 100:+.1f}% to {high * 100:+.1f}%"
+
+    def _bit(delay: int) -> str:
+        cell = judged_cells.get(delay) or {}
+        cell_roi = "no bets" if cell.get("roi") is None else f"{cell['roi'] * 100:+.1f}%"
+        return f"{delay} seconds had {cell.get('bets') or 0} bets, ROI {cell_roi}"
+
+    count_note = ""
+    if (judged.get("bets") or 0) < MIN_GAMES and low is not None and low > 0:
+        count_note = (
+            f"That is under {MIN_GAMES} games, so it is noise even though the range is above zero. "
+        )
     why = (
         f"At 60 seconds, one bet per game, paying the ask, with enough size for $50: "
         f"{judged.get('bets') or 0} bets, ROI {roi}, range {band}. "
+        f"{count_note}"
+        f"{_bit(15)}, and {_bit(30)}. "
+        f"{_bit(120)}. "
         f"{'The profit is not spread across the season; the best 10 games carry it. ' if concentrated else ''}"
         f"{death_text}{coverage_note} The verdict is {word}."
     )

@@ -1,0 +1,229 @@
+{
+  "verdict": "noise",
+  "dies_at_seconds": 60,
+  "why": "At 60 seconds, one bet per game, paying the ask, with enough size for $50: 69 bets, ROI +39.3%, range +20.9% to +57.2%. That is under 100 games, so it is noise even though the range is above zero. 15 seconds had 201 bets, ROI +31.7%, and 30 seconds had 119 bets, ROI +51.7%. 120 seconds had 34 bets, ROI +7.8%. It dies at 60 seconds. The verdict is noise.",
+  "rules": "The 8-cent goal bet, filled as a taker. The price is the first buy of that token in the 30 seconds after a delay, not the last print. One bet per game, the earliest goal that covers the stake. A bet counts for $50 or $500 only when that many dollars traded at or below the ask in the next minute. The judged delay is 60 seconds. These cuts were set before the trades were read.",
+  "concentrated": false,
+  "hypothetical_fee": {
+    "rate": 0.05,
+    "bets": 69,
+    "roi": 0.3726,
+    "roi_low": 0.1804,
+    "roi_high": 0.5515
+  },
+  "reference": {
+    "bets": 332,
+    "roi": 0.2163,
+    "roi_low": 0.1376,
+    "roi_high": 0.2971
+  },
+  "rows": [
+    {
+      "book": "polymarket",
+      "delay": 0,
+      "filter": "one game, $50",
+      "bets": 846,
+      "roi": 0.2339,
+      "roi_low": 0.1706,
+      "roi_high": 0.2926,
+      "mean_dollars": 716.1
+    },
+    {
+      "book": "polymarket",
+      "delay": 0,
+      "filter": "one game, $500",
+      "bets": 415,
+      "roi": 0.1993,
+      "roi_low": 0.1243,
+      "roi_high": 0.2702,
+      "mean_dollars": 1852.87
+    },
+    {
+      "book": "polymarket",
+      "delay": 15,
+      "filter": "one game, $50",
+      "bets": 201,
+      "roi": 0.3172,
+      "roi_low": 0.167,
+      "roi_high": 0.5146,
+      "mean_dollars": 1926.37
+    },
+    {
+      "book": "polymarket",
+      "delay": 15,
+      "filter": "one game, $500",
+      "bets": 72,
+      "roi": 0.2477,
+      "roi_low": 0.0999,
+      "roi_high": 0.3941,
+      "mean_dollars": 5449.91
+    },
+    {
+      "book": "polymarket",
+      "delay": 30,
+      "filter": "one game, $50",
+      "bets": 119,
+      "roi": 0.5168,
+      "roi_low": 0.2556,
+      "roi_high": 0.8673,
+      "mean_dollars": 2049.54
+    },
+    {
+      "book": "polymarket",
+      "delay": 30,
+      "filter": "one game, $500",
+      "bets": 40,
+      "roi": 0.247,
+      "roi_low": 0.0561,
+      "roi_high": 0.4234,
+      "mean_dollars": 5788.85
+    },
+    {
+      "book": "polymarket",
+      "delay": 60,
+      "filter": "one game, $50",
+      "bets": 69,
+      "roi": 0.3934,
+      "roi_low": 0.2091,
+      "roi_high": 0.5724,
+      "mean_dollars": 1454.39
+    },
+    {
+      "book": "polymarket",
+      "delay": 60,
+      "filter": "one game, $500",
+      "bets": 25,
+      "roi": 0.3055,
+      "roi_low": 0.0635,
+      "roi_high": 0.5555,
+      "mean_dollars": 3734.18
+    },
+    {
+      "book": "polymarket",
+      "delay": 120,
+      "filter": "one game, $50",
+      "bets": 34,
+      "roi": 0.0779,
+      "roi_low": -0.1646,
+      "roi_high": 0.3123,
+      "mean_dollars": 2538.8
+    },
+    {
+      "book": "polymarket",
+      "delay": 120,
+      "filter": "one game, $500",
+      "bets": 14,
+      "roi": 0.2051,
+      "roi_low": null,
+      "roi_high": null,
+      "mean_dollars": 5945.24
+    },
+    {
+      "book": "kalshi",
+      "delay": 0,
+      "filter": "one game, $50",
+      "bets": 895,
+      "roi": 0.1969,
+      "roi_low": 0.1417,
+      "roi_high": 0.2509,
+      "mean_dollars": 1088.59
+    },
+    {
+      "book": "kalshi",
+      "delay": 0,
+      "filter": "one game, $500",
+      "bets": 696,
+      "roi": 0.2438,
+      "roi_low": 0.1875,
+      "roi_high": 0.3034,
+      "mean_dollars": 1782.53
+    },
+    {
+      "book": "kalshi",
+      "delay": 15,
+      "filter": "one game, $50",
+      "bets": 263,
+      "roi": 0.172,
+      "roi_low": 0.0878,
+      "roi_high": 0.2512,
+      "mean_dollars": 843.2
+    },
+    {
+      "book": "kalshi",
+      "delay": 15,
+      "filter": "one game, $500",
+      "bets": 94,
+      "roi": 0.1306,
+      "roi_low": -0.0064,
+      "roi_high": 0.273,
+      "mean_dollars": 2241.88
+    },
+    {
+      "book": "kalshi",
+      "delay": 30,
+      "filter": "one game, $50",
+      "bets": 201,
+      "roi": 0.1659,
+      "roi_low": 0.0746,
+      "roi_high": 0.2669,
+      "mean_dollars": 746.15
+    },
+    {
+      "book": "kalshi",
+      "delay": 30,
+      "filter": "one game, $500",
+      "bets": 78,
+      "roi": 0.0833,
+      "roi_low": -0.0655,
+      "roi_high": 0.2417,
+      "mean_dollars": 1784.81
+    },
+    {
+      "book": "kalshi",
+      "delay": 60,
+      "filter": "one game, $50",
+      "bets": 112,
+      "roi": 0.2609,
+      "roi_low": 0.1222,
+      "roi_high": 0.3943,
+      "mean_dollars": 1139.5
+    },
+    {
+      "book": "kalshi",
+      "delay": 60,
+      "filter": "one game, $500",
+      "bets": 52,
+      "roi": 0.3615,
+      "roi_low": 0.1854,
+      "roi_high": 0.5362,
+      "mean_dollars": 2310.17
+    },
+    {
+      "book": "kalshi",
+      "delay": 120,
+      "filter": "one game, $50",
+      "bets": 61,
+      "roi": 0.3472,
+      "roi_low": 0.1449,
+      "roi_high": 0.568,
+      "mean_dollars": 670.87
+    },
+    {
+      "book": "kalshi",
+      "delay": 120,
+      "filter": "one game, $500",
+      "bets": 28,
+      "roi": 0.2815,
+      "roi_low": 0.0257,
+      "roi_high": 0.5426,
+      "mean_dollars": 1386.92
+    }
+  ],
+  "coverage": {
+    "games": 1311,
+    "poly_complete": 1311,
+    "kalshi_complete": 1311,
+    "download_failures": 0,
+    "kalshi_fee_multiplier": 1.0
+  }
+}
