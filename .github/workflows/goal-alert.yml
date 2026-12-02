@@ -1,0 +1,100 @@
+# Paper goal alerts during the NHL window. No orders, no messages.
+# GitHub runs the schedule from main. The log is committed to ice-paper,
+# never to main, and never under web/. One job stays under six hours.
+# If games are still on, it starts the next job. This does not deploy the site.
+
+name: Paper goal alerts
+
+on:
+  schedule:
+    # Afternoon, the early evening slate, a later evening start, and the west coast.
+    - cron: "45 17 * * *"
+    - cron: "30 22 * * *"
+    - cron: "45 23 * * *"
+    - cron: "45 4 * * *"
+  workflow_dispatch:
+    inputs:
+      chain:
+        description: How many windows have already run
+        required: false
+        default: "0"
+      once:
+        description: One pass, then stop
+        required: false
+        default: "false"
+  # The merge onto main runs one pass, so the job can be proven without
+  # waiting for the cron. The log commit is on ice-paper and does not match.
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/goal-alert.yml
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: goal-alert
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - name: Start from the ice-paper alert log
+        run: |
+          mkdir -p paper
+          if git fetch origin ice-paper && git cat-file -e origin/ice-paper:paper/alerts.json; then
+            git show origin/ice-paper:paper/alerts.json > paper/alerts.json
+          fi
+      - name: Watch the slate
+        run: python3 backtest/alert.py
+        env:
+          ALERT_RUNNER: github-actions
+          ALERT_LOG: paper/alerts.json
+          ALERT_ONCE: ${{ github.event_name == 'push' && '1' || inputs.once }}
+          ALERT_CHAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.chain || '0' }}
+          ALERT_BUDGET_SECONDS: "18900"
+      - name: Commit the log on ice-paper
+        run: |
+          set -e
+          cp paper/alerts.json /tmp/alerts.json
+          git config user.name "ice-paper"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin ice-paper; then
+            git checkout -B ice-paper origin/ice-paper
+          else
+            git checkout --orphan ice-paper
+            git reset
+          fi
+          if [ "$(git branch --show-current)" != "ice-paper" ]; then
+            echo "Refusing to commit the log on $(git branch --show-current)."
+            exit 1
+          fi
+          mkdir -p paper
+          cp /tmp/alerts.json paper/alerts.json
+          git add paper/alerts.json
+          if git diff --cached --quiet; then
+            echo "No change in the alert log."
+          else
+            git commit -m "Log the goal paper alerts."
+            git pull --rebase origin ice-paper
+            git push origin ice-paper
+          fi
+      - name: Chain the next window if games are still on
+        run: |
+          if [ ! -f /tmp/alert-continue ]; then
+            echo "No further window."
+            exit 0
+          fi
+          next="$(cat /tmp/alert-continue)"
+          gh workflow run goal-alert.yml --ref main -f chain="$next" -f once=false
+        env:
+          GH_TOKEN: ${{ github.token }}
