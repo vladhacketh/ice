@@ -1,0 +1,99 @@
+{
+  "rules": "Paper only. On a regulation goal, 30 seconds after we detect it on the NHL feed, buy the first taker ask that is more than 8 cents under the live win model, one alert per game, and only when $50 traded at or below that ask. Polymarket is the alert. Kalshi is written beside it. Nothing is sent, and no order is placed.",
+  "alerts": [],
+  "goals": [],
+  "pending": [],
+  "seen": {},
+  "joined": {},
+  "games": {
+    "2026020445": {
+      "game_id": 2026020445,
+      "away": "TBL",
+      "home": "MTL",
+      "date": "2026-12-02",
+      "start": "2026-12-03T00:30:00Z",
+      "token": "98865572545202371405084860814950521777945436672441119603511597079337265895976",
+      "away_token": "63874033001053396685612343219307095765685633368739949199977126888497644188628",
+      "condition": "0x0f2c7b46141f8c32afbe3d61acc85bedaeadd729a512ae24cd3da25b2f029175",
+      "fee_rate": 0.05,
+      "opening": 0.555,
+      "strength": 0.05629557110069072,
+      "ticker": "KXNHLGAME-26DEC02TBMTL-MTL",
+      "espn_id": "401892840"
+    },
+    "2026020446": {
+      "game_id": 2026020446,
+      "away": "PIT",
+      "home": "STL",
+      "date": "2026-12-02",
+      "start": "2026-12-03T01:00:00Z",
+      "token": "86007655684273780590658455187811546886329231326442153919339464752991246603988",
+      "away_token": "64919213145077379102593073497976292263579213029171084161425032750830764397837",
+      "condition": "0x111abde8e1d2b2c1653b07e0355333caa42b6ab27d9291334509232a206a950e",
+      "fee_rate": 0.05,
+      "opening": 0.555,
+      "strength": 0.05629557110069072,
+      "ticker": "KXNHLGAME-26DEC02PITSTL-STL",
+      "espn_id": "401892841"
+    },
+    "2026020447": {
+      "game_id": 2026020447,
+      "away": "WPG",
+      "home": "UTA",
+      "date": "2026-12-02",
+      "start": "2026-12-03T02:30:00Z",
+      "token": "96215626650369794304966221960416313640798356323284076127675806854295488650364",
+      "away_token": "65360157509579113186314505059921997989361773814349791558976351457123541092766",
+      "condition": "0xafa53180c509bbb91cad50213b261657d298c90b0ee763d1a0f516d84ed33afa",
+      "fee_rate": 0.05,
+      "opening": 0.535,
+      "strength": 0.03575943632540657,
+      "ticker": "KXNHLGAME-26DEC02WPGUTA-UTA",
+      "espn_id": "401892842"
+    }
+  },
+  "runs": [
+    {
+      "at": "2026-12-02T22:15:55Z",
+      "runner": "github-actions",
+      "mode": "once",
+      "chain": 0,
+      "games": [
+        {
+          "id": 2026020445,
+          "away": "TBL",
+          "home": "MTL",
+          "state": "FUT",
+          "start": "2026-12-03T00:30:00Z"
+        },
+        {
+          "id": 2026020446,
+          "away": "PIT",
+          "home": "STL",
+          "state": "FUT",
+          "start": "2026-12-03T01:00:00Z"
+        },
+        {
+          "id": 2026020447,
+          "away": "WPG",
+          "home": "UTA",
+          "state": "FUT",
+          "start": "2026-12-03T02:30:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (TBL at MTL, PIT at STL, WPG at UTA). No goal, so no detection delay."
+    }
+  ],
+  "summary": {
+    "alerts": 0,
+    "settled": 0,
+    "roi": null,
+    "roi_low": null,
+    "roi_high": null,
+    "avg_detection_delay": null,
+    "goals_seen": 0
+  }
+}
