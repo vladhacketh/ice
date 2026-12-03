@@ -589,7 +589,22 @@ def test_goal_alert_rules():
     tomorrow = {"gameState": "FUT", "startTimeUTC": "2026-12-04T00:30:00Z"}
     check(
         not alert._still_needed([tomorrow], {"pending": []}, now, now, alert.BUDGET_SECONDS),
-        "a game that starts after this job's budget does not keep the window open",
+        "a game more than six hours away does not keep the window open",
+    )
+    soon = {"gameState": "FUT", "startTimeUTC": "2026-12-03T04:00:00Z"}
+    check(alert.in_window(soon, now), "a game a few hours away is in the window")
+    check(
+        alert._still_needed([soon], {"pending": []}, now, now, 2 * 3600),
+        "a puck drop a few hours out keeps the job polling past this job's budget",
+    )
+    check(alert.in_window(pregame, now), "a pregame that has reached its start stays in the window")
+    check(
+        alert._pause([{"gameState": "FUT", "startTimeUTC": "2027-01-01T00:00:00Z"}], {"pending": []}) == 60,
+        "a game that has not started is checked once a minute",
+    )
+    check(
+        alert._pause([pregame], {"pending": []}) == alert.POLL_SECONDS,
+        "a game that has reached its start is checked on the fast poll",
     )
     check(alert._still_needed([], {"pending": [{}]}, now, now, alert.BUDGET_SECONDS), "a fill that is still open keeps the window up")
     asked = []

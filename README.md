@@ -92,7 +92,7 @@ These rules were frozen on 2 December 2026, before the runner watched a live gam
 python3 backtest/alert.py
 ```
 
-A GitHub Actions job (`.github/workflows/goal-alert.yml`) runs that through each night's games from `main`. One job stays under six hours. If games are still on, it starts the next job. The log is committed to the `ice-paper` branch, as `paper/alerts.json`, not to `main` and not under `web/`. The job does not deploy the site.
+A GitHub Actions job (`.github/workflows/goal-alert.yml`) runs that through each night's games from `main`. Crons from 22:00 to 07:00 UTC, on odd minutes about twenty minutes apart, each start a window only when one is not already running. A window that starts a few hours before puck drop waits for the games. One job stays under six hours. If games are still on, it starts the next job. The log is committed to the `ice-paper` branch, as `paper/alerts.json`, not to `main` and not under `web/`. The job does not deploy the site.
 
 Goalie form uses every start since 2024/25 and is pulled toward a league-average goalie by 800 shots, so a short hot streak cannot swing it. The goalie weight itself stays the published number. A bet placed hours before the game uses the usual goalie, not tonight's starter. The NHL feed does not say what time a starter was announced.
 
