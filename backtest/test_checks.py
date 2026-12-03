@@ -711,6 +711,64 @@ def test_wave2_rules():
     check(points[0][0] == puck - 10, "the point is the trade time, not a later candle")
 
 
+def test_wave3_rules():
+    import edgehunt3
+    import live
+
+    check(edgehunt3.SAVE_SAVES == 64746 and edgehunt3.SAVE_STARTS == 2624, "the save prior is the 2024/25 starter count")
+    check(edgehunt3.PRIOR_GAMES == 8, "saves use the same eight-game shrinkage")
+    check(edgehunt3.BID_GAP == 0.08 and edgehunt3.REST_SECONDS == 60, "the resting bid is 8 cents for 60 seconds")
+    check(edgehunt3.MIN_DOLLARS == 50.0 and edgehunt3.MAKER_FEE == 0.0, "a fill needs $50 and the maker pays no fee")
+    check(edgehunt3.CLOCK_HOURS == (1.0, 0.25), "the late clocks are fixed at 1 hour and 15 minutes")
+    check(edgehunt3.CLOCK_HOURS != edgehunt2.CLOCKS, "wave 3 does not reuse the 12-hour and 6-hour fallback")
+    used = set(edgehunt.SEEDS.values()) | set(edgehunt2.SEEDS.values())
+    check(set(edgehunt3.SEEDS.values()).isdisjoint(used), "wave 3 seeds are new")
+    check(set(edgehunt3.SEEDS.values()) == set(range(8301, 8314)), "the seeds are 8301 through 8313")
+    cold = edgehunt3.shrunk_saves(0, 0)
+    check(abs(cold - edgehunt3.save_rate()) < 1e-12, "a new starter begins at the 2024/25 save rate")
+    check(edgehunt3.shrunk_saves(300, 10) > cold, "a 30-save starter is above the prior")
+    check(abs(edgehunt3.saves_over(cold, cold) - 0.5) < 0.05, "a mean on the strike is about a coin flip")
+    markets = [{"floor": 23.5, "ticker": "low"}, {"floor": 24.5, "ticker": "high"}]
+    check(edgehunt3.closest_market(markets, 24.0)["ticker"] == "low", "a tie between strikes takes the lower one")
+    check(edgehunt3.closest_market(markets, 24.2)["ticker"] == "high", "the closer strike wins when it is not a tie")
+    home, away, tie, over = edgehunt3.period_state(3.0, 2.4, 1, 0, 0, 0)
+    check(abs(home + away + tie - 1.0) < 1e-9, "a live period still sums to 1")
+    check(home > away, "the higher rate is the period favorite from the opening faceoff")
+    done = edgehunt3.period_state(3.0, 2.4, 1, 20 * 60, 2, 0)
+    check(abs(done[0] - 1.0) < 1e-9 and done[3] == 1.0, "a period that is over, with a lead, stays that way")
+    check(edgehunt3.team_over(4, 0.2) == 1.0, "four goals already scored is over 3.5")
+    check(abs(edgehunt3.pull_mean(3.0, 10.0, 1.6) - 0.56) < 1e-12, "two empty-net minutes then the base rate")
+    check(live.situation_multipliers("0651") == (live.EMPTY_FOR, live.EMPTY_AGAINST), "0651 is the home goalie pulled")
+    start = 1_000
+    trades = [
+        (start, 0.20, 1000),
+        (start + 10, 0.40, 100),
+        (start + 20, 0.50, 500),
+        (start + 30, 0.30, 40),
+        (start + 61, 0.10, 1000),
+    ]
+    hit = edgehunt3.resting_fill(trades, start, start + 60, 0.42, "yes")
+    check(hit is not None and hit["price"] == 0.42 and hit["stamp"] == start + 30, "the fill is the bid, once $50 has traded at or below it")
+    check(edgehunt3.resting_fill(trades, start, start + 60, 0.35, "yes") is None, "forty dollars at or below the bid is not a fill")
+    check(edgehunt3.resting_fill(trades, start, start + 60, 0.04, "yes") is None, "a bid under 5 cents is not posted")
+    home_id, away_id = 10, 20
+    payload = {"plays": [
+        {
+            "periodDescriptor": {"periodType": "REG"},
+            "typeDescKey": "shot-on-goal",
+            "details": {"eventOwnerTeamId": home_id, "goalieInNetId": 99},
+        },
+        {
+            "periodDescriptor": {"periodType": "REG"},
+            "typeDescKey": "goal",
+            "details": {"eventOwnerTeamId": away_id, "goalieInNetId": 77},
+        },
+    ]}
+    counted = edgehunt3._goalie_lines(payload, {"home_id": home_id, "away_id": away_id})
+    check(counted["starter"]["away"] == "99" and counted["saves"]["99"] == 1, "the away starter is the goalie who faced the first home shot")
+    check(counted["starter"]["home"] == "77" and counted["saves"]["77"] == 0, "a goal against the home starter is not a save")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -731,6 +789,7 @@ def main():
     test_goal_alert_rules()
     test_edge_hunt_rules()
     test_wave2_rules()
+    test_wave3_rules()
     print("All checks passed.")
 
 

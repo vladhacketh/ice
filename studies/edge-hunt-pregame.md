@@ -59,3 +59,53 @@ Buy the first-period win-by-over-1.5 with the larger gap, when that gap is at le
 The first-period winner required a fresh trade on the home, the away, and the tie at the same clock. The tie is the thin market. Home and away together, ignoring the tie, were fresh on 6 games at 12 hours and 53 at 6 hours, still under 100. At 1 hour both teams were fresh on 198 games, and the rule does not move to that clock. The team total and the first-period spread have the same shape: one side is often priced (269 team-total games and 149 spread games at 6 hours) and both sides together are not (46 and 51).
 
 Worth a paper test from wave 2: none. No new bet cleared both the 90% range and a positive closing line.
+
+## Wave 3
+
+Thirteen bets, scored once, under `studies/edge-hunt-wave3-rules.md`. That file was committed before these numbers were computed. The 1-hour and 15-minute clocks are fixed. They are not a fallback from the 12-hour and 6-hour bets already scored. A pregame bet still takes the last trade and pays the taker fee. An in-game bet rests a bid 8 cents under the model for 60 seconds, fills only when later trades at or below that bid add up to $50, and pays no maker fee. The Poisson rates are the wave 2 split. After a goal they shrink with the time left. A pulled goalie uses the published 1.6 and 3.0 empty-net rates for two minutes.
+
+| Idea | Bets | ROI | 90% range | CLV | Liquidity | Verdict |
+| --- | ---: | ---: | --- | ---: | --- | --- |
+| First-period winner, 1 hour | 41 | +21.0% | +3.0% to +39.4% | +0.1¢ | median 14 contracts traded in the entry minute | not enough data |
+| First-period winner, 15 minutes | 58 | +19.0% | +1.7% to +36.4% | +0.1¢ | median 67 contracts traded in the entry minute | not enough data |
+| First-period over 1.5, 1 hour | 221 | -9.7% | -24.5% to +3.1% | -0.8¢ | median 43 contracts traded in the entry minute | noise |
+| First-period over 1.5, 15 minutes | 240 | -12.5% | -23.9% to +1.1% | -0.4¢ | median 124 contracts traded in the entry minute | noise |
+| Team total over 3.5, 1 hour | 125 | -2.6% | -15.3% to +10.4% | -0.0¢ | median 22 contracts traded in the entry minute | noise |
+| Team total over 3.5, 15 minutes | 166 | -5.1% | -15.8% to +6.0% | -0.1¢ | median 22 contracts traded in the entry minute | noise |
+| Goalie saves, 1 hour | 209 | +7.7% | -3.5% to +19.3% | +0.9¢ | median 18 contracts traded in the entry minute | noise |
+| Goalie saves, 15 minutes | 231 | +8.2% | -3.4% to +20.7% | +0.8¢ | median 20 contracts traded in the entry minute | noise |
+| Anytime goal, 1 hour | 266 | -11.1% | -22.2% to +0.4% | +0.5¢ | median 22 contracts traded in the entry minute | noise |
+| Period winner after a goal | 320 | +8.1% | +2.1% to +13.5% | +0.4¢ | median liquidity 70 (dollars at or below the bid) | real |
+| Period total after a goal | 284 | +14.6% | +9.0% to +20.0% | +6.8¢ | median liquidity 65 (dollars at or below the bid) | real |
+| Team total after a goal | 63 | +7.0% | -9.6% to +23.9% | -3.9¢ | median liquidity 62 (dollars at or below the bid) | not enough data |
+| Team total when a goalie is pulled | 7 | -18.6% | — | -26.4¢ | median liquidity 57 (dollars at or below the bid) | not enough data |
+
+Buy the first-period side the win model beats by at least 5 cents, at 1 hour, with the tie optional. The clock is 1 hour. Of 447 listed games, 249 had no fresh trade and 0 were dropped because the exchange disagreed. It produced 41 bets, under the 100-bet line, so there is not enough data. ROI was +21.0%, the 90% range was +3.0% to +39.4%, and closing-line value was +0.1 cents. Median 14 contracts traded in the entry minute.
+
+The same first-period winner bet at 15 minutes. The clock is 15 minutes. Of 447 listed games, 164 had no fresh trade and 0 were dropped because the exchange disagreed. It produced 58 bets, under the 100-bet line, so there is not enough data. ROI was +19.0%, the 90% range was +1.7% to +36.4%, and closing-line value was +0.1 cents. Median 67 contracts traded in the entry minute.
+
+Buy the first-period over 1.5 or the under at 1 hour, when the model is ahead by at least 5 cents. The clock is 1 hour. Of 447 listed games, 9 had no fresh trade and 0 were dropped because the exchange disagreed. That was 221 bets. ROI was -9.7%, the 90% range was -24.5% to +3.1%, and closing-line value was -0.8 cents. Median 43 contracts traded in the entry minute. Verdict: noise.
+
+The same first-period total at 15 minutes. The clock is 15 minutes. Of 447 listed games, 0 had no fresh trade and 0 were dropped because the exchange disagreed. That was 240 bets. ROI was -12.5%, the 90% range was -23.9% to +1.1%, and closing-line value was -0.4 cents. Median 124 contracts traded in the entry minute. Verdict: noise.
+
+Buy the team over 3.5 or the under with the larger gap at 1 hour, when that gap is at least 5 cents. The clock is 1 hour. Of 447 listed games, 311 had no fresh trade and 0 were dropped because the exchange disagreed. That was 125 bets. ROI was -2.6%, the 90% range was -15.3% to +10.4%, and closing-line value was -0.0 cents. Median 22 contracts traded in the entry minute. Verdict: noise.
+
+The same team total at 15 minutes. The clock is 15 minutes. Of 447 listed games, 264 had no fresh trade and 0 were dropped because the exchange disagreed. That was 166 bets. ROI was -5.1%, the 90% range was -15.8% to +6.0%, and closing-line value was -0.1 cents. Median 22 contracts traded in the entry minute. Verdict: noise.
+
+Buy the usual starter's closest save line at 1 hour, when the shrunk Poisson rate disagrees by at least 5 cents. The clock is 1 hour. Of 349 listed games, 72 had no fresh trade and 3 were dropped because the exchange disagreed. That was 209 bets. ROI was +7.7%, the 90% range was -3.5% to +19.3%, and closing-line value was +0.9 cents. Median 18 contracts traded in the entry minute. Verdict: noise.
+
+The same save bet at 15 minutes. The clock is 15 minutes. Of 349 listed games, 48 had no fresh trade and 5 were dropped because the exchange disagreed. That was 231 bets. ROI was +8.2%, the 90% range was -3.4% to +20.7%, and closing-line value was +0.8 cents. Median 20 contracts traded in the entry minute. Verdict: noise.
+
+Buy 1+ goals on the dressed skater with the highest shrunk goal rate, at 1 hour, when the gap is at least 5 cents. The clock is 1 hour. Of 837 listed games, 95 had no fresh trade and 0 were dropped because the exchange disagreed. That was 266 bets. ROI was -11.1%, the 90% range was -22.2% to +0.4%, and closing-line value was +0.5 cents. Median 22 contracts traded in the entry minute. Verdict: noise.
+
+After a regulation goal, rest a bid 8 cents under the remaining-time period-winner price for 60 seconds. Of 2525 chances, 2205 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. That was 320 bets. ROI was +8.1%, the 90% range was +2.1% to +13.5%, and closing-line value was +0.4 cents. Median liquidity 70 (dollars at or below the bid). Verdict: real.
+
+After a regulation goal, rest the same bid on that period's over 1.5. Of 2525 chances, 2241 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. That was 284 bets. ROI was +14.6%, the 90% range was +9.0% to +20.0%, and closing-line value was +6.8 cents. Median liquidity 65 (dollars at or below the bid). Verdict: real.
+
+After a regulation goal, rest the same bid on a team over 3.5. Of 2622 chances, 2559 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. It produced 63 bets, under the 100-bet line, so there is not enough data. ROI was +7.0%, the 90% range was -9.6% to +23.9%, and closing-line value was -3.9 cents. Median liquidity 62 (dollars at or below the bid).
+
+When a goalie is pulled in the third, rest the same bid on a team over 3.5 using the empty-net rates. Of 252 chances, 245 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. It produced 7 bets, under the 100-bet line, so there is not enough data. Median liquidity 57 (dollars at or below the bid).
+
+Of the 284 period-total fills, 153 were the 92-cent bid after the period already had 2 goals, and all 153 won. The other 131 were placed while the total was still open. The 320 period-winner fills are spread across 206 games, and the 284 period-total fills across 198.
+
+Worth adding to the nightly paper test: the period winner after a goal, and the period total after a goal. The fill counts a trade at or below the bid as our order, so the paper test is the check that a resting order actually gets it. The other eleven bets did not clear the bar.
