@@ -49,3 +49,13 @@ The Polymarket row is the puck line -1.5. The market is the home team's -1.5 whe
 The final score grades both. It includes overtime, and a shootout counts as one goal. The moneyline wins when that side wins the game. The puck line wins when the chosen team wins by 2 or more. Betting the other side wins when they do not.
 
 Each row is in the same `edges` list, with `strategy` set to `kalshi moneyline` or `puck line`. `bet` is true only on the one fill that counts for that game. The goal alert's own rows and its summary are unchanged.
+
+## Live signals
+
+The subscriber page is `web/`. Vercel serves that folder. Opening the page reads `paper/alerts.json` on the `ice-paper` branch at that moment. The log is not copied into this branch.
+
+The file's `edges` list is the source. Each row has a `strategy`: goal alert, puck-line fade, resting bid, price jump, period winner, period total, kalshi moneyline, or puck line. The table counts a row only when `bet` is true, and a loss stays in the record. The feed lists every signal, newest first, including the ones that did not fill.
+
+The repository is private. Set `ICE_GITHUB_TOKEN` on the server (Vercel, for Preview and for Production) to a GitHub token that can read this repository. The page sends it only on the server-side request for the log. Do not commit the token. Without it, the page says it could not read the log.
+
+This page is a preview until Vlad says to deploy. Do not merge it to production on your own.
