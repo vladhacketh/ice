@@ -22,8 +22,8 @@ on:
         description: One pass, then stop
         required: false
         default: "false"
-  # The merge onto main runs one pass, so the job can be proven without
-  # waiting for the cron. The log commit is on ice-paper and does not match.
+  # A push of this file starts the window, same as the schedule. The log
+  # commit is on ice-paper and does not match this branch.
   push:
     branches: [main]
     paths:
@@ -59,7 +59,7 @@ jobs:
         env:
           ALERT_RUNNER: github-actions
           ALERT_LOG: paper/alerts.json
-          ALERT_ONCE: ${{ github.event_name == 'push' && '1' || inputs.once }}
+          ALERT_ONCE: ${{ github.event_name == 'workflow_dispatch' && inputs.once || '0' }}
           ALERT_CHAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.chain || '0' }}
           ALERT_BUDGET_SECONDS: "18900"
       - name: Commit the log on ice-paper
