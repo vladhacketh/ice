@@ -1,0 +1,591 @@
+{
+  "intro": "The resting bid from the first study, scored on the markets it had not touched. The rules in `studies/edge-hunt-live-wave2-rules.md` were committed before these numbers. We act 45 seconds after a regulation goal, bid the fair price minus 8 cents for 60 seconds, and count a fill only when later trades at or below that bid add up to $50. A side whose fair price is already 0 or 1 is not posted. Kalshi game-winner fee file: quadratic_with_maker_fees, multiplier 1.0. Total, spread, and team total: quadratic, quadratic, quadratic. Markets found: Polymarket total 1648, Polymarket puck line 1709, Kalshi total 1647, Kalshi puck line 1647, Kalshi team total 447. Games scored 1757, skipped 0, download failures 0. The frozen reprint matches the published bet count.",
+  "rows": [
+    {
+      "name": "Kalshi full-game moneyline",
+      "bets": 296,
+      "roi": "+21.3%",
+      "range": "+9.1% to +36.0%",
+      "clv": "+10.0c",
+      "size": "$383",
+      "verdict": "real",
+      "sentence": "Kalshi full-game moneyline: 296 bets. 261 in 2025/26 at +20.1% (+6.2% to +36.9%); 35 in 2026/27 at +30.3% (+2.3% to +57.8%). Verdict: real."
+    },
+    {
+      "name": "Polymarket full-game total 6.5",
+      "bets": 17,
+      "roi": "-11.4%",
+      "range": "n/a",
+      "clv": "+5.0c",
+      "size": "$166",
+      "verdict": "not enough data",
+      "sentence": "Polymarket full-game total 6.5: 17 bets. 12 in 2025/26 at -33.1% (n/a); 5 in 2026/27 at +40.7% (n/a). Verdict: not enough data."
+    },
+    {
+      "name": "Kalshi full-game total 6.5",
+      "bets": 165,
+      "roi": "+16.7%",
+      "range": "-1.8% to +34.9%",
+      "clv": "+7.5c",
+      "size": "$322",
+      "verdict": "noise",
+      "sentence": "Kalshi full-game total 6.5: 165 bets. 86 in 2025/26 at +25.6% (-1.1% to +53.9%); 79 in 2026/27 at +7.1% (-17.8% to +31.1%). Verdict: noise."
+    },
+    {
+      "name": "Polymarket puck line -1.5",
+      "bets": 44,
+      "roi": "+29.0%",
+      "range": "+7.1% to +52.3%",
+      "clv": "+4.5c",
+      "size": "$142",
+      "verdict": "real",
+      "sentence": "Polymarket puck line -1.5: 44 bets. 35 in 2025/26 at +32.8% (+7.1% to +60.2%); 9 in 2026/27 at +14.3% (n/a). Verdict: real."
+    },
+    {
+      "name": "Kalshi puck line -1.5",
+      "bets": 220,
+      "roi": "+13.7%",
+      "range": "+5.1% to +21.2%",
+      "clv": "+8.9c",
+      "size": "$152",
+      "verdict": "real",
+      "sentence": "Kalshi puck line -1.5: 220 bets. 161 in 2025/26 at +17.3% (+8.5% to +26.6%); 59 in 2026/27 at +3.7% (-14.0% to +21.3%). The two seasons disagree about whether the range is above zero. Verdict: real."
+    },
+    {
+      "name": "Kalshi team total 3.5",
+      "bets": 4,
+      "roi": "-67.1%",
+      "range": "n/a",
+      "clv": "+5.3c",
+      "size": "$105",
+      "verdict": "not enough data",
+      "sentence": "Kalshi team total 3.5: 4 bets. none in 2025/26; 4 in 2026/27 at -67.1% (n/a). Verdict: not enough data."
+    },
+    {
+      "name": "Polymarket game winner, frozen 8c / 60s (not a rule)",
+      "bets": 220,
+      "roi": "+25.4%",
+      "range": "+12.1% to +39.5%",
+      "clv": "+9.6c",
+      "size": "$240",
+      "verdict": "report only",
+      "sentence": "Polymarket game winner, frozen 8c / 60s is a sensitivity check, not a new rule. 220 bets. 190 in 2025/26 at +26.9% (+13.8% to +43.7%); 30 in 2026/27 at +15.6% (-15.9% to +43.9%). The two seasons disagree about whether the range is above zero. The same bar would have said real. It does not change the frozen 8 cents and 60 seconds."
+    },
+    {
+      "name": "Polymarket game winner, gap 6c (not a rule)",
+      "bets": 447,
+      "roi": "+17.6%",
+      "range": "+10.8% to +24.8%",
+      "clv": "+7.0c",
+      "size": "$280",
+      "verdict": "report only",
+      "sentence": "Polymarket game winner, gap 6c is a sensitivity check, not a new rule. 447 bets. 386 in 2025/26 at +19.5% (+11.6% to +26.3%); 61 in 2026/27 at +5.7% (-13.1% to +24.8%). The two seasons disagree about whether the range is above zero. The same bar would have said real. It does not change the frozen 8 cents and 60 seconds."
+    },
+    {
+      "name": "Polymarket game winner, gap 10c (not a rule)",
+      "bets": 125,
+      "roi": "+30.2%",
+      "range": "+10.2% to +51.2%",
+      "clv": "+12.1c",
+      "size": "$264",
+      "verdict": "report only",
+      "sentence": "Polymarket game winner, gap 10c is a sensitivity check, not a new rule. 125 bets. 109 in 2025/26 at +27.6% (+7.2% to +50.3%); 16 in 2026/27 at +48.2% (n/a). The same bar would have said real. It does not change the frozen 8 cents and 60 seconds."
+    },
+    {
+      "name": "Polymarket game winner, window 30s (not a rule)",
+      "bets": 202,
+      "roi": "+28.0%",
+      "range": "+14.6% to +41.2%",
+      "clv": "+10.0c",
+      "size": "$234",
+      "verdict": "report only",
+      "sentence": "Polymarket game winner, window 30s is a sensitivity check, not a new rule. 202 bets. 178 in 2025/26 at +28.1% (+13.4% to +43.2%); 24 in 2026/27 at +27.1% (-9.0% to +63.2%). The two seasons disagree about whether the range is above zero. The same bar would have said real. It does not change the frozen 8 cents and 60 seconds."
+    },
+    {
+      "name": "Polymarket game winner, window 120s (not a rule)",
+      "bets": 247,
+      "roi": "+26.5%",
+      "range": "+14.6% to +39.8%",
+      "clv": "+9.7c",
+      "size": "$234",
+      "verdict": "report only",
+      "sentence": "Polymarket game winner, window 120s is a sensitivity check, not a new rule. 247 bets. 210 in 2025/26 at +27.3% (+14.2% to +42.5%); 37 in 2026/27 at +22.4% (-4.0% to +50.3%). The two seasons disagree about whether the range is above zero. The same bar would have said real. It does not change the frozen 8 cents and 60 seconds."
+    }
+  ],
+  "paper": "Add Kalshi full-game moneyline and Polymarket puck line -1.5 to the nightly paper test, on the frozen entry: bid the fair price minus 8 cents, wait 45 seconds, leave the bid up for 60 seconds, fill only when later trades cross it, and do not post a side the score has already decided. Polymarket puck line -1.5 has only 9 bets in 2026/27, so that season has no range of its own. Left off, because one season's range includes zero: Kalshi puck line -1.5. The sensitivity rows stay off the watcher. On the game winner that was already real, a 6 cent gap and a 10 cent gap, and a 30 second window and a 120 second window, each keep the range above zero. The profit is a hill around the frozen 8 cents and 60 seconds, not a single spike. Those four rows do not replace the frozen rule.",
+  "detail": {
+    "kalshi_ml": {
+      "bets": 296,
+      "wins": 207,
+      "roi": 0.2131,
+      "mean_clv": 0.1001,
+      "roi_low": 0.0911,
+      "roi_high": 0.3602,
+      "clv_low": 0.0904,
+      "clv_high": 0.109,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +9.1% to +36.0%. The price moved our way by 10.0 cents, and that drift is outside the noise (9.0 to 10.9 cents).",
+      "clv_bets": 296,
+      "median_dollars": 383.43,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 261,
+          "wins": 181,
+          "roi": 0.201,
+          "mean_clv": 0.1009,
+          "roi_low": 0.0615,
+          "roi_high": 0.3693,
+          "clv_low": 0.0912,
+          "clv_high": 0.1109,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +6.2% to +36.9%. The price moved our way by 10.1 cents, and that drift is outside the noise (9.1 to 11.1 cents).",
+          "clv_bets": 261
+        },
+        "2026/27": {
+          "bets": 35,
+          "wins": 26,
+          "roi": 0.3034,
+          "mean_clv": 0.0941,
+          "roi_low": 0.0234,
+          "roi_high": 0.578,
+          "clv_low": 0.0739,
+          "clv_high": 0.1159,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +2.3% to +57.8%. The price moved our way by 9.4 cents, and that drift is outside the noise (7.4 to 11.6 cents).",
+          "clv_bets": 35
+        }
+      }
+    },
+    "poly_total": {
+      "bets": 17,
+      "wins": 9,
+      "roi": -0.1139,
+      "mean_clv": 0.0496,
+      "roi_low": null,
+      "roi_high": null,
+      "clv_low": null,
+      "clv_high": null,
+      "noise": "Too few bets to separate from luck.",
+      "clv_bets": 16,
+      "median_dollars": 166.48,
+      "verdict": "not enough data",
+      "seasons": {
+        "2025/26": {
+          "bets": 12,
+          "wins": 5,
+          "roi": -0.331,
+          "mean_clv": 0.0327,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 11
+        },
+        "2026/27": {
+          "bets": 5,
+          "wins": 4,
+          "roi": 0.4069,
+          "mean_clv": 0.0866,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 5
+        }
+      }
+    },
+    "kalshi_total": {
+      "bets": 165,
+      "wins": 83,
+      "roi": 0.1672,
+      "mean_clv": 0.0747,
+      "roi_low": -0.0184,
+      "roi_high": 0.3488,
+      "clv_low": 0.0409,
+      "clv_high": 0.1061,
+      "noise": "The profit sits inside the noise. A 90% range for the ROI is -1.8% to +34.9%.",
+      "clv_bets": 163,
+      "median_dollars": 321.51,
+      "verdict": "noise",
+      "seasons": {
+        "2025/26": {
+          "bets": 86,
+          "wins": 45,
+          "roi": 0.2557,
+          "mean_clv": 0.1307,
+          "roi_low": -0.011,
+          "roi_high": 0.5393,
+          "clv_low": 0.0817,
+          "clv_high": 0.1764,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -1.1% to +53.9%.",
+          "clv_bets": 84
+        },
+        "2026/27": {
+          "bets": 79,
+          "wins": 38,
+          "roi": 0.0707,
+          "mean_clv": 0.0152,
+          "roi_low": -0.1776,
+          "roi_high": 0.3109,
+          "clv_low": -0.0256,
+          "clv_high": 0.0557,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -17.8% to +31.1%. Closing-line value of +1.5 cents is inside the noise too.",
+          "clv_bets": 79
+        }
+      }
+    },
+    "poly_spread": {
+      "bets": 44,
+      "wins": 35,
+      "roi": 0.2904,
+      "mean_clv": 0.0449,
+      "roi_low": 0.0708,
+      "roi_high": 0.5227,
+      "clv_low": 0.0055,
+      "clv_high": 0.079,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +7.1% to +52.3%.",
+      "clv_bets": 39,
+      "median_dollars": 142.24,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 35,
+          "wins": 28,
+          "roi": 0.3284,
+          "mean_clv": 0.0586,
+          "roi_low": 0.0708,
+          "roi_high": 0.6025,
+          "clv_low": 0.0088,
+          "clv_high": 0.0972,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +7.1% to +60.2%.",
+          "clv_bets": 30
+        },
+        "2026/27": {
+          "bets": 9,
+          "wins": 7,
+          "roi": 0.1427,
+          "mean_clv": -0.0009,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 9
+        }
+      }
+    },
+    "kalshi_spread": {
+      "bets": 220,
+      "wins": 166,
+      "roi": 0.1365,
+      "mean_clv": 0.0891,
+      "roi_low": 0.0506,
+      "roi_high": 0.2125,
+      "clv_low": 0.0731,
+      "clv_high": 0.1058,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +5.1% to +21.2%.",
+      "clv_bets": 208,
+      "median_dollars": 151.9,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 161,
+          "wins": 128,
+          "roi": 0.1731,
+          "mean_clv": 0.1022,
+          "roi_low": 0.0851,
+          "roi_high": 0.2658,
+          "clv_low": 0.0852,
+          "clv_high": 0.1182,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +8.5% to +26.6%.",
+          "clv_bets": 149
+        },
+        "2026/27": {
+          "bets": 59,
+          "wins": 38,
+          "roi": 0.0367,
+          "mean_clv": 0.0561,
+          "roi_low": -0.1404,
+          "roi_high": 0.2127,
+          "clv_low": 0.0218,
+          "clv_high": 0.0906,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -14.0% to +21.3%. The price moved our way by 5.6 cents, and that drift is outside the noise (2.2 to 9.1 cents). It is too small to bet.",
+          "clv_bets": 59
+        }
+      }
+    },
+    "kalshi_team": {
+      "bets": 4,
+      "wins": 1,
+      "roi": -0.6711,
+      "mean_clv": 0.0533,
+      "roi_low": null,
+      "roi_high": null,
+      "clv_low": null,
+      "clv_high": null,
+      "noise": "Too few bets to separate from luck.",
+      "clv_bets": 3,
+      "median_dollars": 105.48,
+      "verdict": "not enough data",
+      "seasons": {
+        "2025/26": {
+          "bets": 0,
+          "wins": 0,
+          "roi": null,
+          "mean_clv": null,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "No bets.",
+          "clv_bets": 0
+        },
+        "2026/27": {
+          "bets": 4,
+          "wins": 1,
+          "roi": -0.6711,
+          "mean_clv": 0.0533,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 3
+        }
+      }
+    },
+    "sens_frozen": {
+      "bets": 220,
+      "wins": 155,
+      "roi": 0.2537,
+      "mean_clv": 0.0956,
+      "roi_low": 0.1208,
+      "roi_high": 0.3948,
+      "clv_low": 0.0844,
+      "clv_high": 0.1059,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +12.1% to +39.5%.",
+      "clv_bets": 219,
+      "median_dollars": 239.85,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 190,
+          "wins": 135,
+          "roi": 0.2691,
+          "mean_clv": 0.0982,
+          "roi_low": 0.1375,
+          "roi_high": 0.4366,
+          "clv_low": 0.0863,
+          "clv_high": 0.1106,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +13.8% to +43.7%.",
+          "clv_bets": 189
+        },
+        "2026/27": {
+          "bets": 30,
+          "wins": 20,
+          "roi": 0.1562,
+          "mean_clv": 0.0794,
+          "roi_low": -0.1589,
+          "roi_high": 0.4388,
+          "clv_low": 0.0561,
+          "clv_high": 0.1007,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -15.9% to +43.9%. The price moved our way by 7.9 cents, and that drift is outside the noise (5.6 to 10.1 cents). It is too small to bet.",
+          "clv_bets": 30
+        }
+      }
+    },
+    "sens_gap6": {
+      "bets": 447,
+      "wins": 320,
+      "roi": 0.1762,
+      "mean_clv": 0.07,
+      "roi_low": 0.1084,
+      "roi_high": 0.2475,
+      "clv_low": 0.0632,
+      "clv_high": 0.0769,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +10.8% to +24.8%.",
+      "clv_bets": 446,
+      "median_dollars": 279.62,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 386,
+          "wins": 281,
+          "roi": 0.1951,
+          "mean_clv": 0.0701,
+          "roi_low": 0.1161,
+          "roi_high": 0.263,
+          "clv_low": 0.0629,
+          "clv_high": 0.0773,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +11.6% to +26.3%.",
+          "clv_bets": 385
+        },
+        "2026/27": {
+          "bets": 61,
+          "wins": 39,
+          "roi": 0.0568,
+          "mean_clv": 0.0695,
+          "roi_low": -0.131,
+          "roi_high": 0.2479,
+          "clv_low": 0.0529,
+          "clv_high": 0.0868,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -13.1% to +24.8%. The price moved our way by 6.9 cents, and that drift is outside the noise (5.3 to 8.7 cents). It is too small to bet.",
+          "clv_bets": 61
+        }
+      }
+    },
+    "sens_gap10": {
+      "bets": 125,
+      "wins": 86,
+      "roi": 0.302,
+      "mean_clv": 0.1211,
+      "roi_low": 0.1018,
+      "roi_high": 0.5124,
+      "clv_low": 0.1057,
+      "clv_high": 0.1369,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +10.2% to +51.2%. The price moved our way by 12.1 cents, and that drift is outside the noise (10.6 to 13.7 cents).",
+      "clv_bets": 125,
+      "median_dollars": 263.59,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 109,
+          "wins": 74,
+          "roi": 0.2756,
+          "mean_clv": 0.1239,
+          "roi_low": 0.0718,
+          "roi_high": 0.5031,
+          "clv_low": 0.1062,
+          "clv_high": 0.1402,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +7.2% to +50.3%. The price moved our way by 12.4 cents, and that drift is outside the noise (10.6 to 14.0 cents).",
+          "clv_bets": 109
+        },
+        "2026/27": {
+          "bets": 16,
+          "wins": 12,
+          "roi": 0.4816,
+          "mean_clv": 0.1019,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 16
+        }
+      }
+    },
+    "sens_win30": {
+      "bets": 202,
+      "wins": 144,
+      "roi": 0.2802,
+      "mean_clv": 0.1,
+      "roi_low": 0.146,
+      "roi_high": 0.4123,
+      "clv_low": 0.0891,
+      "clv_high": 0.1105,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +14.6% to +41.2%.",
+      "clv_bets": 201,
+      "median_dollars": 233.67,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 178,
+          "wins": 127,
+          "roi": 0.2815,
+          "mean_clv": 0.1012,
+          "roi_low": 0.1341,
+          "roi_high": 0.4318,
+          "clv_low": 0.0892,
+          "clv_high": 0.1128,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +13.4% to +43.2%.",
+          "clv_bets": 177
+        },
+        "2026/27": {
+          "bets": 24,
+          "wins": 17,
+          "roi": 0.2708,
+          "mean_clv": 0.091,
+          "roi_low": -0.0898,
+          "roi_high": 0.6318,
+          "clv_low": 0.0698,
+          "clv_high": 0.1116,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -9.0% to +63.2%. The price moved our way by 9.1 cents, and that drift is outside the noise (7.0 to 11.2 cents). It is too small to bet.",
+          "clv_bets": 24
+        }
+      }
+    },
+    "sens_win120": {
+      "bets": 247,
+      "wins": 175,
+      "roi": 0.2652,
+      "mean_clv": 0.0966,
+      "roi_low": 0.1456,
+      "roi_high": 0.3984,
+      "clv_low": 0.0864,
+      "clv_high": 0.1067,
+      "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +14.6% to +39.8%.",
+      "clv_bets": 244,
+      "median_dollars": 234.0,
+      "verdict": "real",
+      "seasons": {
+        "2025/26": {
+          "bets": 210,
+          "wins": 150,
+          "roi": 0.2726,
+          "mean_clv": 0.0976,
+          "roi_low": 0.1417,
+          "roi_high": 0.4255,
+          "clv_low": 0.0862,
+          "clv_high": 0.1083,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +14.2% to +42.5%.",
+          "clv_bets": 208
+        },
+        "2026/27": {
+          "bets": 37,
+          "wins": 25,
+          "roi": 0.2237,
+          "mean_clv": 0.0906,
+          "roi_low": -0.0401,
+          "roi_high": 0.5031,
+          "clv_low": 0.0691,
+          "clv_high": 0.111,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -4.0% to +50.3%.",
+          "clv_bets": 36
+        }
+      }
+    }
+  },
+  "fees": {
+    "KXNHLGAME": {
+      "fee_type": "quadratic_with_maker_fees",
+      "fee_multiplier": 1.0
+    },
+    "KXNHLTOTAL": {
+      "fee_type": "quadratic",
+      "fee_multiplier": 1.0
+    },
+    "KXNHLSPREAD": {
+      "fee_type": "quadratic",
+      "fee_multiplier": 1.0
+    },
+    "KXNHLTEAMTOTAL": {
+      "fee_type": "quadratic",
+      "fee_multiplier": 1.0
+    }
+  },
+  "coverage": {
+    "missed_espn": 0,
+    "missed_poly": 2,
+    "games": 1759,
+    "present": {
+      "poly_total": 1648,
+      "poly_spread": 1709,
+      "total": 1647,
+      "spread": 1647,
+      "team": 447
+    },
+    "scored": 1757,
+    "skipped": 0,
+    "download_failures": 0
+  }
+}
