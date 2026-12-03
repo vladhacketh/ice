@@ -77,6 +77,7 @@ Thirteen bets, scored once, under `studies/edge-hunt-wave3-rules.md`. That file 
 | Anytime goal, 1 hour | 266 | -11.1% | -22.2% to +0.4% | +0.5¢ | median 22 contracts traded in the entry minute | noise |
 | Period winner after a goal | 320 | +8.1% | +2.1% to +13.5% | +0.4¢ | median liquidity 70 (dollars at or below the bid) | real |
 | Period total after a goal | 284 | +14.6% | +9.0% to +20.0% | +6.8¢ | median liquidity 65 (dollars at or below the bid) | real |
+| Period total after a goal, locked overs removed | 131 | +21.6% | +10.5% to +33.7% | +7.3¢ | median liquidity 65 (dollars at or below the bid) | real |
 | Team total after a goal | 63 | +7.0% | -9.6% to +23.9% | -3.9¢ | median liquidity 62 (dollars at or below the bid) | not enough data |
 | Team total when a goalie is pulled | 7 | -18.6% | — | -26.4¢ | median liquidity 57 (dollars at or below the bid) | not enough data |
 
@@ -102,10 +103,14 @@ After a regulation goal, rest a bid 8 cents under the remaining-time period-winn
 
 After a regulation goal, rest the same bid on that period's over 1.5. Of 2525 chances, 2241 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. That was 284 bets. ROI was +14.6%, the 90% range was +9.0% to +20.0%, and closing-line value was +6.8 cents. Median liquidity 65 (dollars at or below the bid). Verdict: real.
 
+The same period-total fills, with the 153 already-decided overs removed. Once a period has 2 goals the over cannot lose, and those 153 fills were all at 92 cents. Leaving them out is the same rule, not a new cutoff. That was 131 bets. ROI was +21.6%, the 90% range was +10.5% to +33.7%, and closing-line value was +7.3 cents. Median liquidity 65 (dollars at or below the bid). Verdict: real.
+
 After a regulation goal, rest the same bid on a team over 3.5. Of 2622 chances, 2559 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. It produced 63 bets, under the 100-bet line, so there is not enough data. ROI was +7.0%, the 90% range was -9.6% to +23.9%, and closing-line value was -3.9 cents. Median liquidity 62 (dollars at or below the bid).
 
 When a goalie is pulled in the third, rest the same bid on a team over 3.5 using the empty-net rates. Of 252 chances, 245 never got a $50 print at or below the bid and 0 were dropped because the exchange disagreed. It produced 7 bets, under the 100-bet line, so there is not enough data. Median liquidity 57 (dollars at or below the bid).
 
-Of the 284 period-total fills, 153 were the 92-cent bid after the period already had 2 goals, and all 153 won. The other 131 were placed while the total was still open. The 320 period-winner fills are spread across 206 games, and the 284 period-total fills across 198.
+Of the 284 period-total fills, 153 were the 92-cent bid after the period already had 2 goals, and all 153 won. Those 153 are a guaranteed win if the score was already real, so they read as trades stamped before the feed saw the goal. The row above scores the other 131, the fills placed while the total was still open. The 320 period-winner fills are spread across 206 games, and the 284 period-total fills across 198.
 
-Worth adding to the nightly paper test: the period winner after a goal, and the period total after a goal. The fill counts a trade at or below the bid as our order, so the paper test is the check that a resting order actually gets it. The other eleven bets did not clear the bar.
+No period-winner fill was on a result that was already fixed. Every one of the 320 still had at least a minute left, and another goal could have changed the winner. Four of them were 92-cent bids because the model put that side at 99.9% or higher, with a multi-goal lead and about a minute left. Those four can still lose, so they stay in the 320.
+
+Worth adding to the nightly paper test: the period winner after a goal, and the period total after a goal, without betting a total once that period already has 2 goals. The 131 open period-total fills still clear the bar on their own. The fill counts a trade at or below the bid as our order, so the paper test is the check that a resting order actually gets it. The other eleven bets did not clear the bar.
