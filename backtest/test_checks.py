@@ -578,6 +578,34 @@ def test_goal_alert_rules():
     alert.summarize(log)
     check(log["summary"]["alerts"] == 0 and log["summary"]["roi"] is None, "no settled alert means no ROI")
     check(log["summary"]["avg_detection_delay"] == 15.0, "the delay is the average of the goals we actually saw")
+    from datetime import datetime, timezone
+
+    now = alert.paper._unix("2026-12-03T00:31:00Z")
+    pregame = {"gameState": "PRE", "startTimeUTC": "2026-12-03T00:30:00Z"}
+    check(
+        alert._still_needed([pregame], {"pending": []}, now, now - 60, alert.BUDGET_SECONDS),
+        "a game that has just started and is still pregame stays in the window",
+    )
+    tomorrow = {"gameState": "FUT", "startTimeUTC": "2026-12-04T00:30:00Z"}
+    check(
+        not alert._still_needed([tomorrow], {"pending": []}, now, now, alert.BUDGET_SECONDS),
+        "a game that starts after this job's budget does not keep the window open",
+    )
+    check(alert._still_needed([], {"pending": [{}]}, now, now, alert.BUDGET_SECONDS), "a fill that is still open keeps the window up")
+    asked = []
+
+    def fake_days(day):
+        asked.append(day.date().isoformat())
+        return [{"id": day.date().isoformat(), "startTimeUTC": f"{day.date().isoformat()}T00:00:00Z"}]
+
+    original = alert.paper._schedule_days
+    alert.paper._schedule_days = fake_days
+    try:
+        slate = alert.load_slate(datetime(2026, 12, 3, 0, 20, tzinfo=timezone.utc))
+    finally:
+        alert.paper._schedule_days = original
+    check(asked == ["2026-12-02", "2026-12-03"], "the slate includes yesterday, which is where a midnight start is listed")
+    check([game["id"] for game in slate] == ["2026-12-02", "2026-12-03"], "the two days are both kept")
 
 
 def main():
