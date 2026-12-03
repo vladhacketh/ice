@@ -282,6 +282,10 @@ def blank_log() -> dict:
         "games": {},
         "runs": [],
         "summary": {},
+        # The two paper strategies. Kept off the goal-alert list on purpose.
+        "edges": [],
+        "edge_decided": {},
+        "edge_summary": {},
     }
 
 
@@ -291,9 +295,9 @@ def load_log() -> dict:
     data = json.loads(LOG_PATH.read_text())
     base = blank_log()
     base.update(data)
-    for key in ("alerts", "goals", "pending", "runs"):
+    for key in ("alerts", "goals", "pending", "runs", "edges"):
         base[key] = data.get(key) or []
-    for key in ("seen", "joined", "games"):
+    for key in ("seen", "joined", "games", "edge_decided"):
         base[key] = data.get(key) or {}
     base["rules"] = RULES_PLAIN
     return base
@@ -512,6 +516,13 @@ def _book(log: dict, game: dict) -> dict:
             info["away_token"] = away_token
             info["condition"] = market.get("conditionId")
             info["fee_rate"] = lines._fee_rate(market)
+            schedule = market.get("feeSchedule") or {}
+            if isinstance(schedule, str):
+                try:
+                    schedule = json.loads(schedule)
+                except ValueError:
+                    schedule = {}
+            info["taker_only"] = bool(schedule.get("takerOnly")) if market.get("feesEnabled") else False
     if info.get("token") and info.get("strength") is None:
         puck = start_of(game)
         if puck:
@@ -823,7 +834,7 @@ def _still_needed(games: list, log: dict, now: float, started: float, budget: fl
     `started` and `budget` are the loop's clock; the horizon is six hours.
     """
     del started, budget
-    if log["pending"]:
+    if log["pending"] or log.get("edge_waiting"):
         return True
     for game in games:
         state = game.get("gameState") or ""
@@ -839,7 +850,7 @@ def _still_needed(games: list, log: dict, now: float, started: float, budget: fl
 
 def _pause(games: list, log: dict) -> int:
     """Once a minute before the games, and the fast poll once one has started."""
-    if log["pending"] or any(game.get("gameState") in LIVE_STATES for game in games):
+    if log.get("edge_waiting") or log["pending"] or any(game.get("gameState") in LIVE_STATES for game in games):
         return POLL_SECONDS
     now = time.time()
     for game in games:
@@ -915,6 +926,13 @@ def run() -> dict:
             if game.get("gameState") in LIVE_STATES:
                 watch_game(log, game, now)
         opened += finalize(log, now, multiplier)
+        try:
+            import paper_edges
+            paper_edges.advance(log, games, now, multiplier)
+            paper_edges.settle(log, games)
+        except Exception as error:
+            # A failure here must not stop the goal alert.
+            log["edge_error"] = str(error)[:300]
         settled_now += settle(log, games)
         save_log(log)
         if once or budget <= 0 or time.time() - started >= budget:
@@ -953,6 +971,11 @@ def run() -> dict:
         f"alerts {summary['alerts']}, settled {summary['settled']}, "
         f"goals seen {summary['goals_seen']}, detection delay {delay_text}"
     )
+    try:
+        import paper_edges
+        paper_edges.report(log)
+    except Exception as error:
+        print(f"Paper strategies did not report. {error}")
     return log
 
 
