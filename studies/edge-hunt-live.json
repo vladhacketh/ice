@@ -1,0 +1,452 @@
+{
+  "intro": "Six in-game moments on the 2025/26 season and the finished 2026/27 games, scored only after the rules in `studies/edge-hunt-live-rules.md` were written down. We act 45 seconds after the event. A bet needs $50 traded at or below our price within 60 seconds, and it pays the fee on that market's own file (1310 games at rate 0, 447 games at rate 0.05). The range is 1,000 redraws of the bets. Real means that 90% range is above zero. The goal alert and the puck-line log were not touched.",
+  "rows": [
+    {
+      "id": "power",
+      "name": "Power play starts or ends",
+      "bets_2025": 21,
+      "bets_2026": 10,
+      "roi": "-22.5%",
+      "range": "-45.1% to +3.1%",
+      "clv": "+9.5c",
+      "verdict": "noise",
+      "sentence": "Buying the 8-cent gap 45 seconds after a power play started or ended produced 31 bets (21 in 2025/26 and 10 in 2026/27) out of 103 moments that reached the price test, for a return of -22.5% (90% range -45.1% to +3.1%) and a closing line of +9.5c, so this is noise, while Kalshi at the same moments (not the verdict) had 61 bets and returned +18.3%."
+    },
+    {
+      "id": "empty",
+      "name": "Pulled goalie, last five minutes",
+      "bets_2025": 7,
+      "bets_2026": 3,
+      "roi": "+28.9%",
+      "range": "n/a",
+      "clv": "+9.6c",
+      "verdict": "not enough data",
+      "sentence": "Buying the 8-cent gap 45 seconds after a goalie was pulled or came back in the last five minutes produced 10 bets (7 in 2025/26 and 3 in 2026/27) out of 37 moments that reached the price test, which is not enough data, and the return on those bets was +28.9%, while Kalshi at the same moments (not the verdict) had 28 bets and returned +7.0%."
+    },
+    {
+      "id": "review",
+      "name": "Goal under review",
+      "bets_2025": 20,
+      "bets_2026": 2,
+      "roi": "+17.3%",
+      "range": "-31.3% to +74.8%",
+      "clv": "+19.3c",
+      "verdict": "noise",
+      "sentence": "Buying the 8-cent gap 45 seconds after a coach's challenge or a video review produced 22 bets (20 in 2025/26 and 2 in 2026/27) out of 112 moments that reached the price test, for a return of +17.3% (90% range -31.3% to +74.8%) and a closing line of +19.3c, so this is noise, while Kalshi at the same moments (not the verdict) had 58 bets and returned +76.9%."
+    },
+    {
+      "id": "shock",
+      "name": "Price jump, no goal",
+      "bets_2025": 41,
+      "bets_2026": 8,
+      "roi": "+38.6%",
+      "range": "+5.0% to +72.4%",
+      "clv": "+14.7c",
+      "verdict": "real",
+      "sentence": "Buying the 8-cent gap 45 seconds after the home price jumped at least 10 cents with no goal nearby produced 49 bets (41 in 2025/26 and 8 in 2026/27) out of 677 moments that reached the price test, for a return of +38.6% (90% range +5.0% to +72.4%) and a closing line of +14.7c, so this is real, while Kalshi at the same moments (not the verdict) had 92 bets and returned +75.2%."
+    },
+    {
+      "id": "books",
+      "name": "Polymarket versus Kalshi",
+      "bets_2025": 312,
+      "bets_2026": 55,
+      "roi": "-3.0%",
+      "range": "-3.4% to -2.6%",
+      "clv": "-0.5c",
+      "verdict": "noise",
+      "sentence": "Buying the cheap Polymarket and Kalshi pair when the two asks summed to 92 cents or less produced 367 bets (312 in 2025/26 and 55 in 2026/27) out of 2114 moments that reached the price test, for a return of -3.0% (90% range -3.4% to -2.6%) and a closing line of -0.5c, so this is noise."
+    },
+    {
+      "id": "rest",
+      "name": "Resting bid after a goal",
+      "bets_2025": 190,
+      "bets_2026": 30,
+      "roi": "+25.4%",
+      "range": "+12.2% to +40.4%",
+      "clv": "+9.6c",
+      "verdict": "real",
+      "sentence": "Resting a post-goal bid at the model minus 8 cents, and counting a fill only when later trades crossed it produced 220 bets (190 in 2025/26 and 30 in 2026/27) out of 1720 moments that reached the price test, for a return of +25.4% (90% range +12.2% to +40.4%) and a closing line of +9.6c, so this is real, though the two seasons do not agree and the verdict stays on the pooled bets, while Kalshi at the same moments (not the verdict) had 296 bets and returned +19.2%."
+    }
+  ],
+  "paper": "The one worth adding to the nightly paper test is Resting bid after a goal. It is the real result with the most bets. Also above zero: Price jump, no goal. The goal alert's rules were not changed by this study.",
+  "coverage": {
+    "missed_espn": 0,
+    "missed_poly": 2,
+    "games": 1759,
+    "jobs": 1757,
+    "scored": 1757,
+    "score_errors": 0,
+    "download_failures": 0,
+    "fee_rates": {
+      "0.0": 1310,
+      "0.05": 447
+    },
+    "kalshi_fee_multiplier": 1.0,
+    "openings": 1756,
+    "home_win_mean_price": 0.557,
+    "home_loss_mean_price": 0.5208
+  },
+  "detail": [
+    {
+      "id": "power",
+      "name": "Power play starts or ends",
+      "bets_2025": 21,
+      "bets_2026": 10,
+      "roi": "-22.5%",
+      "range": "-45.1% to +3.1%",
+      "clv": "+9.5c",
+      "verdict": "noise",
+      "sentence": "Buying the 8-cent gap 45 seconds after a power play started or ended produced 31 bets (21 in 2025/26 and 10 in 2026/27) out of 103 moments that reached the price test, for a return of -22.5% (90% range -45.1% to +3.1%) and a closing line of +9.5c, so this is noise, while Kalshi at the same moments (not the verdict) had 61 bets and returned +18.3%.",
+      "cell": {
+        "bets": 31,
+        "wins": 15,
+        "roi": -0.2247,
+        "mean_clv": 0.0954,
+        "roi_low": -0.4508,
+        "roi_high": 0.0312,
+        "clv_low": 0.0665,
+        "clv_high": 0.1233,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -45.1% to +3.1%. The price moved our way by 9.5 cents, and that drift is outside the noise (6.7 to 12.3 cents). It is too small to bet.",
+        "clv_bets": 31
+      },
+      "seasons": {
+        "2025/26": {
+          "bets": 21,
+          "wins": 11,
+          "roi": -0.1341,
+          "mean_clv": 0.0683,
+          "roi_low": -0.4563,
+          "roi_high": 0.2172,
+          "clv_low": 0.0371,
+          "clv_high": 0.0977,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -45.6% to +21.7%. The price moved our way by 6.8 cents, and that drift is outside the noise (3.7 to 9.8 cents). It is too small to bet.",
+          "clv_bets": 21
+        },
+        "2026/27": {
+          "bets": 10,
+          "wins": 4,
+          "roi": -0.4148,
+          "mean_clv": 0.1524,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 10
+        }
+      },
+      "kalshi": {
+        "bets": 61,
+        "wins": 39,
+        "roi": 0.1829,
+        "mean_clv": 0.0744,
+        "roi_low": -0.0556,
+        "roi_high": 0.4266,
+        "clv_low": 0.0521,
+        "clv_high": 0.0939,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -5.6% to +42.7%. The price moved our way by 7.4 cents, and that drift is outside the noise (5.2 to 9.4 cents). It is too small to bet.",
+        "clv_bets": 61
+      },
+      "gaps": 103
+    },
+    {
+      "id": "empty",
+      "name": "Pulled goalie, last five minutes",
+      "bets_2025": 7,
+      "bets_2026": 3,
+      "roi": "+28.9%",
+      "range": "n/a",
+      "clv": "+9.6c",
+      "verdict": "not enough data",
+      "sentence": "Buying the 8-cent gap 45 seconds after a goalie was pulled or came back in the last five minutes produced 10 bets (7 in 2025/26 and 3 in 2026/27) out of 37 moments that reached the price test, which is not enough data, and the return on those bets was +28.9%, while Kalshi at the same moments (not the verdict) had 28 bets and returned +7.0%.",
+      "cell": {
+        "bets": 10,
+        "wins": 8,
+        "roi": 0.2889,
+        "mean_clv": 0.096,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 10
+      },
+      "seasons": {
+        "2025/26": {
+          "bets": 7,
+          "wins": 7,
+          "roi": 0.6512,
+          "mean_clv": 0.1322,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 7
+        },
+        "2026/27": {
+          "bets": 3,
+          "wins": 1,
+          "roi": -0.5564,
+          "mean_clv": 0.0114,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 3
+        }
+      },
+      "kalshi": {
+        "bets": 28,
+        "wins": 21,
+        "roi": 0.0704,
+        "mean_clv": 0.0443,
+        "roi_low": -0.154,
+        "roi_high": 0.3101,
+        "clv_low": -0.0114,
+        "clv_high": 0.0954,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -15.4% to +31.0%. Closing-line value of +4.4 cents is inside the noise too.",
+        "clv_bets": 28
+      },
+      "gaps": 37
+    },
+    {
+      "id": "review",
+      "name": "Goal under review",
+      "bets_2025": 20,
+      "bets_2026": 2,
+      "roi": "+17.3%",
+      "range": "-31.3% to +74.8%",
+      "clv": "+19.3c",
+      "verdict": "noise",
+      "sentence": "Buying the 8-cent gap 45 seconds after a coach's challenge or a video review produced 22 bets (20 in 2025/26 and 2 in 2026/27) out of 112 moments that reached the price test, for a return of +17.3% (90% range -31.3% to +74.8%) and a closing line of +19.3c, so this is noise, while Kalshi at the same moments (not the verdict) had 58 bets and returned +76.9%.",
+      "cell": {
+        "bets": 22,
+        "wins": 10,
+        "roi": 0.1734,
+        "mean_clv": 0.1934,
+        "roi_low": -0.313,
+        "roi_high": 0.7484,
+        "clv_low": 0.1573,
+        "clv_high": 0.2317,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -31.3% to +74.8%. The price moved our way by 19.3 cents, and that drift is outside the noise (15.7 to 23.2 cents). It is too small to bet.",
+        "clv_bets": 22
+      },
+      "seasons": {
+        "2025/26": {
+          "bets": 20,
+          "wins": 9,
+          "roi": 0.169,
+          "mean_clv": 0.1971,
+          "roi_low": -0.3674,
+          "roi_high": 0.8367,
+          "clv_low": 0.1595,
+          "clv_high": 0.2389,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -36.7% to +83.7%. The price moved our way by 19.7 cents, and that drift is outside the noise (16.0 to 23.9 cents). It is too small to bet.",
+          "clv_bets": 20
+        },
+        "2026/27": {
+          "bets": 2,
+          "wins": 1,
+          "roi": 0.2174,
+          "mean_clv": 0.1563,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 2
+        }
+      },
+      "kalshi": {
+        "bets": 58,
+        "wins": 36,
+        "roi": 0.7687,
+        "mean_clv": 0.1738,
+        "roi_low": 0.315,
+        "roi_high": 1.2821,
+        "clv_low": 0.1474,
+        "clv_high": 0.1991,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +31.5% to +128.2%. The price moved our way by 17.4 cents, and that drift is outside the noise (14.7 to 19.9 cents).",
+        "clv_bets": 58
+      },
+      "gaps": 112
+    },
+    {
+      "id": "shock",
+      "name": "Price jump, no goal",
+      "bets_2025": 41,
+      "bets_2026": 8,
+      "roi": "+38.6%",
+      "range": "+5.0% to +72.4%",
+      "clv": "+14.7c",
+      "verdict": "real",
+      "sentence": "Buying the 8-cent gap 45 seconds after the home price jumped at least 10 cents with no goal nearby produced 49 bets (41 in 2025/26 and 8 in 2026/27) out of 677 moments that reached the price test, for a return of +38.6% (90% range +5.0% to +72.4%) and a closing line of +14.7c, so this is real, while Kalshi at the same moments (not the verdict) had 92 bets and returned +75.2%.",
+      "cell": {
+        "bets": 49,
+        "wins": 31,
+        "roi": 0.3856,
+        "mean_clv": 0.1467,
+        "roi_low": 0.0495,
+        "roi_high": 0.7236,
+        "clv_low": 0.1152,
+        "clv_high": 0.1768,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +5.0% to +72.4%. The price moved our way by 14.7 cents, and that drift is outside the noise (11.5 to 17.7 cents).",
+        "clv_bets": 49
+      },
+      "seasons": {
+        "2025/26": {
+          "bets": 41,
+          "wins": 27,
+          "roi": 0.5058,
+          "mean_clv": 0.1459,
+          "roi_low": 0.1353,
+          "roi_high": 0.8783,
+          "clv_low": 0.1112,
+          "clv_high": 0.1824,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +13.5% to +87.8%. The price moved our way by 14.6 cents, and that drift is outside the noise (11.1 to 18.2 cents).",
+          "clv_bets": 41
+        },
+        "2026/27": {
+          "bets": 8,
+          "wins": 4,
+          "roi": -0.2308,
+          "mean_clv": 0.1508,
+          "roi_low": null,
+          "roi_high": null,
+          "clv_low": null,
+          "clv_high": null,
+          "noise": "Too few bets to separate from luck.",
+          "clv_bets": 8
+        }
+      },
+      "kalshi": {
+        "bets": 92,
+        "wins": 66,
+        "roi": 0.7524,
+        "mean_clv": 0.135,
+        "roi_low": 0.4258,
+        "roi_high": 1.1454,
+        "clv_low": 0.1062,
+        "clv_high": 0.1613,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +42.6% to +114.5%. The price moved our way by 13.5 cents, and that drift is outside the noise (10.6 to 16.1 cents).",
+        "clv_bets": 92
+      },
+      "gaps": 677
+    },
+    {
+      "id": "books",
+      "name": "Polymarket versus Kalshi",
+      "bets_2025": 312,
+      "bets_2026": 55,
+      "roi": "-3.0%",
+      "range": "-3.4% to -2.6%",
+      "clv": "-0.5c",
+      "verdict": "noise",
+      "sentence": "Buying the cheap Polymarket and Kalshi pair when the two asks summed to 92 cents or less produced 367 bets (312 in 2025/26 and 55 in 2026/27) out of 2114 moments that reached the price test, for a return of -3.0% (90% range -3.4% to -2.6%) and a closing line of -0.5c, so this is noise.",
+      "cell": {
+        "bets": 367,
+        "wins": 44,
+        "roi": -0.0304,
+        "mean_clv": -0.005,
+        "roi_low": -0.0343,
+        "roi_high": -0.0261,
+        "clv_low": -0.0091,
+        "clv_high": -0.0009,
+        "noise": "The loss is larger than the noise of these bets. A 90% range for the ROI is -3.4% to -2.6%.",
+        "clv_bets": 364
+      },
+      "seasons": {
+        "2025/26": {
+          "bets": 312,
+          "wins": 39,
+          "roi": -0.03,
+          "mean_clv": -0.006,
+          "roi_low": -0.0341,
+          "roi_high": -0.0256,
+          "clv_low": -0.0107,
+          "clv_high": -0.0017,
+          "noise": "The loss is larger than the noise of these bets. A 90% range for the ROI is -3.4% to -2.6%.",
+          "clv_bets": 310
+        },
+        "2026/27": {
+          "bets": 55,
+          "wins": 5,
+          "roi": -0.0329,
+          "mean_clv": 0.0006,
+          "roi_low": -0.0416,
+          "roi_high": -0.0213,
+          "clv_low": -0.0082,
+          "clv_high": 0.0101,
+          "noise": "The loss is larger than the noise of these bets. A 90% range for the ROI is -4.2% to -2.1%.",
+          "clv_bets": 54
+        }
+      },
+      "kalshi": null,
+      "gaps": 2114
+    },
+    {
+      "id": "rest",
+      "name": "Resting bid after a goal",
+      "bets_2025": 190,
+      "bets_2026": 30,
+      "roi": "+25.4%",
+      "range": "+12.2% to +40.4%",
+      "clv": "+9.6c",
+      "verdict": "real",
+      "sentence": "Resting a post-goal bid at the model minus 8 cents, and counting a fill only when later trades crossed it produced 220 bets (190 in 2025/26 and 30 in 2026/27) out of 1720 moments that reached the price test, for a return of +25.4% (90% range +12.2% to +40.4%) and a closing line of +9.6c, so this is real, though the two seasons do not agree and the verdict stays on the pooled bets, while Kalshi at the same moments (not the verdict) had 296 bets and returned +19.2%.",
+      "cell": {
+        "bets": 220,
+        "wins": 155,
+        "roi": 0.2537,
+        "mean_clv": 0.0956,
+        "roi_low": 0.1217,
+        "roi_high": 0.4039,
+        "clv_low": 0.0848,
+        "clv_high": 0.1058,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +12.2% to +40.4%.",
+        "clv_bets": 219
+      },
+      "seasons": {
+        "2025/26": {
+          "bets": 190,
+          "wins": 135,
+          "roi": 0.2691,
+          "mean_clv": 0.0982,
+          "roi_low": 0.1319,
+          "roi_high": 0.4117,
+          "clv_low": 0.0862,
+          "clv_high": 0.1103,
+          "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +13.2% to +41.2%.",
+          "clv_bets": 189
+        },
+        "2026/27": {
+          "bets": 30,
+          "wins": 20,
+          "roi": 0.1562,
+          "mean_clv": 0.0794,
+          "roi_low": -0.1474,
+          "roi_high": 0.4544,
+          "clv_low": 0.058,
+          "clv_high": 0.1005,
+          "noise": "The profit sits inside the noise. A 90% range for the ROI is -14.7% to +45.4%. The price moved our way by 7.9 cents, and that drift is outside the noise (5.8 to 10.1 cents). It is too small to bet.",
+          "clv_bets": 30
+        }
+      },
+      "kalshi": {
+        "bets": 296,
+        "wins": 207,
+        "roi": 0.192,
+        "mean_clv": 0.1001,
+        "roi_low": 0.0661,
+        "roi_high": 0.3437,
+        "clv_low": 0.0907,
+        "clv_high": 0.1093,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +6.6% to +34.4%. The price moved our way by 10.0 cents, and that drift is outside the noise (9.1 to 10.9 cents).",
+        "clv_bets": 296
+      },
+      "gaps": 1720
+    }
+  ]
+}

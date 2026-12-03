@@ -60,12 +60,12 @@ OUT_MD = cache.REPO_ROOT / "studies" / "edge-hunt-live.md"
 OUT_JSON = cache.REPO_ROOT / "studies" / "edge-hunt-live.json"
 
 IDEA_TEXT = {
-    "power": "Betting the 8-cent gap 45 seconds after a power play started or ended",
-    "empty": "Betting the 8-cent gap 45 seconds after a goalie was pulled or came back in the last five minutes",
-    "review": "Betting the 8-cent gap 45 seconds after a coach's challenge or a video review",
-    "shock": "Betting the 8-cent gap 45 seconds after the home price jumped at least 10 cents with no goal nearby",
-    "books": "Buying the cheap Polymarket-Kalshi pair when the two asks summed to 92 cents or less",
-    "rest": "Resting a post-goal bid at the model minus 8 cents, filled only when later trades crossed that bid",
+    "power": "Buying the 8-cent gap 45 seconds after a power play started or ended",
+    "empty": "Buying the 8-cent gap 45 seconds after a goalie was pulled or came back in the last five minutes",
+    "review": "Buying the 8-cent gap 45 seconds after a coach's challenge or a video review",
+    "shock": "Buying the 8-cent gap 45 seconds after the home price jumped at least 10 cents with no goal nearby",
+    "books": "Buying the cheap Polymarket and Kalshi pair when the two asks summed to 92 cents or less",
+    "rest": "Resting a post-goal bid at the model minus 8 cents, and counting a fill only when later trades crossed it",
 }
 
 
@@ -1044,19 +1044,19 @@ def _sentence(idea: str, cell: dict, seasons: dict, counts: dict, kalshi_cell: d
     second = seasons["2026/27"]["bets"]
     gaps = counts["gaps"]
     fills = cell["bets"]
-    size = (
-        f"filled {fills} of {gaps} eight-cent gaps with $50 behind them "
-        f"({first} in 2025/26 and {second} in 2026/27)"
+    head = (
+        f"{text} produced {fills} bets ({first} in 2025/26 and {second} in 2026/27) "
+        f"out of {gaps} moments that reached the price test"
     )
     if cell["bets"] < MIN_BETS or cell.get("roi") is None:
         if cell.get("roi") is None:
-            result = "there is not enough data"
+            result = "which is not enough data"
         else:
-            result = f"there is not enough data (the return on those bets was {_format_pct(cell.get('roi'))})"
+            result = f"which is not enough data, and the return on those bets was {_format_pct(cell.get('roi'))}"
     else:
         result = (
-            f"the return was {_format_pct(cell.get('roi'))}, the 90% range was {_format_range(cell)}, "
-            f"and the closing line was {_format_clv(cell)}, so this is {verdict_word(cell)}"
+            f"for a return of {_format_pct(cell.get('roi'))} (90% range {_format_range(cell)}) "
+            f"and a closing line of {_format_clv(cell)}, so this is {verdict_word(cell)}"
         )
     both = seasons["2025/26"].get("roi_low") is not None and seasons["2026/27"].get("roi_low") is not None
     if both and (seasons["2025/26"]["roi_low"] > 0) != (seasons["2026/27"]["roi_low"] > 0):
@@ -1066,7 +1066,7 @@ def _sentence(idea: str, cell: dict, seasons: dict, counts: dict, kalshi_cell: d
             f", while Kalshi at the same moments (not the verdict) had {kalshi_cell['bets']} bets "
             f"and returned {_format_pct(kalshi_cell.get('roi'))}"
         )
-    return " ".join(f"{text} {size}, and {result}.".split())
+    return " ".join(f"{head}, {result}.".split())
 
 
 def _write(report: dict) -> None:
