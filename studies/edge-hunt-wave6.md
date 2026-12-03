@@ -88,4 +88,97 @@ The entry is the period-winner resting bid from the wave 3 rules, unchanged: the
 
 ## Results
 
-Not scored in this commit.
+Scored once, under the rules above. The feed has 1,312 finished games in 2025/26 and 447 in 2026/27. The latest finished 2026/27 game is 2 December 2026. The 3 December games are still listed as not started, so this refresh added no game. The closed season reprinted on the old seeds: the price jump is 137 bets at +58.0%, and the puck line is 161 bets at +17.3%. Both match the published rows. The series files still say the game winner is `quadratic_with_maker_fees` at multiplier 1, and the puck line is `quadratic` at multiplier 1, so a resting puck-line bid pays no fee.
+
+Neither held-off strategy qualifies. Both are still real on the pooled seasons, and both 2026/27 ranges still include zero. The books are the same 183 and 220 bets as before.
+
+| Idea | Verdict |
+| --- | --- |
+| Kalshi price jump | real |
+| Kalshi -1.5 puck line | real |
+| First goal of the game | noise |
+| Later goals | real |
+| Puck line, game tied | real |
+| Puck line, lead of 1 | noise |
+| Puck line, lead of 2 or more | real |
+| Puck line, 45 minutes or more left | noise |
+| Puck line, 30 to 45 minutes left | real |
+| Puck line, 15 to 30 minutes left | noise |
+| Puck line, under 15 minutes left | noise |
+| Home team scored | real |
+| Road team scored | real |
+| Favourite scored | real |
+| Underdog scored | noise |
+| Period winner after a 2nd-period goal | noise |
+
+One line each:
+
+- Kalshi price jump: real. 2026/27 range -7.2% to +44.4%, so it does not qualify.
+- Kalshi -1.5 puck line: real. 2026/27 range -14.0% to +21.3%, so it does not qualify.
+- First goal of the game: noise. 84 bets, +18.6%, range -13.3% to +60.8%.
+- Later goals: real. 211 bets, +22.4%, range +11.9% to +34.8%.
+- Puck line, game tied: real. 52 bets, +21.7%, range +9.6% to +33.0%.
+- Puck line, lead of 1: noise. 129 bets, +8.0%, range -3.9% to +20.2%.
+- Puck line, lead of 2 or more: real. 39 bets, +21.5%, range +9.1% to +33.2%.
+- Puck line, 45 minutes or more left: noise. 31 bets, +12.7%, range -11.0% to +36.9%.
+- Puck line, 30 to 45 minutes left: real. 36 bets, +24.0%, range +4.3% to +42.9%.
+- Puck line, 15 to 30 minutes left: noise. 42 bets, +18.7%, range -1.5% to +36.7%.
+- Puck line, under 15 minutes left: noise. 111 bets, +8.6%, range -2.6% to +20.2%.
+- Home team scored: real. 154 bets, +23.3%, range +4.9% to +46.4%.
+- Road team scored: real. 141 bets, +19.2%, range +4.4% to +34.2%.
+- Favourite scored: real. 133 bets, +32.8%, range +9.3% to +62.3%.
+- Underdog scored: noise. 155 bets, +10.3%, range -0.8% to +23.0%.
+- Period winner after a 2nd-period goal: noise. 45 bets, +12.8%, range -0.2% to +24.8%.
+
+| Idea | Bets | ROI | 90% range | CLV | 2025/26 | 2026/27 | 2026/27 qualifies |
+| --- | ---: | ---: | --- | ---: | --- | --- | --- |
+| Kalshi price jump | 183 | +48.0% | +26.5% to +69.9% | +11.2c | 137 bets, +58.0%, +33.3% to +90.6% | 46 bets, +18.2%, -7.2% to +44.4% | no |
+| Kalshi -1.5 puck line | 220 | +13.7% | +5.1% to +21.2% | +8.9c | 161 bets, +17.3%, +8.5% to +26.6% | 59 bets, +3.7%, -14.0% to +21.3% | no |
+| First goal of the game | 84 | +18.6% | -13.3% to +60.8% | +9.9c | 76 bets, +20.2%, -14.6% to +70.0% | 8 bets, +3.0%, n/a | not a candidate |
+| Later goals | 211 | +22.4% | +11.9% to +34.8% | +10.1c | 184 bets, +20.1%, +8.1% to +32.1% | 27 bets, +38.4%, +5.9% to +72.0% | not a candidate |
+| Puck line, game tied | 52 | +21.7% | +9.6% to +33.0% | +9.3c | 38 bets, +31.6%, +21.3% to +41.6% | 14 bets, -5.2%, n/a | not a candidate |
+| Puck line, lead of 1 | 129 | +8.0% | -3.9% to +20.2% | +7.4c | 85 bets, +9.1%, -6.8% to +25.6% | 44 bets, +6.0%, -15.6% to +26.9% | not a candidate |
+| Puck line, lead of 2 or more | 39 | +21.5% | +9.1% to +33.2% | +13.5c | 38 bets, +21.4%, +7.2% to +33.3% | 1 bet, +25.3%, n/a | not a candidate |
+| Puck line, 45 minutes or more left | 31 | +12.7% | -11.0% to +36.9% | +10.8c | 30 bets, +8.0%, -14.4% to +31.5% | 1 bet, +156.4%, n/a | not a candidate |
+| Puck line, 30 to 45 minutes left | 36 | +24.0% | +4.3% to +42.9% | +9.4c | 30 bets, +39.5%, +20.8% to +57.0% | 6 bets, -53.7%, n/a | not a candidate |
+| Puck line, 15 to 30 minutes left | 42 | +18.7% | -1.5% to +36.7% | +10.6c | 34 bets, +23.6%, +2.4% to +45.0% | 8 bets, -2.0%, n/a | not a candidate |
+| Puck line, under 15 minutes left | 111 | +8.6% | -2.6% to +20.2% | +7.7c | 67 bets, +8.4%, -5.5% to +22.1% | 44 bets, +9.1%, -11.8% to +28.6% | not a candidate |
+| Home team scored | 154 | +23.3% | +4.9% to +46.4% | +9.2c | 141 bets, +22.7%, +2.4% to +48.4% | 13 bets, +30.5%, n/a | not a candidate |
+| Road team scored | 141 | +19.2% | +4.4% to +34.2% | +11.0c | 119 bets, +17.1%, +1.0% to +34.1% | 22 bets, +30.2%, -9.7% to +71.0% | not a candidate |
+| Favourite scored | 133 | +32.8% | +9.3% to +62.3% | +10.0c | 122 bets, +36.3%, +11.2% to +66.9% | 11 bets, -5.6%, n/a | not a candidate |
+| Underdog scored | 155 | +10.3% | -0.8% to +23.0% | +9.9c | 134 bets, +5.9%, -6.3% to +18.8% | 21 bets, +38.1%, +4.6% to +77.6% | not a candidate |
+| Period winner after a 2nd-period goal | 45 | +12.8% | -0.2% to +24.8% | +7.8c | 0 bets, n/a, n/a | 45 bets, +12.8%, -0.0% to +25.1% | not a candidate |
+
+Kalshi price jump. 2025/26: 137 bets, +58.0%, range +33.3% to +90.6%, close +12.0c; 2026/27: 46 bets, +18.2%, range -7.2% to +44.4%, close +8.9c Verdict: real.
+
+Kalshi -1.5 puck line. 2025/26: 161 bets, +17.3%, range +8.5% to +26.6%, close +10.2c; 2026/27: 59 bets, +3.7%, range -14.0% to +21.3%, close +5.6c Verdict: real.
+
+First goal of the game. 2025/26: 76 bets, +20.2%, range -14.6% to +70.0%, close +10.1c; 2026/27: 8 bets, +3.0%, range n/a, close +8.4c Verdict: noise.
+
+Later goals. 2025/26: 184 bets, +20.1%, range +8.1% to +32.1%, close +10.1c; 2026/27: 27 bets, +38.4%, range +5.9% to +72.0%, close +9.7c Verdict: real.
+
+Puck line, game tied. 2025/26: 38 bets, +31.6%, range +21.3% to +41.6%, close +9.7c; 2026/27: 14 bets, -5.2%, range n/a, close +8.5c Verdict: real.
+
+Puck line, lead of 1. 2025/26: 85 bets, +9.1%, range -6.8% to +25.6%, close +9.1c; 2026/27: 44 bets, +6.0%, range -15.6% to +26.9%, close +4.4c Verdict: noise.
+
+Puck line, lead of 2 or more. 2025/26: 38 bets, +21.4%, range +7.2% to +33.3%, close +13.4c; 2026/27: 1 bet, +25.3%, range n/a, close +18.2c. Verdict: real.
+
+Puck line, 45 minutes or more left. 2025/26: 30 bets, +8.0%, range -14.4% to +31.5%, close +10.8c; 2026/27: 1 bet, +156.4%, range n/a, close +10.0c. Verdict: noise.
+
+Puck line, 30 to 45 minutes left. 2025/26: 30 bets, +39.5%, range +20.8% to +57.0%, close +9.7c; 2026/27: 6 bets, -53.7%, range n/a, close +7.9c Verdict: real.
+
+Puck line, 15 to 30 minutes left. 2025/26: 34 bets, +23.6%, range +2.4% to +45.0%, close +10.1c; 2026/27: 8 bets, -2.0%, range n/a, close +12.6c Verdict: noise.
+
+Puck line, under 15 minutes left. 2025/26: 67 bets, +8.4%, range -5.5% to +22.1%, close +10.3c; 2026/27: 44 bets, +9.1%, range -11.8% to +28.6%, close +3.9c Verdict: noise.
+
+Home team scored. 2025/26: 141 bets, +22.7%, range +2.4% to +48.4%, close +9.3c; 2026/27: 13 bets, +30.5%, range n/a, close +7.5c Verdict: real.
+
+Road team scored. 2025/26: 119 bets, +17.1%, range +1.0% to +34.1%, close +11.1c; 2026/27: 22 bets, +30.2%, range -9.7% to +71.0%, close +10.5c Verdict: real.
+
+Favourite scored. 2025/26: 122 bets, +36.3%, range +11.2% to +66.9%, close +10.0c; 2026/27: 11 bets, -5.6%, range n/a, close +9.7c Verdict: real.
+
+Underdog scored. 2025/26: 134 bets, +5.9%, range -6.3% to +18.8%, close +10.2c; 2026/27: 21 bets, +38.1%, range +4.6% to +77.6%, close +7.9c Verdict: noise.
+
+Period winner after a 2nd-period goal. 2025/26: no bets; 2026/27: 45 bets, +12.8%, range -0.0% to +25.1%, close +7.8c Verdict: noise.
+
+The game-winner labels are a report on the same Kalshi game-winner resting bid as the second live study: 296 bets, one per game. Home and road add to 295. One bet had a score that did not move by exactly one goal, so it is in neither row. Favourite and underdog add to 288. The other seven had no pre-faceoff price, or a price of exactly 50 cents. The score rows and the clock rows each add up to all 220 puck-line bets. A context row that says real does not join the paper test, and it does not change the frozen 8 cent bid. The second-period row is 2026/27 only. Its low end rounds to zero, so it is noise.
