@@ -65,7 +65,10 @@ jobs:
       - name: Commit the log on ice-paper
         run: |
           set -e
-          cp paper/alerts.json /tmp/alerts.json
+          if [ -f paper/alerts.json ]; then
+            cp paper/alerts.json /tmp/alerts.json
+            rm -f paper/alerts.json
+          fi
           git config user.name "ice-paper"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch origin ice-paper; then
