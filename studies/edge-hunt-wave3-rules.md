@@ -6,7 +6,7 @@ A 1-hour or 15-minute entry is a new bet, not a fallback for a clock that alread
 
 The same band, bootstrap, and verdict apply. The side we buy has to be priced from 5 to 95 cents. The range is the existing 1,000-draw bootstrap. Real means at least 100 bets, the 90% range above zero, and a positive average closing-line value. Otherwise noise. Fewer than 100 bets is not enough data. Several bets can fall in one game. The bootstrap redraws bets, the same way the earlier waves did.
 
-Seeds, in order: 8301 through 8315.
+Seeds, in order: 8301 through 8313.
 
 ## Price and fee
 
