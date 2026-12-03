@@ -940,6 +940,13 @@ def run() -> dict:
         except Exception as error:
             # A failure here must not stop the goal alert.
             log["period_error"] = str(error)[:300]
+        try:
+            import paper_lines
+            paper_lines.advance(log, games, now)
+            paper_lines.settle(log, games)
+        except Exception as error:
+            # A failure here must not stop the goal alert.
+            log["line_error"] = str(error)[:300]
         settled_now += settle(log, games)
         save_log(log)
         if once or budget <= 0 or time.time() - started >= budget:
@@ -988,6 +995,11 @@ def run() -> dict:
         paper_periods.report(log)
     except Exception as error:
         print(f"Period strategies did not report. {error}")
+    try:
+        import paper_lines
+        paper_lines.report(log)
+    except Exception as error:
+        print(f"Line strategies did not report. {error}")
     return log
 
 

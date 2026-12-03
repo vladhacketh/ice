@@ -33,3 +33,19 @@ A period total is not a bet once that period already has 2 goals. The over is al
 The fee is the Kalshi maker fee on these series. They charge takers only, so a resting bid pays nothing. If a series starts charging makers, the published fee is used. Profit is on $1 at the filled price. The $50 is the size we required. The bet is graded on that period's goals, not on who won the game.
 
 Each row is in the same `edges` list, with `strategy` set to `period winner` or `period total`. `bet` is true only on the one fill that counts for that game.
+
+## Kalshi moneyline and Polymarket puck line
+
+Frozen on 3 December 2026, before that night's first game. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the puck-line fade, the schedule, or the kick branches. Nothing is sent and no order is placed.
+
+Both are the resting bid from the second edge study. A regulation goal this watcher sees arrive. We act 45 seconds after that goal's ESPN wall clock. The bid is the fair price minus 8 cents. It lasts 60 seconds and dies at the horn. We post a side only when the last trade of that side in the previous 3 minutes is more than 8 cents under the fair price, and the bid is between 5 and 95 cents. If both sides qualify, we post the wider gap. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is the average paid on the first $50. If another regulation goal lands within 2 minutes, this goal is not an order. One bet per game per strategy, the earliest fill. A goal that does not fill is still logged, with the reason.
+
+A side is not posted when its fair price is already 0 or 1. The other side of that contract is 1 or 0, so it is not posted either. A lead that can still be caught is still a bet.
+
+The Kalshi row is the full-game moneyline. The fair price is the live win model: the last home price before the opening faceoff, then the score, the clock, and the manpower. The manpower code is read as away goalie, away skaters, home skaters, home goalie. The fee is the published maker fee on `KXNHLGAME`. That series charges makers a quarter of the taker rate, `0.0175 × (1 − price)` on a $1 stake, rounded up to the next cent. If the series file says makers pay nothing, the fee is nothing.
+
+The Polymarket row is the puck line -1.5. The market is the home team's -1.5 when that market exists, and the away team's otherwise. The fair price is the chance that team wins by 2 or more. Remaining goals use the same live model. A game that is tied at the end of regulation ends with a one-goal margin, so it does not cover. The fee is that market's own maker fee. A market that charges takers only, or has fees off, pays nothing on the resting bid.
+
+The final score grades both. It includes overtime, and a shootout counts as one goal. The moneyline wins when that side wins the game. The puck line wins when the chosen team wins by 2 or more. Betting the other side wins when they do not.
+
+Each row is in the same `edges` list, with `strategy` set to `kalshi moneyline` or `puck line`. `bet` is true only on the one fill that counts for that game. The goal alert's own rows and its summary are unchanged.
