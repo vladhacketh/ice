@@ -8,6 +8,7 @@ import math
 import confirm
 import cup
 import edgehunt
+import edgehunt2
 import evaluate
 import features
 import kalshi
@@ -669,6 +670,31 @@ def test_edge_hunt_rules():
     check(edgehunt.judge({"bets": 120, "roi_low": -0.01, "mean_clv": 0.02}) == "noise", "a range that includes zero is noise")
 
 
+def test_wave2_rules():
+    check(edgehunt2.REG_GOALS == 7707 and edgehunt2.REG_GAMES == 1312, "the goal total is the 2024/25 count")
+    check(sum(edgehunt2.PERIOD_GOALS) == 7707, "the period shares are the same 7,707 goals")
+    check(edgehunt2.POINT_POINTS == 21189 and edgehunt2.POINT_SKATER_GAMES == 47225, "the points prior is the 2024/25 skater count")
+    check(edgehunt2.PRIOR_GAMES == 8, "points use the same eight-game shrinkage as anytime goals")
+    check(edgehunt2.EDGE == 0.05, "the wave 2 gap is 5 cents")
+    check(edgehunt2.CLOCKS == (12, 6), "the clock is 12 hours, then 6, and nothing later")
+    check(set(edgehunt2.SEEDS.values()).isdisjoint(set(edgehunt.SEEDS.values())), "wave 2 seeds are not the first six")
+    check(edgehunt2.choose_clock({12: 100, 6: 0}) == 12, "100 games at 12 hours keeps that clock")
+    check(edgehunt2.choose_clock({12: 99, 6: 100}) == 6, "99 games at 12 hours falls through to 6")
+    check(edgehunt2.choose_clock({12: 10, 6: 10}) is None, "neither short clock is stretched to a later one")
+    even_home, even_away = edgehunt2.split_rates(0.5)
+    check(abs(even_home - even_away) < 0.02, "a coin-flip game splits the goals about evenly")
+    home, away = edgehunt2.split_rates(0.62)
+    check(home > away, "a 62% home side is given the higher scoring rate")
+    home_p, away_p, tie_p = edgehunt2.period_outcome(home, away, 1)
+    check(abs(home_p + away_p + tie_p - 1.0) < 1e-9, "a period's three outcomes sum to 1")
+    check(home_p > away_p, "the favorite is still the favorite in the first period")
+    check(home_p < 0.62, "a period win is less likely than the game win, because of ties")
+    check(0.0 < edgehunt2.period_over(home, away, 1, 1.5) < 1.0, "the period total is a probability")
+    cold = edgehunt2.point_probability(0, 0)
+    check(abs(cold - (1.0 - math.exp(-edgehunt2.point_rate()))) < 1e-12, "a new skater starts at the 2024/25 rate")
+    check(edgehunt2.point_probability(10, 10) > cold, "a point-a-game skater is above the prior")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -688,6 +714,7 @@ def main():
     test_execution_fill()
     test_goal_alert_rules()
     test_edge_hunt_rules()
+    test_wave2_rules()
     print("All checks passed.")
 
 
