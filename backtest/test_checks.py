@@ -693,6 +693,22 @@ def test_wave2_rules():
     cold = edgehunt2.point_probability(0, 0)
     check(abs(cold - (1.0 - math.exp(-edgehunt2.point_rate()))) < 1e-12, "a new skater starts at the 2024/25 rate")
     check(edgehunt2.point_probability(10, 10) > cold, "a point-a-game skater is above the prior")
+    from datetime import datetime, timezone
+
+    def iso(stamp):
+        return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    puck = 1_700_000_100
+    points = edgehunt2.trades_to_points(
+        [
+            {"created_time": iso(puck - 30), "yes_price_dollars": "0.4000", "count_fp": "5.00"},
+            {"created_time": iso(puck - 10), "yes_price_dollars": "0.4200", "count_fp": "7.00"},
+            {"created_time": iso(puck + 5), "yes_price_dollars": "0.9000", "count_fp": "100.00"},
+        ],
+        puck,
+    )
+    check(len(points) == 1 and points[0][1] == 0.42 and points[0][2] == 12, "one minute keeps the last trade and adds the contracts")
+    check(points[0][0] == puck - 10, "the point is the trade time, not a later candle")
 
 
 def main():

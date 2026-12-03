@@ -6,7 +6,9 @@ numbers below are those rules. Do not change them to fit a result.
 
 import math
 import sys
+import urllib.parse
 from collections import defaultdict
+from datetime import datetime
 
 import cache
 import constants
@@ -291,12 +293,51 @@ def _puck(game: dict) -> int | None:
         return None
 
 
+def trades_to_points(trades: list[dict], puck: int) -> list:
+    """One point per minute: the last trade's price, and the contracts in that minute."""
+    buckets = {}
+    for trade in trades or []:
+        text = (trade.get("created_time") or "").replace("Z", "+00:00")
+        try:
+            when = int(datetime.fromisoformat(text).timestamp())
+            price = float(trade.get("yes_price_dollars"))
+            size = float(trade.get("count_fp") or 0)
+        except (TypeError, ValueError):
+            continue
+        if when > puck or not 0 < price < 1:
+            continue
+        minute = when // 60
+        slot = buckets.get(minute)
+        if slot is None:
+            buckets[minute] = [when, price, size]
+            continue
+        slot[2] += size
+        if when >= slot[0]:
+            slot[0] = when
+            slot[1] = price
+    points = [(slot[0], slot[1], slot[2]) for slot in buckets.values()]
+    points.sort()
+    return points
+
+
+def read_points(ticker: str, puck: int) -> list:
+    """Public trades when we have them. Candles only if the trade file is empty.
+
+    Most 2026/27 period markets answer 404 on the candlestick route and
+    still have trades. A missing candle file is not a missing fill.
+    """
+    payload = cache.load_json(f"edgehunt/trades/{ticker}.json")
+    if payload and payload.get("trades"):
+        return trades_to_points(payload["trades"], puck)
+    return edgehunt.read_kalshi(ticker, puck)
+
+
 def _all_fresh(tickers: list[str], puck: int, hours: int) -> bool:
     cutoff = edgehunt._clock(puck, hours)
     if not tickers:
         return False
     for ticker in tickers:
-        if edgehunt._entry(edgehunt.read_kalshi(ticker, puck), cutoff) is None:
+        if edgehunt._entry(read_points(ticker, puck), cutoff) is None:
             return False
     return True
 
@@ -306,7 +347,7 @@ def _pick(specs: list[dict], puck: int, hours: int):
     cutoff = edgehunt._clock(puck, hours)
     found = []
     for spec in specs:
-        points = edgehunt.read_kalshi(spec["ticker"], puck)
+        points = read_points(spec["ticker"], puck)
         entry = edgehunt._entry(points, cutoff)
         if entry is None:
             continue
@@ -367,7 +408,8 @@ def _take(bucket: dict, choice: dict, multiplier: float) -> None:
 def _score_group(ready: list[dict], multiplier: float, seed: int) -> dict:
     """Pick the clock from fresh-trade counts, then score. Profit is not used to pick the clock."""
     fresh = {}
-    for hours in CLOCKS:
+    # 1 hour is counted and not bet. The rule stops at 6.
+    for hours in CLOCKS + (1,):
         fresh[hours] = sum(
             1 for game in ready if _all_fresh(game["tickers"], game["puck"], hours)
         )
@@ -593,6 +635,61 @@ def _add_point_bet(ready, game, puck, box, stamp, by_event, played, scored) -> N
     })
 
 
+def _trade_job(ticker: str):
+    """Public trades for one market. Candles are empty for most of these series."""
+    relative = f"edgehunt/trades/{ticker}.json"
+    if cache.exists(relative):
+        return None
+
+    def run(name=ticker, path=relative):
+        trades = []
+        cursor = ""
+        live = False
+        for _page in range(40):
+            base = f"{kalshi.BASE}/markets/trades" if live else f"{kalshi.BASE}/historical/trades"
+            url = f"{base}?ticker={name}&limit=1000"
+            if cursor:
+                url += "&cursor=" + urllib.parse.quote(cursor)
+            payload = kalshi._get(url)
+            if payload is None and not live:
+                live = True
+                cursor = ""
+                continue
+            if not payload:
+                break
+            batch = payload.get("trades") or []
+            for trade in batch:
+                trades.append({
+                    "created_time": trade.get("created_time"),
+                    "yes_price_dollars": trade.get("yes_price_dollars"),
+                    "count_fp": trade.get("count_fp"),
+                })
+            cursor = payload.get("cursor") or ""
+            if cursor and batch:
+                continue
+            if not live and not trades:
+                live = True
+                cursor = ""
+                continue
+            break
+        cache.save_json(path, {"trades": trades}, pretty=False)
+
+    return run
+
+
+def _trade_jobs(ready: dict) -> list:
+    jobs = []
+    seen = set()
+    for games in ready.values():
+        for game in games:
+            for ticker in game["tickers"]:
+                if ticker in seen:
+                    continue
+                seen.add(ticker)
+                jobs.append(_trade_job(ticker))
+    return jobs
+
+
 def _jobs(ready: dict) -> list:
     jobs = []
     seen = set()
@@ -606,25 +703,39 @@ def _jobs(ready: dict) -> list:
     return jobs
 
 
+def _games(count: int) -> str:
+    return f"{count} game" if count == 1 else f"{count} games"
+
+
 def _sentence(name: str, row: dict) -> str:
     fresh = row.get("fresh") or {}
     clock = row.get("clock")
+    later = (
+        f" A 1-hour clock would have covered {_games(fresh.get(1, 0))}, and the rule does not use it."
+    )
     if clock is None:
         where = (
-            f"Fresh trades covered {fresh.get(12, 0)} games at 12 hours and "
-            f"{fresh.get(6, 0)} at 6 hours, so neither clock reached 100 games."
+            f"Fresh trades covered {_games(fresh.get(12, 0))} at 12 hours and "
+            f"{_games(fresh.get(6, 0))} at 6 hours, so neither clock reached 100 games.{later}"
         )
     else:
         where = (
-            f"Fresh trades covered {fresh.get(12, 0)} games at 12 hours and "
-            f"{fresh.get(6, 0)} at 6 hours, so the bet uses the {clock}-hour trade. "
+            f"Fresh trades covered {_games(fresh.get(12, 0))} at 12 hours and "
+            f"{_games(fresh.get(6, 0))} at 6 hours, so the bet uses the {clock}-hour trade. "
             f"Of {row['seen']} listed games, {row['stale']} had no fresh trade at that clock"
-            f" and {row['dropped']} were dropped because the exchange disagreed."
+            f" and {row['dropped']} were dropped because the exchange disagreed.{later}"
         )
     if row["verdict"] == "not enough data":
+        scored = ""
+        if row.get("roi") is not None and row.get("roi_low") is not None:
+            scored = (
+                f" On the bets it did make, ROI was {row['roi'] * 100:+.1f}% "
+                f"with a 90% range of {row['roi_low'] * 100:+.1f}% to {row['roi_high'] * 100:+.1f}% "
+                f"and closing-line value of {row['mean_clv'] * 100:+.1f} cents."
+            )
         return (
             f"{RULES[name]} {where} It produced {row['bets']} bets, under the 100-bet line, "
-            f"so there is not enough data."
+            f"so there is not enough data.{scored}"
         )
     return (
         f"{RULES[name]} {where} That was {row['bets']} bets, {row['roi'] * 100:+.1f}% ROI, "
@@ -650,7 +761,8 @@ def append_report(rows: dict) -> str:
         "Six more bets, scored once, under `studies/edge-hunt-wave2-rules.md`. "
         "That file was committed before these numbers were computed. "
         "The same fee, the same 5-to-95-cent band, and the same 1,000-draw bootstrap apply. "
-        "The clock is 12 hours when at least 100 games have a fresh trade on every market the bet looks at, and 6 hours otherwise.",
+        "The clock is 12 hours when at least 100 games have a fresh trade on every market the bet looks at, and 6 hours otherwise. "
+        "The price is the public trade. The candlestick route is empty for most of these 2026/27 markets, so an empty candle is not treated as a missing fill.",
         "",
         "Kalshi is the book with the history. Period markets, period totals, period spreads, and team totals cover the 447 finished 2026/27 games from 30 September through 2 December 2026. "
         "Anytime goals and first-goalscorer markets cover 1,436 games from December 2025, and points markets cover 1,417. "
@@ -671,6 +783,14 @@ def append_report(rows: dict) -> str:
     for name in order:
         lines_out.append(_sentence(name, rows[name]))
         lines_out.append("")
+    lines_out.append(
+        "The first-period winner required a fresh trade on the home, the away, and the tie at the same clock. "
+        "The tie is the thin market. Home and away together, ignoring the tie, were fresh on 6 games at 12 hours and 53 at 6 hours, still under 100. "
+        "At 1 hour both teams were fresh on 198 games, and the rule does not move to that clock. "
+        "The team total and the first-period spread have the same shape: one side is often priced "
+        "(269 team-total games and 149 spread games at 6 hours) and both sides together are not (46 and 51)."
+    )
+    lines_out.append("")
     real = [TITLES[name] for name in order if rows[name]["verdict"] == "real"]
     if real:
         worth = real[0] if len(real) == 1 else " and ".join(real)
@@ -713,6 +833,7 @@ def main() -> dict:
     for name in SEEDS:
         print(f"  {name}: {len(ready[name])} games with the markets and a priceable number")
     edgehunt._download(_jobs(ready), "Kalshi candles")
+    edgehunt._download(_trade_jobs(ready), "Kalshi trades")
     print("Choosing clocks from fresh-trade counts, then scoring")
     series_for = {
         "p1_winner": "KXNHL1P",
