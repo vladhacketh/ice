@@ -2,6 +2,8 @@
 # GitHub runs the schedule from the default branch, which is main.
 # The log is committed to ice-paper, never to main, and never under web/.
 # This job does not deploy the site.
+# If the 16:15 UTC cron stays silent, an empty commit pushed to fade-kick
+# runs this same job. That branch is not the site.
 
 name: Paper puck-line fade
 
@@ -9,13 +11,11 @@ on:
   schedule:
     - cron: "15 16 * * *"
   workflow_dispatch:
-  # The merge onto main runs the job once, so the tracker can be proven
-  # without waiting for 16:15 UTC. A later log commit is on ice-paper,
-  # so it does not match this path and does not run the job again.
+  # A push of this file on main runs the job once. An empty commit on
+  # fade-kick does too. The log commit is on ice-paper, which is not
+  # one of these branches, so it does not run the job again.
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/paper-fade.yml
+    branches: [main, fade-kick]
 
 permissions:
   contents: write
@@ -26,6 +26,11 @@ concurrency:
 
 jobs:
   track:
+    if: >-
+      github.event_name != 'push' ||
+      github.ref == 'refs/heads/fade-kick' ||
+      contains(github.event.head_commit.modified, '.github/workflows/paper-fade.yml') ||
+      contains(github.event.head_commit.added, '.github/workflows/paper-fade.yml')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +55,7 @@ jobs:
         run: |
           set -e
           cp paper/log.json /tmp/paper-log.json
+          rm -f paper/log.json
           git config user.name "ice-paper"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git fetch origin ice-paper; then
