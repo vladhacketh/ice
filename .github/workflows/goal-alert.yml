@@ -45,6 +45,7 @@ jobs:
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.chain }}" != "0" ] && [ -n "${{ inputs.chain }}" ]; then
@@ -53,7 +54,7 @@ jobs:
             exit 0
           fi
           me="${{ github.run_id }}"
-          if ! ids="$(gh run list --workflow goal-alert.yml --limit 40 --json databaseId,status \
+          if ! ids="$(gh run list --repo "$GH_REPO" --workflow goal-alert.yml --limit 40 --json databaseId,status \
             --jq '.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting" or .status=="requested" or .status=="pending") | "\(.databaseId)"')"; then
             echo "Could not list runs. This run stops. The next cron will try."
             echo "start=no" >> "$GITHUB_OUTPUT"
@@ -64,7 +65,7 @@ jobs:
             if [ "$id" = "$me" ]; then
               continue
             fi
-            if ! hit="$(gh api "repos/${{ github.repository }}/actions/runs/${id}/jobs" \
+            if ! hit="$(gh api "repos/${GH_REPO}/actions/runs/${id}/jobs" \
               --jq '[.jobs[] | select(.name=="watch" and (.status=="in_progress" or .status=="queued"))] | length')"; then
               echo "Could not read run ${id}."
               continue
