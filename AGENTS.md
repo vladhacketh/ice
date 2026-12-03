@@ -8,7 +8,7 @@ Read `docs/ROADMAP.md` and `docs/research/nhl-edge-inputs.md` before adding mode
 
 The backtest comes first. Replay the 2025/26 regular season and report whether the model beats the market. Product pages, accounts, payments, alerts, and news writing wait until that gate is decided.
 
-The code under `backtest/` is a skeleton. `smoke_test.py` only proves the NHL API and Polymarket refer to the same game. Do not invent win probabilities to fill the gap.
+`backtest/run_backtest.py` replays 2025/26 and writes `web/results.json`. `smoke_test.py` only proves the NHL API and Polymarket refer to the same game. Do not invent win probabilities to fill a gap.
 
 ## Leak-free rule
 

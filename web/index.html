@@ -4,18 +4,1150 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>ICE</title>
+  <title>ICE backtest</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
     <p class="mark">ICE</p>
-    <h1>ICE backtest: results coming soon</h1>
-    <p class="note">
-      We replay the 2025/26 NHL season before publishing any edge.
-      This page will show that record.
-    </p>
-    <p class="fine">Analysis, not a bet. 18+.</p>
+    <h1>Does our model beat Polymarket?</h1>
+    <h2>Forward test and live prices</h2>
+    <p class="note" id="forward-note">Loading the paper tracker and the in-game check…</p>
+    <div id="forward-verdicts"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Paper book</th>
+            <th class="num">Logged</th>
+            <th class="num">Settled</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">CLV</th>
+          </tr>
+        </thead>
+        <tbody id="paper-table"></tbody>
+      </table>
+    </div>
+    <p class="note" id="paper-rules"></p>
+    <p class="fine" id="paper-status"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>In-game state</th>
+            <th class="num">Prices</th>
+            <th class="num">Model log loss</th>
+            <th class="num">Price log loss</th>
+            <th>Who was closer</th>
+          </tr>
+        </thead>
+        <tbody id="live-table"></tbody>
+      </table>
+    </div>
+    <p class="note" id="live-extra"></p>
+    <p class="fine" id="edge-note"></p>
+    <h2>Could you have traded the goal?</h2>
+    <p class="note" id="execute-note">The fill check has not been written into this folder yet.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Delay</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">$500 bets</th>
+            <th class="num">$500 ROI</th>
+          </tr>
+        </thead>
+        <tbody id="execute-table"></tbody>
+      </table>
+    </div>
+    <p class="fine" id="execute-extra"></p>
+    <h2>Goal alerts, on paper</h2>
+    <p class="note" id="alert-note">The goal alert log has not been written into this folder yet.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Paper alerts</th>
+            <th class="num">Alerts</th>
+            <th class="num">Settled</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">Avg detection delay</th>
+          </tr>
+        </thead>
+        <tbody id="alert-table"></tbody>
+      </table>
+    </div>
+    <p class="note" id="alert-rules"></p>
+    <p class="fine" id="alert-status"></p>
+    <h2>Two leads</h2>
+    <p class="note" id="confirm-note">Loading the follow-up check…</p>
+    <div id="confirm-verdicts"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Lead</th>
+            <th>Verdict</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">CLV</th>
+          </tr>
+        </thead>
+        <tbody id="confirm-table"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Clock</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th>90% range</th>
+            <th class="num">CLV</th>
+          </tr>
+        </thead>
+        <tbody id="confirm-clocks"></tbody>
+      </table>
+    </div>
+    <p class="note" id="confirm-calibration"></p>
+    <p class="answer" id="answer">Loading the season replay…</p>
+    <p class="note" id="sentence"></p>
+
+    <h2>The numbers</h2>
+    <p class="note" id="sample"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Who</th>
+            <th class="num">Accuracy</th>
+            <th class="num">Log loss</th>
+            <th class="num">Brier</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboard"></tbody>
+      </table>
+    </div>
+    <p class="fine">Accuracy is how often the side above 50% won. Log loss and Brier punish confident mistakes. Lower is better for those two.</p>
+
+    <h2>Which factors actually matter</h2>
+    <p class="note">Ranked by how much the full model needs each factor. The sentence is the change when that factor is removed. A factor that matters makes the score worse when it is taken out.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Factor</th>
+            <th>In plain English</th>
+            <th>When we remove it</th>
+          </tr>
+        </thead>
+        <tbody id="factors"></tbody>
+      </table>
+    </div>
+
+    <h2>Did the market already know?</h2>
+    <p class="note">Here we start from the Polymarket price and add one factor. If the score does not improve, the price already reflected that factor.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Factor</th>
+            <th>On top of the price</th>
+          </tr>
+        </thead>
+        <tbody id="market-factors"></tbody>
+      </table>
+    </div>
+
+    <h2>Pretend bets</h2>
+    <div id="bets"></div>
+
+    <h2>How the price moved</h2>
+    <p class="note" id="move"></p>
+
+    <h2>Timing</h2>
+    <p class="note" id="timing-plain"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th class="num">Accuracy</th>
+            <th class="num">Log loss</th>
+            <th>Versus the close</th>
+          </tr>
+        </thead>
+        <tbody id="timing-snapshots"></tbody>
+      </table>
+    </div>
+    <p class="note" id="timing-arrival"></p>
+
+    <h3>Goalie news</h3>
+    <p class="note" id="timing-goalie"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Which games</th>
+            <th class="num">Count</th>
+            <th class="num">3h to 1h</th>
+            <th class="num">3h to close</th>
+          </tr>
+        </thead>
+        <tbody id="timing-groups"></tbody>
+      </table>
+    </div>
+    <p class="note" id="timing-diff"></p>
+    <p class="note" id="timing-followed"></p>
+
+    <h3>Pretend bets on the clock</h3>
+    <p class="note">Flat $1. A fair bet does not use tonight's starter. Closing-line value is how far the last price moved toward the side we took.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="timing-bets"></tbody>
+      </table>
+    </div>
+    <p class="note" id="timing-goalie-input"></p>
+    <div id="timing-summary"></div>
+
+    <h2>Strategies</h2>
+    <p class="note" id="strategies-plain"></p>
+
+    <h3>Kalshi versus Polymarket</h3>
+    <p class="note" id="strat-kalshi"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th class="num">Games</th>
+            <th class="num">Average gap</th>
+            <th class="num">Kalshi minus Polymarket</th>
+            <th class="num">Over 5¢ after fees</th>
+          </tr>
+        </thead>
+        <tbody id="strat-gaps"></tbody>
+      </table>
+    </div>
+    <p class="note" id="strat-gap-close"></p>
+    <p class="note" id="strat-arb"></p>
+    <p class="note" id="strat-fee"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="strat-kalshi-bets"></tbody>
+      </table>
+    </div>
+
+    <h3>Overreaction</h3>
+    <p class="note" id="strat-over"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="strat-over-bets"></tbody>
+      </table>
+    </div>
+
+    <h3>Thin markets</h3>
+    <p class="note" id="strat-thin"></p>
+    <p class="note" id="strat-volume"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Group</th>
+            <th class="num">Games</th>
+            <th class="num">Median traded before puck drop</th>
+            <th class="num">Market log loss</th>
+            <th class="num">Model log loss</th>
+          </tr>
+        </thead>
+        <tbody id="strat-thirds"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="strat-thin-bets"></tbody>
+      </table>
+    </div>
+    <div id="strategies-summary"></div>
+
+    <h2>Other bets</h2>
+    <p class="note" id="lines-finding"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Market</th>
+            <th class="num">Markets</th>
+            <th class="num">Games</th>
+            <th class="num">Median lifetime volume</th>
+          </tr>
+        </thead>
+        <tbody id="lines-inventory"></tbody>
+      </table>
+    </div>
+    <p class="note">Lifetime volume includes trading after the puck drop, so it is only a size check. The model uses the pre-game price.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Test</th>
+            <th class="num">Games</th>
+            <th class="num">Our log loss</th>
+            <th class="num">Price log loss</th>
+            <th>Which was closer</th>
+          </tr>
+        </thead>
+        <tbody id="lines-table"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="lines-bets"></tbody>
+      </table>
+    </div>
+
+    <h2>What predicts the second half</h2>
+    <p class="note" id="mb-finding"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>First-half stat</th>
+            <th class="num">2023/24</th>
+            <th class="num">2024/25</th>
+            <th class="num">2025/26</th>
+            <th class="num">Average</th>
+            <th>Held up</th>
+            <th class="num">Playoff rounds</th>
+          </tr>
+        </thead>
+        <tbody id="mb-stats"></tbody>
+      </table>
+    </div>
+    <p class="note">A stat holds up when the link to second-half wins is positive in every season and the average is at least 0.15. PDO and goals-versus-chances are the luck pair. They are not put in the Cup rating.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Season</th>
+            <th class="num">Unlucky good teams</th>
+            <th class="num">Their second half</th>
+            <th class="num">Lucky good teams</th>
+            <th class="num">Their second half</th>
+          </tr>
+        </thead>
+        <tbody id="mb-groups"></tbody>
+      </table>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rule</th>
+            <th class="num">Bets</th>
+            <th class="num">ROI</th>
+            <th class="num">CLV</th>
+            <th>Noise</th>
+          </tr>
+        </thead>
+        <tbody id="mb-bets"></tbody>
+      </table>
+    </div>
+
+    <h2>Stanley Cup</h2>
+    <p class="note" id="cup-finding"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Season</th>
+            <th>Winner</th>
+            <th class="num">Our chance</th>
+            <th class="num">Rank</th>
+            <th class="num">Polymarket, last day</th>
+            <th class="num">Polymarket rank</th>
+            <th class="num">Kalshi, last day</th>
+          </tr>
+        </thead>
+        <tbody id="cup-rows"></tbody>
+      </table>
+    </div>
+    <h3>2026/27 preview, not a bet</h3>
+    <p class="note" id="cup-preview-label"></p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th class="num">Our chance</th>
+            <th class="num">Polymarket now</th>
+            <th class="num">Kalshi now</th>
+          </tr>
+        </thead>
+        <tbody id="cup-preview"></tbody>
+      </table>
+    </div>
+    <div id="next-summary"></div>
+
+    <h2>How the test stays honest</h2>
+    <ul id="method"></ul>
+
+    <div id="summary"></div>
+
+    <p class="fine">Analysis, not a bet. 18+. ICE does not place bets and does not hold anyone's money.</p>
   </main>
+  <script>
+    function pct(value) {
+      if (value === null || value === undefined) return "—";
+      return (value * 100).toFixed(1) + "%";
+    }
+
+    function num(value) {
+      if (value === null || value === undefined) return "—";
+      return Number(value).toFixed(3);
+    }
+
+    function cell(text) {
+      const td = document.createElement("td");
+      td.textContent = text;
+      return td;
+    }
+
+    function row(values, numericFrom) {
+      const tr = document.createElement("tr");
+      values.forEach(function (value, index) {
+        const td = cell(value);
+        if (index >= numericFrom) td.className = "num";
+        tr.appendChild(td);
+      });
+      return tr;
+    }
+
+    function show(data) {
+      document.getElementById("answer").textContent = data.headline.answer;
+      document.getElementById("sentence").textContent = data.headline.sentence;
+      document.getElementById("sample").textContent =
+        data.games_scored_against_market +
+        " games after " + data.warmup_before +
+        ". Home teams won " + pct(data.home_win_rate) +
+        ". The average Polymarket home price was " + pct(data.mean_home_price) +
+        ". " + data.games_missing_a_price +
+        (data.games_missing_a_price === 1 ? " game had" : " games had") +
+        " no usable price and " +
+        (data.games_missing_a_price === 1 ? "is" : "are") +
+        " left out of this comparison.";
+
+      const board = document.getElementById("scoreboard");
+      const lines = [
+        ["Our model", data.model],
+        ["Polymarket, last price before puck drop", data.market],
+        ["Always pick the home team (we rate them 54%)", data.reference.home_ice_only]
+      ];
+      lines.forEach(function (line) {
+        board.appendChild(row(
+          [line[0], pct(line[1].accuracy), num(line[1].log_loss), num(line[1].brier)],
+          1
+        ));
+      });
+
+      const factors = document.getElementById("factors");
+      data.factors.forEach(function (factor) {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(factor.name));
+        const meaning = document.createElement("td");
+        meaning.textContent = factor.plain;
+        const extra = document.createElement("div");
+        extra.className = "sub";
+        extra.textContent = factor.added;
+        meaning.appendChild(extra);
+        tr.appendChild(meaning);
+        tr.appendChild(cell(factor.removed));
+        factors.appendChild(tr);
+      });
+
+      const marketBody = document.getElementById("market-factors");
+      data.market_plus_factor.forEach(function (factor) {
+        marketBody.appendChild(row([factor.name, factor.meaning], 99));
+      });
+
+      const bets = data.betting;
+      const close = bets.at_closing_price;
+      const early = bets.at_early_price;
+      const betBox = document.getElementById("bets");
+      function betLine(title, item, withClv) {
+        const p = document.createElement("p");
+        p.className = "note";
+        if (!item.bets) {
+          p.textContent = title + ": no bets. The model was never more than 5 points away from that price.";
+        } else {
+          let text = title + ": " + item.bets + " bets of $1, " +
+            item.wins + " won, profit " + item.profit_units + " units, ROI " + pct(item.roi) + ".";
+          if (withClv && item.mean_clv !== null) {
+            text += " Closing-line value " + (item.mean_clv * 100).toFixed(1) + " cents (positive means the price moved our way before puck drop).";
+          }
+          p.textContent = text;
+        }
+        betBox.appendChild(p);
+      }
+      betLine("If we had bet the last price before puck drop", close, false);
+      betLine("If we had bet the price from about a day earlier", early, true);
+      const note = document.createElement("p");
+      note.className = "fine";
+      note.textContent = bets.note;
+      betBox.appendChild(note);
+
+      const move = data.price_move;
+      const moveText = document.getElementById("move");
+      if (!move.games) {
+        moveText.textContent = "No price history to compare.";
+      } else {
+        const share = move.model_called_share === null ? "—" : pct(move.model_called_share);
+        moveText.textContent =
+          "Across " + move.games + " games the home price moved " +
+          (move.mean_abs_move * 100).toFixed(1) +
+          " cents on average between the early snapshot and the close. When it moved by at least 1 cent (" +
+          move.games_that_moved_a_point + " games), our model was on the side it moved toward " +
+          share + " of the time. A coin flip is 50%.";
+      }
+
+      const method = document.getElementById("method");
+      data.method.forEach(function (line) {
+        const li = document.createElement("li");
+        li.textContent = line;
+        method.appendChild(li);
+      });
+
+      showConfirm(data);
+      showTiming(data.timing);
+      showStrategies(data.strategies);
+      showNext(data);
+
+      const summary = document.getElementById("summary");
+      const heading = document.createElement("h2");
+      heading.textContent = "In short";
+      summary.appendChild(heading);
+      data.summary.slice(1).forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        summary.appendChild(p);
+      });
+    }
+
+    function cents(value) {
+      if (value === null || value === undefined) return "—";
+      return (value * 100).toFixed(1) + "¢";
+    }
+
+    function showTiming(timing) {
+      const plain = document.getElementById("timing-plain");
+      if (!timing) {
+        plain.textContent = "The timing study is not in this file yet.";
+        return;
+      }
+      const listed = timing.median_days_listed === null
+        ? ""
+        : " Markets were listed a median of " + timing.median_days_listed + " days before puck drop.";
+      plain.textContent = timing.plain + listed + " Same " + timing.games + " games in every row of the clock.";
+      document.getElementById("timing-arrival").textContent = timing.arrival;
+
+      const snaps = document.getElementById("timing-snapshots");
+      timing.snapshots.forEach(function (item) {
+        let versus = "—";
+        if (item.id === "close") versus = "This is the close.";
+        else if (item.log_loss_vs_close === 0) versus = "Same as the close.";
+        else if (item.log_loss_vs_close > 0) versus = item.log_loss_vs_close.toFixed(3) + " worse than the close.";
+        else versus = Math.abs(item.log_loss_vs_close).toFixed(3) + " better than the close.";
+        const snapRow = row([item.label, pct(item.accuracy), num(item.log_loss), versus], 99);
+        snapRow.children[1].className = "num";
+        snapRow.children[2].className = "num";
+        snaps.appendChild(snapRow);
+      });
+
+      const goalie = timing.goalie_news;
+      document.getElementById("timing-goalie").textContent =
+        goalie.how_we_flag + " " + goalie.what_we_cannot_time + " " + (goalie.sit_check || "");
+      const groups = document.getElementById("timing-groups");
+      goalie.groups.forEach(function (group) {
+        groups.appendChild(row([
+          group.name,
+          String(group.games),
+          cents(group.mean_abs_move_3h_to_1h),
+          cents(group.mean_abs_move_3h_to_close)
+        ], 1));
+      });
+      document.getElementById("timing-diff").textContent = goalie.move_difference;
+      document.getElementById("timing-followed").textContent = goalie.followed;
+
+      const bets = document.getElementById("timing-bets");
+      timing.strategies.forEach(function (item) {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.textContent = item.name;
+        const extra = document.createElement("div");
+        extra.className = "sub";
+        extra.textContent = item.fair ? item.plain : "Not a fair bet. " + item.plain;
+        name.appendChild(extra);
+        tr.appendChild(name);
+        tr.appendChild(cell(item.bets ? String(item.bets) : "0"));
+        const roi = cell(item.roi === null ? "—" : pct(item.roi));
+        roi.className = "num";
+        tr.appendChild(roi);
+        const clv = cell(item.mean_clv === null ? "—" : cents(item.mean_clv));
+        clv.className = "num";
+        tr.appendChild(clv);
+        tr.appendChild(cell(item.noise));
+        bets.appendChild(tr);
+      });
+      document.getElementById("timing-goalie-input").textContent = timing.goalie_input.sentence;
+
+      const box = document.getElementById("timing-summary");
+      timing.summary.forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        box.appendChild(p);
+      });
+    }
+
+    function fillBets(body, items) {
+      if (!items || !items.length) {
+        body.appendChild(row(["No bets", "0", "—", "—", ""], 1));
+        return;
+      }
+      items.forEach(function (item) {
+        const tr = document.createElement("tr");
+        const name = document.createElement("td");
+        name.textContent = item.name;
+        const extra = document.createElement("div");
+        extra.className = "sub";
+        extra.textContent = item.plain || "";
+        name.appendChild(extra);
+        tr.appendChild(name);
+        tr.appendChild(cell(item.bets ? String(item.bets) : "0"));
+        const roi = cell(item.roi === null || item.roi === undefined ? "—" : pct(item.roi));
+        roi.className = "num";
+        tr.appendChild(roi);
+        const clv = cell(item.mean_clv === null || item.mean_clv === undefined ? "—" : cents(item.mean_clv));
+        clv.className = "num";
+        tr.appendChild(clv);
+        tr.appendChild(cell(item.noise || ""));
+        body.appendChild(tr);
+      });
+    }
+
+    function dollars(value) {
+      if (value === null || value === undefined) return "—";
+      return "$" + Math.round(value).toLocaleString("en-US");
+    }
+
+    function showStrategies(report) {
+      const plain = document.getElementById("strategies-plain");
+      if (!report) {
+        plain.textContent = "The strategy tests are not in this file yet.";
+        return;
+      }
+      plain.textContent = report.plain;
+      const kalshi = report.kalshi || {};
+      document.getElementById("strat-kalshi").textContent = kalshi.finding || "";
+      document.getElementById("strat-gap-close").textContent = kalshi.gap_close || "";
+      document.getElementById("strat-arb").textContent = kalshi.arb || "";
+      document.getElementById("strat-fee").textContent = kalshi.fee_note || "";
+      const gaps = document.getElementById("strat-gaps");
+      (kalshi.gaps || []).forEach(function (item) {
+        gaps.appendChild(row([
+          item.label,
+          String(item.games),
+          cents(item.mean_abs_gap),
+          cents(item.mean_gap),
+          item.share_over_5_cents_after_fees === null ? "—" : pct(item.share_over_5_cents_after_fees)
+        ], 1));
+      });
+      fillBets(document.getElementById("strat-kalshi-bets"), kalshi.bets);
+
+      const over = report.overreaction || {};
+      document.getElementById("strat-over").textContent = over.finding || "";
+      fillBets(document.getElementById("strat-over-bets"), over.bets);
+
+      const thin = report.thin || {};
+      document.getElementById("strat-thin").textContent = thin.finding || "";
+      document.getElementById("strat-volume").textContent = thin.volume_note || "";
+      const thirds = document.getElementById("strat-thirds");
+      (thin.thirds || []).forEach(function (item) {
+        thirds.appendChild(row([
+          item.name,
+          String(item.games),
+          dollars(item.median_volume),
+          num(item.market_log_loss),
+          num(item.model_log_loss)
+        ], 1));
+      });
+      fillBets(document.getElementById("strat-thin-bets"), thin.bets);
+
+      const box = document.getElementById("strategies-summary");
+      (report.summary || []).forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        box.appendChild(p);
+      });
+    }
+
+    function showConfirm(data) {
+      const report = data.confirm;
+      const note = document.getElementById("confirm-note");
+      const verdicts = document.getElementById("confirm-verdicts");
+      const table = document.getElementById("confirm-table");
+      const calibration = document.getElementById("confirm-calibration");
+      if (!report) {
+        note.textContent = "The follow-up check is not in this file yet.";
+        return;
+      }
+      note.textContent = "The puck-line fade and the anytime-goal bet, checked again. Real needs a result that was not already in the season we learned from. Maybe means the money showed up, but not cleanly. Noise means it did not clear.";
+      (report.verdicts || []).forEach(function (item) {
+        const p = document.createElement("p");
+        p.className = "note";
+        const word = document.createElement("strong");
+        word.textContent = item.verdict;
+        p.appendChild(word);
+        p.appendChild(document.createTextNode(" — " + item.lead + ". " + item.why));
+        verdicts.appendChild(p);
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+        table.appendChild(row([
+          item.lead,
+          item.verdict,
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          low + " to " + high,
+          clv
+        ], 1));
+      });
+      const clocks = document.getElementById("confirm-clocks");
+      const extra = (report.puck && report.puck.rows) || [];
+      extra.forEach(function (item) {
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+        const name = item.judged ? item.name + " (the one we judge)" : item.name;
+        clocks.appendChild(row([
+          name,
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          low + " to " + high,
+          clv
+        ], 1));
+      });
+      if (report.props && report.props.entry) {
+        const item = report.props.entry;
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+        clocks.appendChild(row([
+          item.name,
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          low + " to " + high,
+          clv
+        ], 1));
+      }
+      const bits = (report.calibration || []).map(function (item) {
+        const tag = item.fit ? " (the fit)" : "";
+        return item.season + tag + " " + pct(item.pred_blowout) + " predicted, " + pct(item.actual_blowout) + " actual";
+      });
+      calibration.textContent = bits.length ? "Blowout rate after the margin fix: " + bits.join(". ") + "." : "";
+    }
+
+    function showNext(data) {
+      const other = data.other_bets;
+      const ball = data.moneyball;
+      const cup = data.cup;
+      if (!other || !ball || !cup) {
+        const box = document.getElementById("lines-finding");
+        if (box) box.textContent = "The totals, first-half, and Cup studies are not in this file yet.";
+        return;
+      }
+      document.getElementById("lines-finding").textContent = other.finding || "";
+      const inventory = document.getElementById("lines-inventory");
+      (other.inventory.rows || []).forEach(function (item) {
+        inventory.appendChild(row([
+          item.type,
+          String(item.markets),
+          String(item.games),
+          item.median_lifetime_volume === null ? "—" : dollars(item.median_lifetime_volume)
+        ], 1));
+      });
+      const props = other.props || {};
+      const periods = other.periods || {};
+      inventory.appendChild(row([
+        "Kalshi anytime goal",
+        String(props.markets || 0),
+        String(props.games || 0),
+        props.median_lifetime_contracts === null || props.median_lifetime_contracts === undefined
+          ? "—"
+          : Math.round(props.median_lifetime_contracts).toLocaleString("en-US") + " contracts"
+      ], 1));
+      inventory.appendChild(row([
+        "Kalshi 1st period",
+        String(periods.markets || 0),
+        String(periods.games || 0),
+        periods.median_lifetime_contracts === null || periods.median_lifetime_contracts === undefined
+          ? "—"
+          : Math.round(periods.median_lifetime_contracts).toLocaleString("en-US") + " contracts"
+      ], 1));
+
+      const linesBody = document.getElementById("lines-table");
+      (other.lines || []).forEach(function (item) {
+        linesBody.appendChild(row([
+          item.name,
+          String(item.games || 0),
+          num(item.model_log_loss),
+          num(item.market_log_loss),
+          item.closer || ""
+        ], 1));
+      });
+      (other.kalshi && other.kalshi.rows || []).forEach(function (item) {
+        if (item.model_log_loss === undefined && item.stopped) {
+          linesBody.appendChild(row([item.name, String(item.games || 0), "—", "—", item.plain || ""], 1));
+        } else if (item.model_log_loss !== undefined) {
+          linesBody.appendChild(row([
+            item.name,
+            String(item.games || 0),
+            num(item.model_log_loss),
+            num(item.market_log_loss),
+            item.plain || ""
+          ], 1));
+        }
+      });
+      const propLine = props.early || props.close;
+      if (propLine) {
+        linesBody.appendChild(row([
+          props.early ? "Anytime goal, 12 hours out" : "Anytime goal at the close",
+          String(propLine.games),
+          num(propLine.model_log_loss),
+          num(propLine.market_log_loss),
+          propLine.closer || ""
+        ], 1));
+      }
+      const betRows = (other.bets || []).concat(props.bets || []);
+      (other.kalshi && other.kalshi.rows || []).forEach(function (item) {
+        if (item.bets) betRows.push(item);
+      });
+      fillBets(document.getElementById("lines-bets"), betRows);
+
+      document.getElementById("mb-finding").textContent = ball.finding || "";
+      const stats = document.getElementById("mb-stats");
+      (ball.stats || []).forEach(function (item) {
+        const seasons = item.seasons || {};
+        stats.appendChild(row([
+          item.name,
+          num(seasons["20232024"]),
+          num(seasons["20242025"]),
+          num(seasons["20252026"]),
+          num(item.average),
+          item.luck ? "Luck measure" : (item.holds_up ? "Yes" : "No"),
+          num(item.playoff_rounds)
+        ], 1));
+      });
+      const groups = document.getElementById("mb-groups");
+      (ball.groups || []).forEach(function (item) {
+        groups.appendChild(row([
+          item.season,
+          String(item.unlucky_teams),
+          pct(item.unlucky_second_half),
+          String(item.lucky_teams),
+          pct(item.lucky_second_half)
+        ], 1));
+      });
+      fillBets(document.getElementById("mb-bets"), ball.bets);
+
+      document.getElementById("cup-finding").textContent = cup.finding || "";
+      const cupRows = document.getElementById("cup-rows");
+      (cup.rows || []).forEach(function (item) {
+        cupRows.appendChild(row([
+          item.season,
+          item.winner || "—",
+          pct(item.model),
+          item.model_rank === null || item.model_rank === undefined ? "—" : String(item.model_rank),
+          pct(item.polymarket),
+          item.polymarket_rank === null || item.polymarket_rank === undefined ? "—" : String(item.polymarket_rank),
+          pct(item.kalshi)
+        ], 2));
+      });
+      const preview = cup.preview || {};
+      document.getElementById("cup-preview-label").textContent = preview.label || "Not a bet.";
+      const previewBody = document.getElementById("cup-preview");
+      (preview.rows || []).forEach(function (item) {
+        previewBody.appendChild(row([
+          item.team,
+          pct(item.model),
+          pct(item.polymarket),
+          pct(item.kalshi)
+        ], 1));
+      });
+      const summary = document.getElementById("next-summary");
+      (data.next_summary || []).forEach(function (line) {
+        const p = document.createElement("p");
+        p.className = "note";
+        p.textContent = line;
+        summary.appendChild(p);
+      });
+    }
+
+    function moneyCell(item) {
+      if (!item) return ["—", "—", "—", "—", "—", "—"];
+      const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+      const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+      const clv = item.mean_clv === null || item.mean_clv === undefined ? "—" : (item.mean_clv * 100).toFixed(1) + "¢";
+      const range = item.roi_low === null || item.roi_low === undefined ? "—" : low + " to " + high;
+      return [
+        item.lead || "",
+        String(item.logged !== undefined && item.logged !== null ? item.logged : item.bets),
+        String(item.settled !== undefined && item.settled !== null ? item.settled : item.bets),
+        item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+        range,
+        clv
+      ];
+    }
+
+    function showExecute(report) {
+      const note = document.getElementById("execute-note");
+      const table = document.getElementById("execute-table");
+      const extra = document.getElementById("execute-extra");
+      if (!report) {
+        note.textContent = "The fill check has not been written into this folder yet.";
+        return;
+      }
+      const word = document.createElement("strong");
+      word.textContent = report.verdict || "";
+      note.textContent = "";
+      note.appendChild(word);
+      note.appendChild(document.createTextNode(" — " + (report.why || "")));
+      const small = {};
+      const large = {};
+      (report.rows || []).forEach(function (item) {
+        if (item.book !== "polymarket") return;
+        const key = String(item.delay);
+        if (item.filter === "one game, $50") small[key] = item;
+        if (item.filter === "one game, $500") large[key] = item;
+      });
+      Object.keys(small).sort(function (a, b) { return Number(a) - Number(b); }).forEach(function (key) {
+        const item = small[key];
+        const big = large[key] || {};
+        const low = item.roi_low === null || item.roi_low === undefined ? "—" : pct(item.roi_low);
+        const high = item.roi_high === null || item.roi_high === undefined ? "—" : pct(item.roi_high);
+        table.appendChild(row([
+          key + " seconds",
+          String(item.bets),
+          item.roi === null || item.roi === undefined ? "—" : pct(item.roi),
+          item.roi_low === null || item.roi_low === undefined ? "—" : low + " to " + high,
+          big.bets === undefined ? "—" : String(big.bets),
+          big.roi === null || big.roi === undefined ? "—" : pct(big.roi)
+        ], 1));
+      });
+      const fee = report.hypothetical_fee || {};
+      const ref = report.reference || {};
+      const cover = report.coverage || {};
+      extra.textContent = (report.rules || "")
+        + " Historical fee on these moneylines is zero. Charging the later 5 cent schedule on the same $50 bets gives "
+        + (fee.bets || 0) + " bets"
+        + (fee.roi === null || fee.roi === undefined ? "." : ", ROI " + pct(fee.roi) + ".")
+        + " The original last-trade rule, recomputed: " + (ref.bets || 0) + " bets"
+        + (ref.roi === null || ref.roi === undefined ? "." : ", ROI " + pct(ref.roi) + ".")
+        + " Trade lists reached " + (cover.poly_complete || 0) + " of " + (cover.games || 0) + " games.";
+    }
+
+    function showForward(paper, liveReport) {
+      const note = document.getElementById("forward-note");
+      const verdicts = document.getElementById("forward-verdicts");
+      const paperTable = document.getElementById("paper-table");
+      const rules = document.getElementById("paper-rules");
+      const status = document.getElementById("paper-status");
+      const liveTable = document.getElementById("live-table");
+      const extra = document.getElementById("live-extra");
+      const edge = document.getElementById("edge-note");
+      if (!paper && !liveReport) {
+        note.textContent = "The paper tracker and the in-game check are not in this folder yet.";
+        return;
+      }
+      note.textContent = "The puck-line fade is now a paper log, with the rules frozen. Below that is the in-game check: whether the live price lags a goal. Real means the out-of-sample money and the probability both cleared the noise. Maybe means one of them did. Noise means neither did.";
+      if (paper) {
+        rules.textContent = paper.rules || "";
+        const runs = paper.runs || [];
+        const last = runs[runs.length - 1];
+        if (last) {
+          const where = last.runner === "github-actions" ? "GitHub Actions" : "a local run";
+          status.textContent = "Last run " + last.at + " via " + where + ". Opened " + last.opened + " bets, settled " + last.settled_now + ", missed " + last.missed + ". Settled ROI starts at zero until games are final. The rules are not retuned.";
+        }
+        const summary = paper.summary || {};
+        ["polymarket", "kalshi"].forEach(function (book) {
+          const item = summary[book];
+          if (!item) return;
+          const cells = moneyCell(item);
+          cells[0] = book === "polymarket" ? "Polymarket −1.5 fade" : "Kalshi −1.5 fade";
+          paperTable.appendChild(row(cells, 1));
+        });
+        const open = (paper.bets || []).filter(function (bet) { return bet.status !== "settled"; }).slice(0, 12);
+        open.forEach(function (bet) {
+          paperTable.appendChild(row([
+            bet.away + " at " + bet.home + " (" + bet.book + ", open)",
+            "1",
+            "0",
+            "—",
+            "—",
+            bet.entry_no === null || bet.entry_no === undefined ? "—" : (bet.entry_no * 100).toFixed(1) + "¢ no"
+          ], 1));
+        });
+      }
+      if (liveReport && liveReport.verdict) {
+        const item = liveReport.verdict;
+        const p = document.createElement("p");
+        p.className = "note";
+        const word = document.createElement("strong");
+        word.textContent = item.verdict;
+        p.appendChild(word);
+        p.appendChild(document.createTextNode(" — " + item.lead + ". " + item.why));
+        verdicts.appendChild(p);
+        (liveReport.states || []).forEach(function (state) {
+          liveTable.appendChild(row([
+            state.name,
+            String(state.prices),
+            num(state.model_log_loss),
+            num(state.market_log_loss),
+            state.closer || ""
+          ], 1));
+        });
+        const lag = liveReport.lag || {};
+        const shots = liveReport.shots || {};
+        const sample = liveReport.sample || {};
+        extra.textContent = (liveReport.rules || "")
+          + " Sample: " + (sample.games || 0) + " games."
+          + (lag.goals ? " Goals with a before/after price: " + lag.goals + "." : "")
+          + (shots.swing_games ? " Tied games with an expected-goal swing: " + shots.swing_games + "." : "");
+        edge.textContent = (liveReport.edge && liveReport.edge.plain) || "";
+      } else {
+        extra.textContent = "The in-game check has not been written into this folder yet.";
+      }
+    }
+
+    function loadJson(name) {
+      return fetch(name).then(function (response) {
+        if (!response.ok) return null;
+        return response.json();
+      }).catch(function () { return null; });
+    }
+
+    function showAlerts(report) {
+      const note = document.getElementById("alert-note");
+      const table = document.getElementById("alert-table");
+      const rules = document.getElementById("alert-rules");
+      const status = document.getElementById("alert-status");
+      if (!report) {
+        note.textContent = "The goal alert log has not been written into this folder yet.";
+        return;
+      }
+      const summary = report.summary || {};
+      const low = summary.roi_low === null || summary.roi_low === undefined ? "—" : pct(summary.roi_low);
+      const high = summary.roi_high === null || summary.roi_high === undefined ? "—" : pct(summary.roi_high);
+      const range = summary.roi_low === null || summary.roi_low === undefined ? "—" : low + " to " + high;
+      const delay = summary.avg_detection_delay === null || summary.avg_detection_delay === undefined
+        ? "—"
+        : summary.avg_detection_delay + "s";
+      table.appendChild(row([
+        "Polymarket goal",
+        String(summary.alerts || 0),
+        String(summary.settled || 0),
+        summary.roi === null || summary.roi === undefined ? "—" : pct(summary.roi),
+        range,
+        delay
+      ], 1));
+      (report.alerts || []).slice(0, 12).forEach(function (alert) {
+        const label = alert.away + " at " + alert.home + " (" + (alert.status || "open") + ", " + alert.side + ")";
+        table.appendChild(row([
+          label,
+          "1",
+          alert.status === "settled" ? "1" : "0",
+          alert.profit === null || alert.profit === undefined ? "—" : pct(alert.profit),
+          alert.price === null || alert.price === undefined ? "—" : (alert.price * 100).toFixed(1) + "¢",
+          alert.delay_seconds === null || alert.delay_seconds === undefined ? "—" : alert.delay_seconds + "s"
+        ], 1));
+      });
+      rules.textContent = report.rules || "";
+      const runs = report.runs || [];
+      const last = runs[runs.length - 1];
+      note.textContent = "Paper only. No order is sent. A goal already on the board when we join is not an alert. Detection delay is how late the NHL feed was, against the ESPN clock.";
+      if (last) {
+        const where = last.runner === "github-actions" ? "GitHub Actions" : "a local run";
+        status.textContent = "Last run " + last.at + " via " + where + ". " + (last.note || "");
+      }
+    }
+
+    Promise.all([loadJson("results.json"), loadJson("paper.json"), loadJson("live.json"), loadJson("execute.json"), loadJson("alerts.json")])
+      .then(function (parts) {
+        if (parts[0]) {
+          show(parts[0]);
+        } else {
+          document.getElementById("answer").textContent = "Results are not in this folder yet.";
+          document.getElementById("sentence").textContent =
+            "Run python3 backtest/run_backtest.py from the repo folder, then reload this page.";
+        }
+        showForward(parts[1], parts[2]);
+        showExecute(parts[3]);
+        showAlerts(parts[4]);
+      });
+  </script>
 </body>
 </html>

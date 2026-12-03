@@ -1,0 +1,45 @@
+# Daily paper log for the frozen puck-line fade.
+# GitHub runs the schedule only when this file is on the default branch.
+# Until then, run it by hand with "workflow_dispatch" on backtest-v1.
+# The job does not merge, and it does not touch production.
+
+name: Paper puck-line fade
+
+on:
+  schedule:
+    # GitHub runs this cron only from the default branch. It is not main here.
+    - cron: "15 16 * * *"
+  workflow_dispatch:
+  # A push of this file runs the same job, so the tracker can be proven
+  # before the branch is the default. The log commit does not match this path.
+  push:
+    branches: [backtest-v1]
+    paths:
+      - .github/workflows/paper-fade.yml
+
+permissions:
+  contents: write
+
+jobs:
+  track:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - run: python3 backtest/paper.py
+        env:
+          PAPER_RUNNER: github-actions
+      - name: Commit the paper log
+        run: |
+          git config user.name "ice-paper"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/paper.json
+          if git diff --cached --quiet; then
+            echo "No change in the paper log."
+          else
+            git commit -m "Log the daily puck-line paper bets."
+            git push
+          fi

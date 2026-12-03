@@ -4,7 +4,7 @@ The backtest gates everything after it. Brand and design can run beside the back
 
 The picture in the plan is six phases and one gate. This file is that picture, written out. Owners are not assigned yet; Vlad assigns them.
 
-Where we are: phase 0 is done. Phase 1 is next. This repo is the home for that work. The smoke test checks that the data sources connect. The model is not written yet.
+Where we are: phase 0 is done. Phase 1 is the backtest in `backtest/run_backtest.py`. The results page is `web/`. The smoke test still checks that the data sources connect.
 
 ## Phase 0 — Access
 
