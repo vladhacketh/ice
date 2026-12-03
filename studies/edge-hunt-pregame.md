@@ -114,3 +114,44 @@ Of the 284 period-total fills, 153 were the 92-cent bid after the period already
 No period-winner fill was on a result that was already fixed. Every one of the 320 still had at least a minute left, and another goal could have changed the winner. Four of them were 92-cent bids because the model put that side at 99.9% or higher, with a multi-goal lead and about a minute left. Those four can still lose, so they stay in the 320.
 
 Worth adding to the nightly paper test: the period winner after a goal, and the period total after a goal, without betting a total once that period already has 2 goals. The 131 open period-total fills still clear the bar on their own. The fill counts a trade at or below the bid as our order, so the paper test is the check that a resting order actually gets it. The other eleven bets did not clear the bar.
+
+## Wave 4
+
+Scored once, under `studies/edge-hunt-wave4-rules.md`. That file was committed before these numbers were computed. The five published books were reprinted and matched before the overlap was scored. A new row uses the live-study bar: at least 20 bets, the 90% range above zero, and a positive closing line. It joins the paper test only when that is true in each season that has 20 bets. The overlap books and the time split do not join.
+
+The five published books reprinted at the published counts before any new row was scored: Polymarket game winner 220, Kalshi game winner 296, period winner 320, open period total 131, Polymarket −1.5 44.
+
+These are several edges. The two game-winner books are the same one. They share a game on 125 of the 220 Polymarket bets (57%) and the same goal on 96 of those 220 (44%). On the 125 games where both have a bet, the profit correlation is +0.83. Taking both is counting that goal twice.
+
+The other three fire on different goals. The period winner shares a goal with the Polymarket game winner 7 times and with the Kalshi game winner 8 times. The open period total shares a goal with them 1 time and 2 times. The −1.5 shares a goal with them 4 times and 2 times. Where a period book and a game winner both bet, the samples are 10 to 23 games and the correlations sit between −0.05 and +0.22. The period winner and the period total share a game on 73 of 206 period-winner games, and the same goal on 34 of 320. Their correlation on those 73 games is +0.14, so they are related and still mostly different bets. The −1.5 shares a goal with either period book once, or not at all.
+
+Keeping every bet is 1,011 bets at +18.4%, range +13.2% to +24.1%, close +6.3¢. One bet per goal, keeping the largest gap, is 863 bets at +18.5%, range +12.8% to +25.3%, close +6.3¢. The return does not move. The bets that drop out are the second copy of the game-winner edge, and that copy earned about the same as the one that was kept. Both seasons stay above zero either way: the stacked book is 486 bets at +23.7% in 2025/26 and 525 at +13.5% in 2026/27, and the one-bet book is 399 at +26.2% and 464 at +11.9%. Neither book is a new strategy. The five published rows stay as they are.
+
+| Idea | Bets | ROI | 90% range | CLV | Liquidity | Verdict | Note |
+| --- | ---: | ---: | --- | ---: | --- | --- | --- |
+| All five books, every bet kept | 1011 | +18.4% | +13.2% to +24.1% | +6.3¢ | median 118 dollars | real | description only, does not join the paper test |
+| One bet per goal, largest gap | 863 | +18.5% | +12.8% to +25.3% | +6.3¢ | median 114 dollars | real | description only, does not join the paper test |
+| Kalshi game winner after a power play starts | 41 | +13.8% | -10.8% to +40.1% | +5.4¢ | median 486 dollars | noise | new rule |
+| Kalshi game winner after a penalty shot | 1 | +156.1% | n/a | +16.2¢ | median 592 dollars | not enough data | new rule |
+| Kalshi game winner at a period start | 4 | +140.2% | n/a | +5.9¢ | median 439 dollars | not enough data | new rule |
+| Kalshi game winner when a goalie is pulled | 34 | +16.1% | -22.3% to +57.6% | +3.7¢ | median 618 dollars | noise | new rule |
+| Kalshi game winner after a price jump | 183 | +48.0% | +26.5% to +69.9% | +11.2¢ | the fill is $50 of buys at the ask | real | pooled seasons clear; 2026/27 includes zero, so it stays off |
+| Kalshi game winner, period 1 | 108 | +26.4% | +1.2% to +59.2% | +9.5¢ | median 347 dollars | real | report only, the rule is not changed |
+| Kalshi game winner, period 2 | 105 | +13.1% | -1.5% to +27.2% | +9.1¢ | median 315 dollars | noise | report only, the rule is not changed |
+| Kalshi game winner, period 3 | 83 | +25.1% | +5.5% to +46.6% | +11.9¢ | median 623 dollars | real | report only, the rule is not changed |
+| Kalshi game winner, down | 3 | +17.1% | n/a | +12.9¢ | median 59 dollars | not enough data | report only, the rule is not changed |
+| Kalshi game winner, tied | 37 | +36.0% | -14.8% to +89.3% | +16.4¢ | median 418 dollars | noise | report only, the rule is not changed |
+| Kalshi game winner, up 1 | 176 | +22.1% | +6.4% to +43.7% | +9.4¢ | median 434 dollars | real | report only, the rule is not changed |
+| Kalshi game winner, up 2+ | 80 | +12.9% | +1.5% to +23.3% | +8.2¢ | median 294 dollars | real | report only, the rule is not changed |
+
+A power play start on the Kalshi game winner made +13.8% on 41 bets. The range is −10.8% to +40.1% and the close is +5.4¢, so it is noise. 2025/26 was 32 of those bets.
+
+A penalty shot produced 1 bet. A period start produced 4. Both are under the 20-bet line.
+
+A pulled goalie, at any point in the game rather than only the last five minutes, made +16.1% on 34 bets. The range is −22.3% to +57.6% and the close is +3.7¢, so it is noise.
+
+The price jump on the Kalshi tape, taken at the ask, made +48.0% on 183 bets. The pooled range is +26.5% to +69.9% and the close is +11.2¢, so the pooled book is real. 2025/26 was 137 bets at +58.0%, range +33.3% to +90.6%. 2026/27 was 46 bets at +18.2%, range −7.2% to +44.4%. The later season includes zero, so the pre-registered bar keeps it off the paper test.
+
+The time split is a report on the same 296 Kalshi game-winner bets. They add up: 108 in the first period, 105 in the second, 83 in the third, and by the side we bought, 3 trailing, 37 tied, 176 up one, 80 up two or more. The second period's range includes zero. A one-goal lead is most of the book. A cell that clears the range does not change the frozen 8-cent bid, and none of these cells joins the paper test.
+
+Worth adding to the paper test: none. The two game-winner books are one edge, and the period winner, the open period total, and the −1.5 are separate edges that are already on the paper test. The price jump is the only new row that is real on the pooled seasons, and 2026/27 still includes zero.

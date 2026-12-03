@@ -769,6 +769,13 @@ def test_wave3_rules():
     check(counted["starter"]["home"] == "77" and counted["saves"]["77"] == 0, "a goal against the home starter is not a save")
 
 
+def test_wave4_rules():
+    import edgehunt4
+
+    edgehunt4.self_check()
+    check(True, "wave 4 rules, the penalty-shot label, and the one-bet tie break")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -790,6 +797,7 @@ def main():
     test_edge_hunt_rules()
     test_wave2_rules()
     test_wave3_rules()
+    test_wave4_rules()
     print("All checks passed.")
 
 
