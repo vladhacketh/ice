@@ -7,6 +7,8 @@
 # Odd minutes, about twenty minutes apart, from 22:00 through 07:57 UTC.
 # If a watcher is already running, the extra run stops. If none is, and a
 # game is live or starts within six hours, the run waits and watches.
+# If the cron stays silent, an empty commit pushed to watch-kick starts
+# the same check. That branch is not the site.
 
 name: Paper goal alerts
 
@@ -24,12 +26,12 @@ on:
         description: One pass, then stop
         required: false
         default: "false"
-  # A push of this file uses the same gate as the schedule. The log
-  # commit is on ice-paper and does not match this branch.
+  # A push of this file on main uses the same gate as the schedule.
+  # An empty commit on watch-kick does too, with no path filter, so a
+  # cron that never starts can still be kicked. The log commit is on
+  # ice-paper and does not match either branch.
   push:
-    branches: [main]
-    paths:
-      - .github/workflows/goal-alert.yml
+    branches: [main, watch-kick]
 
 permissions:
   contents: write
@@ -37,6 +39,11 @@ permissions:
 
 jobs:
   gate:
+    if: >-
+      github.event_name != 'push' ||
+      github.ref == 'refs/heads/watch-kick' ||
+      contains(github.event.head_commit.modified, '.github/workflows/goal-alert.yml') ||
+      contains(github.event.head_commit.added, '.github/workflows/goal-alert.yml')
     runs-on: ubuntu-latest
     outputs:
       start: ${{ steps.decide.outputs.start }}
