@@ -38,7 +38,7 @@ import json
 import os
 import time
 import urllib.parse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import cache
 import download
@@ -323,6 +323,24 @@ def save_log(log: dict) -> None:
     summarize(log)
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     LOG_PATH.write_text(json.dumps(log, indent=2) + "\n")
+
+
+def load_slate(now: datetime) -> list:
+    """Games on today's NHL week and on yesterday's.
+
+    After midnight UTC the week feed starts on the new day and drops the
+    slate whose games are just starting. A 00:30 UTC puck drop is still
+    yesterday's date.
+    """
+    seen = set()
+    games = []
+    for shift in (-1, 0):
+        for game in paper._schedule_days(now + timedelta(days=shift)):
+            if game["id"] in seen:
+                continue
+            seen.add(game["id"])
+            games.append(game)
+    return games
 
 
 def start_of(game: dict):
@@ -794,6 +812,11 @@ def _note(games: list, new_goals: int, opened: int) -> str:
 
 
 def _still_needed(games: list, log: dict, now: float, started: float, budget: float) -> bool:
+    """Stay up while a game in this window is unfinished.
+
+    The scoreboard stays on PRE for a bit after the listed start. Leaving
+    at that minute would miss the opening goal.
+    """
     if log["pending"]:
         return True
     end = started + budget
@@ -801,8 +824,10 @@ def _still_needed(games: list, log: dict, now: float, started: float, budget: fl
         state = game.get("gameState") or ""
         if state in LIVE_STATES:
             return True
+        if state in FINAL_STATES:
+            continue
         start = start_of(game)
-        if state not in FINAL_STATES and start and now < start <= end:
+        if start and start <= end and now < start + 6 * 3600:
             return True
     return False
 
@@ -843,10 +868,11 @@ def run() -> dict:
     settled_now = 0
     watched = []
     multiplier = _fee_multiplier()
+    announced = False
     while True:
         now = time.time()
         try:
-            games = paper._schedule_days(datetime.now(timezone.utc))
+            games = load_slate(datetime.now(timezone.utc))
         except RuntimeError as error:
             if once:
                 watched = []
@@ -867,6 +893,9 @@ def run() -> dict:
                 break
             continue
         watched = [game for game in games if in_window(game, now)]
+        if not announced:
+            print(_note(watched, 0, 0), flush=True)
+            announced = True
         for game in watched:
             if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
                 _book(log, game)
