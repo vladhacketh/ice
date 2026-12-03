@@ -26,7 +26,7 @@ Kalshi, settled markets, quadratic fee, multiplier 1:
 | KXNHLTEAMTOTAL | Team goals. 1.5 through 5.5 are on both teams | 447 | 4,470 | same | 429 |
 | KXNHLGOAL | Anytime goals, mostly 1+ | 1,436 | 65,523 | Dec 2025 – 2 Dec 2026 | 39 |
 | KXNHLFIRSTGOAL | First goalscorer, one contract per player | 1,436 | 40,380 | same | 19 |
-| KXNHLPTS | Player points. 1+, 2+, and 3+ | 1,417 | 62,380 | same | 0 (22,840 of the listed markets never traded; median among those that did is 227) |
+| KXNHLPTS | Player points. 1+, 2+, and 3+ | 1,417 | 62,380 | same | 0 (34,540 of the listed markets never traded; median among those that did is 227) |
 | KXNHLSAVE | Goalie saves. The line changes by goalie | 445 | 970 | 30 Sep 2026 – 2 Dec 2026 | 633 |
 
 No Kalshi shots series turned up under the names that match shots on goal. Saves are the shot-style prop that exists. Stanley Cup, conference, division, Presidents' Trophy, playoffs, and the award series (Hart, Vezina, Calder, Norris, Richard, Ross, Adams) are listed for 2026/27 and have zero settled markets. Season win totals (`KXNHLWINS`) have none either.
