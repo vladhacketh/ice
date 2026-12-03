@@ -7,6 +7,8 @@ import math
 
 import confirm
 import cup
+import edgehunt
+import edgehunt2
 import evaluate
 import features
 import kalshi
@@ -623,6 +625,157 @@ def test_goal_alert_rules():
     check([game["id"] for game in slate] == ["2026-12-02", "2026-12-03"], "the two days are both kept")
 
 
+def test_edge_hunt_rules():
+    check(edgehunt.MIN_BETS == 100, "a verdict needs 100 bets")
+    check(edgehunt.PRICE_MIN == 0.05 and edgehunt.PRICE_MAX == 0.95, "the price band is 5 to 95 cents")
+    check(edgehunt.MAX_AGE == 3 * 3600, "a trade older than 3 hours is not the clock price")
+    check(edgehunt.MOVE == 0.04, "the late fade starts at 4 cents")
+    check(edgehunt.GAP == 0.05, "the book gap is 5 cents after the fee")
+    check(edgehunt.ASSUMED_POLY_RATE == 0.05, "a missing Polymarket fee is the 5 cent schedule")
+    check(edgehunt.rested_side(True, False) == "away", "the rested team is the one that did not play yesterday")
+    check(edgehunt.rested_side(False, False) is None, "both teams rested is not a back-to-back bet")
+    check(edgehunt.rested_side(True, True) is None, "both teams tired is not a one-sided back-to-back")
+    away_prev = {"date": "2026-01-01", "away_abbrev": "TOR", "home_abbrev": "BOS"}
+    game = {"date": "2026-01-03", "away_abbrev": "TOR", "home_abbrev": "MTL"}
+    check(edgehunt.on_road_trip(away_prev, game, False), "a road game 2 days later is a road trip")
+    check(not edgehunt.on_road_trip(away_prev, game, True), "the home team playing yesterday is not this bet")
+    yesterday = {"date": "2026-01-02", "away_abbrev": "TOR", "home_abbrev": "BOS"}
+    check(not edgehunt.on_road_trip(yesterday, game, False), "a back-to-back is not the road-trip bet")
+    check(edgehunt.late_side(0.40, 0.45) == "away", "a 5 cent rise is faded by buying the away team")
+    check(edgehunt.late_side(0.50, 0.45) == "home", "a 5 cent fall is faded by buying the home team")
+    check(edgehunt.late_side(0.50, 0.53) is None, "a 3 cent move is not a bet")
+    points = [(10, 0.40, 5.0), (200, 0.50, 8.0), (500, 0.70, 9.0)]
+    check(edgehunt.last_point(points, 150, 100) is None, "a trade older than the age limit is not used")
+    fresh = edgehunt.last_point(points, 250, 100)
+    check(fresh is not None and fresh[1] == 0.50, "the last trade at or before the clock is the price")
+    check(edgehunt.last_point(points, 250, None)[1] == 0.50, "a later trade is not the close")
+    check(edgehunt.cheaper_over(0.40, 0.50, 0.0, 0.0) == "poly", "the book 10 cents cheaper is the bet")
+    check(edgehunt.cheaper_over(0.40, 0.44, 0.0, 0.0) is None, "a 4 cent gap is not the 5 cent rule")
+    check(edgehunt.settle(True, False) is None, "an exchange that contradicts the score is dropped")
+    check(edgehunt.settle("void", True) is None, "a 50-50 resolution is dropped")
+    check(edgehunt.settle(None, True) is True, "a missing exchange result uses the score")
+    check(edgehunt.settle(False, False) is False, "an exchange that matches the score is kept")
+    candle = {"end_period_ts": 50, "price": {"close": "0.46"}, "volume": "12.00"}
+    later = {"end_period_ts": 80, "price": {"close": "0.90"}, "volume": "3"}
+    parsed = edgehunt.kalshi_points([candle, later], 60)
+    check(parsed == [(50, 0.46, 12.0)], "a candle that ends after puck drop is ignored")
+    check(edgehunt._team_suffix("KXNHLSPREAD-25DEC13EDMTOR-TB2", "TBL"), "TB2 is Tampa's 1.5 ticker")
+    check(not edgehunt._team_suffix("KXNHLSPREAD-25DEC13EDMTOR-TBL2", "TBL"), "TBL2 is not the TB code")
+    check(edgehunt.poly_rate({"feesEnabled": False}) == 0.0, "a market with fees off is charged zero")
+    check(edgehunt.poly_rate({"feesEnabled": True, "feeSchedule": {"rate": 0.03}}) == 0.03, "a published 3 cent rate is used")
+    check(edgehunt.poly_rate({}) == 0.05, "no fee field at all uses the 5 cent schedule")
+    check(edgehunt.judge({"bets": 40, "roi_low": 0.1, "mean_clv": 0.01}) == "not enough data", "40 bets is not enough")
+    check(edgehunt.judge({"bets": 120, "roi_low": 0.01, "mean_clv": 0.01}) == "real", "a range above zero and a positive close is real")
+    check(edgehunt.judge({"bets": 120, "roi_low": 0.01, "mean_clv": -0.01}) == "noise", "a negative close is not real")
+    check(edgehunt.judge({"bets": 120, "roi_low": -0.01, "mean_clv": 0.02}) == "noise", "a range that includes zero is noise")
+
+
+def test_wave2_rules():
+    check(edgehunt2.REG_GOALS == 7707 and edgehunt2.REG_GAMES == 1312, "the goal total is the 2024/25 count")
+    check(sum(edgehunt2.PERIOD_GOALS) == 7707, "the period shares are the same 7,707 goals")
+    check(edgehunt2.POINT_POINTS == 21189 and edgehunt2.POINT_SKATER_GAMES == 47225, "the points prior is the 2024/25 skater count")
+    check(edgehunt2.PRIOR_GAMES == 8, "points use the same eight-game shrinkage as anytime goals")
+    check(edgehunt2.EDGE == 0.05, "the wave 2 gap is 5 cents")
+    check(edgehunt2.CLOCKS == (12, 6), "the clock is 12 hours, then 6, and nothing later")
+    check(set(edgehunt2.SEEDS.values()).isdisjoint(set(edgehunt.SEEDS.values())), "wave 2 seeds are not the first six")
+    check(edgehunt2.choose_clock({12: 100, 6: 0}) == 12, "100 games at 12 hours keeps that clock")
+    check(edgehunt2.choose_clock({12: 99, 6: 100}) == 6, "99 games at 12 hours falls through to 6")
+    check(edgehunt2.choose_clock({12: 10, 6: 10}) is None, "neither short clock is stretched to a later one")
+    even_home, even_away = edgehunt2.split_rates(0.5)
+    check(abs(even_home - even_away) < 0.02, "a coin-flip game splits the goals about evenly")
+    home, away = edgehunt2.split_rates(0.62)
+    check(home > away, "a 62% home side is given the higher scoring rate")
+    home_p, away_p, tie_p = edgehunt2.period_outcome(home, away, 1)
+    check(abs(home_p + away_p + tie_p - 1.0) < 1e-9, "a period's three outcomes sum to 1")
+    check(home_p > away_p, "the favorite is still the favorite in the first period")
+    check(home_p < 0.62, "a period win is less likely than the game win, because of ties")
+    check(0.0 < edgehunt2.period_over(home, away, 1, 1.5) < 1.0, "the period total is a probability")
+    cold = edgehunt2.point_probability(0, 0)
+    check(abs(cold - (1.0 - math.exp(-edgehunt2.point_rate()))) < 1e-12, "a new skater starts at the 2024/25 rate")
+    check(edgehunt2.point_probability(10, 10) > cold, "a point-a-game skater is above the prior")
+    from datetime import datetime, timezone
+
+    def iso(stamp):
+        return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    puck = 1_700_000_100
+    points = edgehunt2.trades_to_points(
+        [
+            {"created_time": iso(puck - 30), "yes_price_dollars": "0.4000", "count_fp": "5.00"},
+            {"created_time": iso(puck - 10), "yes_price_dollars": "0.4200", "count_fp": "7.00"},
+            {"created_time": iso(puck + 5), "yes_price_dollars": "0.9000", "count_fp": "100.00"},
+        ],
+        puck,
+    )
+    check(len(points) == 1 and points[0][1] == 0.42 and points[0][2] == 12, "one minute keeps the last trade and adds the contracts")
+    check(points[0][0] == puck - 10, "the point is the trade time, not a later candle")
+
+
+def test_wave3_rules():
+    import edgehunt3
+    import live
+
+    check(edgehunt3.SAVE_SAVES == 64746 and edgehunt3.SAVE_STARTS == 2624, "the save prior is the 2024/25 starter count")
+    check(edgehunt3.PRIOR_GAMES == 8, "saves use the same eight-game shrinkage")
+    check(edgehunt3.BID_GAP == 0.08 and edgehunt3.REST_SECONDS == 60, "the resting bid is 8 cents for 60 seconds")
+    check(edgehunt3.MIN_DOLLARS == 50.0 and edgehunt3.MAKER_FEE == 0.0, "a fill needs $50 and the maker pays no fee")
+    check(edgehunt3.CLOCK_HOURS == (1.0, 0.25), "the late clocks are fixed at 1 hour and 15 minutes")
+    check(edgehunt3.CLOCK_HOURS != edgehunt2.CLOCKS, "wave 3 does not reuse the 12-hour and 6-hour fallback")
+    used = set(edgehunt.SEEDS.values()) | set(edgehunt2.SEEDS.values())
+    check(set(edgehunt3.SEEDS.values()).isdisjoint(used), "wave 3 seeds are new")
+    check(set(edgehunt3.SEEDS.values()) == set(range(8301, 8314)), "the seeds are 8301 through 8313")
+    cold = edgehunt3.shrunk_saves(0, 0)
+    check(abs(cold - edgehunt3.save_rate()) < 1e-12, "a new starter begins at the 2024/25 save rate")
+    check(edgehunt3.shrunk_saves(300, 10) > cold, "a 30-save starter is above the prior")
+    check(abs(edgehunt3.saves_over(cold, cold) - 0.5) < 0.05, "a mean on the strike is about a coin flip")
+    markets = [{"floor": 23.5, "ticker": "low"}, {"floor": 24.5, "ticker": "high"}]
+    check(edgehunt3.closest_market(markets, 24.0)["ticker"] == "low", "a tie between strikes takes the lower one")
+    check(edgehunt3.closest_market(markets, 24.2)["ticker"] == "high", "the closer strike wins when it is not a tie")
+    home, away, tie, over = edgehunt3.period_state(3.0, 2.4, 1, 0, 0, 0)
+    check(abs(home + away + tie - 1.0) < 1e-9, "a live period still sums to 1")
+    check(home > away, "the higher rate is the period favorite from the opening faceoff")
+    done = edgehunt3.period_state(3.0, 2.4, 1, 20 * 60, 2, 0)
+    check(abs(done[0] - 1.0) < 1e-9 and done[3] == 1.0, "a period that is over, with a lead, stays that way")
+    check(edgehunt3.team_over(4, 0.2) == 1.0, "four goals already scored is over 3.5")
+    check(abs(edgehunt3.pull_mean(3.0, 10.0, 1.6) - 0.56) < 1e-12, "two empty-net minutes then the base rate")
+    check(live.situation_multipliers("0651") == (live.EMPTY_FOR, live.EMPTY_AGAINST), "0651 is the home goalie pulled")
+    start = 1_000
+    trades = [
+        (start, 0.20, 1000),
+        (start + 10, 0.40, 100),
+        (start + 20, 0.50, 500),
+        (start + 30, 0.30, 40),
+        (start + 61, 0.10, 1000),
+    ]
+    hit = edgehunt3.resting_fill(trades, start, start + 60, 0.42, "yes")
+    check(hit is not None and hit["price"] == 0.42 and hit["stamp"] == start + 30, "the fill is the bid, once $50 has traded at or below it")
+    check(edgehunt3.resting_fill(trades, start, start + 60, 0.35, "yes") is None, "forty dollars at or below the bid is not a fill")
+    check(edgehunt3.resting_fill(trades, start, start + 60, 0.04, "yes") is None, "a bid under 5 cents is not posted")
+    home_id, away_id = 10, 20
+    payload = {"plays": [
+        {
+            "periodDescriptor": {"periodType": "REG"},
+            "typeDescKey": "shot-on-goal",
+            "details": {"eventOwnerTeamId": home_id, "goalieInNetId": 99},
+        },
+        {
+            "periodDescriptor": {"periodType": "REG"},
+            "typeDescKey": "goal",
+            "details": {"eventOwnerTeamId": away_id, "goalieInNetId": 77},
+        },
+    ]}
+    counted = edgehunt3._goalie_lines(payload, {"home_id": home_id, "away_id": away_id})
+    check(counted["starter"]["away"] == "99" and counted["saves"]["99"] == 1, "the away starter is the goalie who faced the first home shot")
+    check(counted["starter"]["home"] == "77" and counted["saves"]["77"] == 0, "a goal against the home starter is not a save")
+
+
+def test_wave4_rules():
+    import edgehunt4
+
+    edgehunt4.self_check()
+    check(True, "wave 4 rules, the penalty-shot label, and the one-bet tie break")
+
+
 def main():
     print("Checks")
     test_shot_geometry()
@@ -641,6 +794,10 @@ def main():
     test_paper_rules_and_live_model()
     test_execution_fill()
     test_goal_alert_rules()
+    test_edge_hunt_rules()
+    test_wave2_rules()
+    test_wave3_rules()
+    test_wave4_rules()
     print("All checks passed.")
 
 
