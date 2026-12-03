@@ -351,7 +351,11 @@ def start_of(game: dict):
 
 
 def in_window(game: dict, now: float) -> bool:
-    """A game we might still grade, or one that starts within six hours."""
+    """A game we might still grade, or one that starts within six hours.
+
+    A game whose listed start has passed stays here until it is final.
+    The scoreboard can sit on pregame for a minute after puck drop.
+    """
     if game.get("gameType") not in (None, 2):
         return False
     start = start_of(game)
@@ -365,7 +369,7 @@ def in_window(game: dict, now: float) -> bool:
         return True
     if state in FINAL_STATES:
         return now - 6 * 3600 <= start <= now
-    return now <= start <= now + 6 * 3600
+    return now - 6 * 3600 <= start <= now + 6 * 3600
 
 
 def _strip_poly(row: dict, home_token: str, away_token: str):
@@ -812,14 +816,15 @@ def _note(games: list, new_goals: int, opened: int) -> str:
 
 
 def _still_needed(games: list, log: dict, now: float, started: float, budget: float) -> bool:
-    """Stay up while a game in this window is unfinished.
+    """Stay up while a game in this window is unfinished or not yet started.
 
-    The scoreboard stays on PRE for a bit after the listed start. Leaving
-    at that minute would miss the opening goal.
+    A puck drop a few hours out does not end the run. This job polls until
+    its budget is gone, then the chain takes over if the games are still on.
+    `started` and `budget` are the loop's clock; the horizon is six hours.
     """
+    del started, budget
     if log["pending"]:
         return True
-    end = started + budget
     for game in games:
         state = game.get("gameState") or ""
         if state in LIVE_STATES:
@@ -827,14 +832,22 @@ def _still_needed(games: list, log: dict, now: float, started: float, budget: fl
         if state in FINAL_STATES:
             continue
         start = start_of(game)
-        if start and start <= end and now < start + 6 * 3600:
+        if start and now - 6 * 3600 <= start <= now + 6 * 3600:
             return True
     return False
 
 
 def _pause(games: list, log: dict) -> int:
+    """Once a minute before the games, and the fast poll once one has started."""
     if log["pending"] or any(game.get("gameState") in LIVE_STATES for game in games):
         return POLL_SECONDS
+    now = time.time()
+    for game in games:
+        if (game.get("gameState") or "") in FINAL_STATES:
+            continue
+        start = start_of(game)
+        if start is not None and start <= now:
+            return POLL_SECONDS
     return 60
 
 
