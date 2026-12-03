@@ -922,6 +922,9 @@ def settle(log: dict, games: list) -> int:
         by_id[str(game.get("id"))] = game
     graded = 0
     for row in log.get("edges") or []:
+        # Period rows settle on that period's goals. The game score would grade them wrong.
+        if row.get("strategy") not in (REST, JUMP):
+            continue
         if row.get("status") != "open":
             continue
         game = by_id.get(row.get("game_id"))
