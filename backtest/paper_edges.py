@@ -45,6 +45,9 @@ SHOCK_MIN_AGE = 30
 SHOCK_MAX_AGE = 90
 SHOCK_GOAL_PAD = 120
 GOAL_GAP = 120
+# An ESPN clock this close to a stored goal is the same goal. The 2-3 Dec
+# twins were 1 to 3 seconds. The closest real pair was 9 seconds.
+TWIN_SECONDS = 5
 STALE_SECONDS = 180
 # If the public clock never arrives, write a no-fill instead of sitting
 # on a finished game. This is not a betting cutoff.
@@ -360,6 +363,33 @@ def scoring_times(plays: list) -> list:
             times.append(live._unix(play["wallclock"]))
     times.sort()
     return times
+
+
+def goal_clocks(stored: list, espn: list, slack: int = TWIN_SECONDS) -> list:
+    """One wall clock per goal.
+
+    The stored time is the one matched to the NHL goal. An ESPN scoring
+    play within `slack` seconds is that same goal, so it does not count as
+    another goal. An ESPN time farther away stays, which still blocks a
+    price jump when the NHL feed missed the goal.
+    """
+    kept = []
+    for moment in stored or []:
+        if moment is None:
+            continue
+        moment = int(moment)
+        if moment not in kept:
+            kept.append(moment)
+    for moment in espn or []:
+        if moment is None:
+            continue
+        moment = int(moment)
+        if any(abs(moment - have) <= slack for have in kept):
+            continue
+        if moment not in kept:
+            kept.append(moment)
+    kept.sort()
+    return kept
 
 
 def state_before(plays: list, when: int):
@@ -810,11 +840,7 @@ def _one(log, game, now, multiplier, alert) -> bool:
         except RuntimeError:
             plays = []
     faceoff, reg_end, game_end = bounds(plays)
-    times = scoring_times(plays)
-    for moment in known_times:
-        if moment not in times:
-            times.append(moment)
-    times.sort()
+    times = goal_clocks(known_times, scoring_times(plays))
 
     cursor = decided.get("jump_cursor")
     if cursor is None:
@@ -998,8 +1024,15 @@ def self_check() -> None:
         raise RuntimeError("The paper-strategy cutoffs moved.")
     if multipliers("1541") != (live.PK_RATE, live.PP_RATE):
         raise RuntimeError("Manpower 1541 is a home penalty kill, not a home power play.")
-    if live.situation_multipliers("1541") == multipliers("1541"):
-        raise RuntimeError("The corrected manpower code should not match live.py's reversed read.")
+    if live.situation_multipliers("1541") != multipliers("1541"):
+        raise RuntimeError("The goal alert reads manpower backwards.")
+    twin = 1_796_264_188
+    if goal_clocks([twin], [twin + 2]) != [twin]:
+        raise RuntimeError("A 2-second ESPN twin was counted as another goal.")
+    first, second = 1_796_263_778, 1_796_263_787
+    pair = goal_clocks([first, second], [first + 2, second + 1])
+    if first not in pair or second not in pair or not later_goal(first, pair):
+        raise RuntimeError("The 9-second Pittsburgh at St. Louis pair was collapsed.")
     if maker_fee(0.40, 0.05, True) != 0.0:
         raise RuntimeError("A taker-only schedule should not charge a resting bid.")
     if abs(maker_fee(0.40, 0.05, False) - strategies._poly_fee(0.40, 0.05)) > 1e-9:

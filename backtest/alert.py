@@ -216,11 +216,22 @@ def fill_alert(trades: list[dict], model: float, action: int):
     }
 
 
+# ESPN's clock and the NHL clock for one goal differed by 1 to 3 seconds
+# on 3 Dec. A different goal was at least 9 seconds away.
+CLOCK_SLACK = 5
+
+
 def match_wallclock(plays: list, period: int, clock: str, home_score: int, away_score: int):
-    """ESPN wall clock for the scoring play with this period, clock, and score."""
+    """ESPN wall clock for the scoring play with this period, score, and clock.
+
+    The clocks have to be within 5 seconds. The closest one wins. A score
+    of 0 is a real score.
+    """
     wanted = clock_seconds(clock)
     if wanted is None:
         return None
+    best = None
+    best_gap = None
     for play in plays or []:
         if not play.get("scoringPlay"):
             continue
@@ -228,17 +239,37 @@ def match_wallclock(plays: list, period: int, clock: str, home_score: int, away_
         if number != period:
             continue
         shown = clock_seconds((play.get("clock") or {}).get("displayValue") or "")
-        if shown != wanted:
+        if shown is None or abs(shown - wanted) > CLOCK_SLACK:
             continue
-        # A score of 0 is a real score. Do not treat it as missing.
         if play.get("homeScore") is None or int(play.get("homeScore")) != int(home_score):
             continue
         if play.get("awayScore") is None or int(play.get("awayScore")) != int(away_score):
             continue
         wall = play.get("wallclock")
-        if wall:
-            return live._unix(wall)
-    return None
+        if not wall:
+            continue
+        gap = abs(shown - wanted)
+        if best_gap is None or gap < best_gap:
+            best = live._unix(wall)
+            best_gap = gap
+    return best
+
+
+def remember_wallclock(goal: dict, wall) -> bool:
+    """Keep one wall clock. A later read a few seconds off replaces it."""
+    if wall is None:
+        return False
+    wall = int(wall)
+    stored = goal.get("goal_time")
+    if stored is not None and abs(int(stored) - wall) > CLOCK_SLACK:
+        return False
+    if stored is not None and int(stored) == wall:
+        return False
+    goal["goal_time"] = wall
+    goal["goal_at"] = iso(wall)
+    if goal.get("detect_time") is not None:
+        goal["delay_seconds"] = delay_seconds(goal["detect_time"], wall)
+    return True
 
 
 def nhl_goals(payload: dict) -> list[dict]:
@@ -567,11 +598,9 @@ def _model_for(info: dict, goal: dict):
 
 
 def _attach_clocks(log: dict, info: dict) -> None:
-    waiting = [
-        goal for goal in log["goals"]
-        if str(goal["game_id"]) == str(info["game_id"]) and goal.get("goal_time") is None
-    ]
-    if waiting and info.get("espn_id"):
+    ours = [goal for goal in log["goals"] if str(goal["game_id"]) == str(info["game_id"])]
+    changed = set()
+    if ours and info.get("espn_id"):
         try:
             payload = fetch.fetch_json(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + info["espn_id"],
@@ -580,22 +609,19 @@ def _attach_clocks(log: dict, info: dict) -> None:
         except RuntimeError:
             payload = {}
         plays = payload.get("plays") or []
-        for goal in waiting:
+        for goal in ours:
             if goal.get("home_score") is None or goal.get("away_score") is None or goal.get("period") is None:
                 continue
             wall = match_wallclock(
                 plays, int(goal["period"]), goal.get("clock") or "", goal["home_score"], goal["away_score"]
             )
-            if wall is None:
-                continue
-            goal["goal_time"] = wall
-            goal["goal_at"] = iso(wall)
-            goal["delay_seconds"] = delay_seconds(goal["detect_time"], wall)
+            if remember_wallclock(goal, wall):
+                changed.add(id(goal))
     for alert in log["alerts"]:
-        if alert.get("delay_seconds") is not None:
-            continue
         for goal in log["goals"]:
-            if goal.get("alert_id") == alert["id"] and goal.get("delay_seconds") is not None:
+            if goal.get("alert_id") != alert["id"] or goal.get("delay_seconds") is None:
+                continue
+            if alert.get("delay_seconds") is None or id(goal) in changed:
                 alert["delay_seconds"] = goal["delay_seconds"]
                 alert["goal_at"] = goal.get("goal_at")
 

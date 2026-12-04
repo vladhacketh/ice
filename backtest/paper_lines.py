@@ -362,7 +362,7 @@ def _one(log, game, now, alert) -> None:
             puck = puck or {"missing": True, "complete": False}
         if puck.get("complete"):
             log["line_markets"][key] = puck
-    moments = sorted(set(espn_goals + _goal_times(log, game["id"])))
+    moments = paper_edges.goal_clocks(_goal_times(log, game["id"]), espn_goals)
     _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_up, fee, alert, moments)
     _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments)
 
