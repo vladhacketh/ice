@@ -2288,6 +2288,70 @@
       "ticker": "KXNHLGAME-26DEC03MINLA-LA",
       "espn_id": "401892854",
       "taker_only": true
+    },
+    "2026020460": {
+      "game_id": 2026020460,
+      "away": "SJS",
+      "home": "NYI",
+      "date": "2026-12-04",
+      "start": "2026-12-05T00:00:00Z",
+      "token": "10641796390458013142865387233311436766882604874033084547578491886574094595510",
+      "away_token": "11415597063673108745193044830757638235987652543738058591072802446716088152689",
+      "condition": "0xd36da6af4539cc80269312b76ace6629cdd73a86962af28bb58e794634330e8d",
+      "fee_rate": 0.05,
+      "taker_only": true,
+      "opening": 0.595,
+      "strength": 0.09783625542922891,
+      "ticker": "KXNHLGAME-26DEC04SJNYI-NYI",
+      "espn_id": "401892855"
+    },
+    "2026020461": {
+      "game_id": 2026020461,
+      "away": "CHI",
+      "home": "STL",
+      "date": "2026-12-04",
+      "start": "2026-12-05T01:00:00Z",
+      "token": "100432723473203752519429039306907420028374935529820787147896862991242717528029",
+      "away_token": "76366456258081674679374862435845636003853463565315228590793224279291990674008",
+      "condition": "0xdb49cf7f22086da9aa655bf02a7d92696b7cee7baa980184ca1687143d4bd384",
+      "fee_rate": 0.05,
+      "taker_only": true,
+      "ticker": "KXNHLGAME-26DEC04CHISTL-STL",
+      "espn_id": "401892856",
+      "opening": 0.715,
+      "strength": 0.23071988008041444
+    },
+    "2026020462": {
+      "game_id": 2026020462,
+      "away": "BUF",
+      "home": "VAN",
+      "date": "2026-12-04",
+      "start": "2026-12-05T02:00:00Z",
+      "token": "106154256610704321372387550629251250205190600555073977850467943546566577374616",
+      "away_token": "21689687106353105684556116443567190472947814700119188628676992897551557849822",
+      "condition": "0xeb6a1eb4ac1e68f1a60adfe74ee245b35f98df09ea1ac8ecf8b6924ff1658973",
+      "fee_rate": 0.05,
+      "taker_only": true,
+      "opening": 0.365,
+      "strength": -0.14037983888783856,
+      "ticker": "KXNHLGAME-26DEC04BUFVAN-VAN",
+      "espn_id": "401892857"
+    },
+    "2026020463": {
+      "game_id": 2026020463,
+      "away": "SEA",
+      "home": "ANA",
+      "date": "2026-12-04",
+      "start": "2026-12-05T03:00:00Z",
+      "token": "94949550353140497166638964565890789314414335421830392116199221842277339199307",
+      "away_token": "105879926817557534697822095424607879978416049325303549201209360703543793438277",
+      "condition": "0xd0a2a6aac0374d1476e7a11de6f727fcfb855ccaf9f9e7004bacada49d4e2386",
+      "fee_rate": 0.05,
+      "taker_only": true,
+      "opening": 0.655,
+      "strength": 0.16218797283045205,
+      "ticker": "KXNHLGAME-26DEC04SEAANA-ANA",
+      "espn_id": "401892858"
     }
   },
   "runs": [
@@ -2669,6 +2733,46 @@
       "opened": 0,
       "settled_now": 0,
       "note": "No regular-season game is live or starting in this window."
+    },
+    {
+      "at": "2026-12-04T23:47:10Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 0,
+      "games": [
+        {
+          "id": 2026020460,
+          "away": "SJS",
+          "home": "NYI",
+          "state": "PRE",
+          "start": "2026-12-05T00:00:00Z"
+        },
+        {
+          "id": 2026020461,
+          "away": "CHI",
+          "home": "STL",
+          "state": "FUT",
+          "start": "2026-12-05T01:00:00Z"
+        },
+        {
+          "id": 2026020462,
+          "away": "BUF",
+          "home": "VAN",
+          "state": "FUT",
+          "start": "2026-12-05T02:00:00Z"
+        },
+        {
+          "id": 2026020463,
+          "away": "SEA",
+          "home": "ANA",
+          "state": "FUT",
+          "start": "2026-12-05T03:00:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (SJS at NYI, CHI at STL, BUF at VAN, SEA at ANA). No goal, so no detection delay."
     }
   ],
   "summary": {
