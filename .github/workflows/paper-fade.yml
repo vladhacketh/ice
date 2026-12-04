@@ -2,13 +2,17 @@
 # GitHub runs the schedule from the default branch, which is main.
 # The log is committed to ice-paper, never to main, and never under web/.
 # This job does not deploy the site.
-# If the 16:15 UTC cron stays silent, an empty commit pushed to fade-kick
-# runs this same job. That branch is not the site.
+# If the cron stays silent, an empty commit pushed to fade-kick runs this
+# same job. The goal-alert window pushes that commit when its games are
+# done. The crons below are only a backup. This branch is not the site.
 
 name: Paper puck-line fade
 
 on:
   schedule:
+    # Backup only. GitHub may never start these. 08:17 UTC is after a
+    # 03:00 UTC puck drop has finished. 16:15 UTC is the older daily slot.
+    - cron: "17 8 * * *"
     - cron: "15 16 * * *"
   workflow_dispatch:
   # A push of this file on main runs the job once. An empty commit on

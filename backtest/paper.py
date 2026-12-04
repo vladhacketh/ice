@@ -106,11 +106,36 @@ def _stamp(date: str, away: str, home: str) -> str:
     return lines._stamp({"date": date, "away": away, "home": home})
 
 
-def _schedule_days(today: datetime) -> list[dict]:
+def _open_dates(bets: list[dict]) -> list[str]:
+    """Slate dates that still have a ticket with no result."""
+    found = []
+    for bet in bets:
+        if bet.get("profit") is not None:
+            continue
+        day = bet.get("date") or ""
+        if len(day) == 10 and day[4] == "-" and day[7] == "-" and day not in found:
+            found.append(day)
+    return found
+
+
+def _schedule_days(today: datetime, extra_dates: list[str] | None = None) -> list[dict]:
+    """Regular-season games for new tickets, plus any slate that is still open.
+
+    The NHL week feed starts on the day you ask for and drops the previous
+    slate. Finished games stay settleable because their ticket dates are
+    requested too. The $1 fade rules are unchanged.
+    """
     games = []
     seen = set()
+    days: list[str] = []
     for shift in (0, 7):
         day = (today + timedelta(days=shift)).date().isoformat()
+        if day not in days:
+            days.append(day)
+    for day in extra_dates or []:
+        if day and day not in days:
+            days.append(day)
+    for day in days:
         payload = fetch.fetch_json(f"https://api-web.nhle.com/v1/schedule/{day}", "NHL")
         for block in payload.get("gameWeek") or []:
             for game in block.get("games") or []:
@@ -335,8 +360,11 @@ def run(now: datetime | None = None) -> dict:
     log = _load()
     by_id = {bet["id"]: bet for bet in log["bets"]}
     missed_ids = {item["id"] for item in log["missed"]}
-    games = _schedule_days(now)
+    open_dates = _open_dates(log["bets"])
+    games = _schedule_days(now, open_dates)
     print(f"Schedule: {len(games)} regular-season games in view")
+    if open_dates:
+        print(f"Still settling: {', '.join(open_dates)}")
     try:
         spread_fee = lines._series_fee("KXNHLSPREAD")
         multiplier = spread_fee["fee_multiplier"] if (spread_fee.get("fee_type") or "").startswith("quadratic") else 0.0
@@ -390,6 +418,10 @@ def run(now: datetime | None = None) -> dict:
             if existing.get("profit") is None and final and home_goals is not None and away_goals is not None:
                 _settle(existing, game, int(home_goals), int(away_goals), puck)
                 settled += 1
+                print(
+                    f"  settled {book} {away} at {home}: "
+                    f"away {int(away_goals)}, home {int(home_goals)}"
+                )
 
     summary = {
         "polymarket": _summarize([bet for bet in log["bets"] if bet["book"] == "polymarket"], SEED),
@@ -496,21 +528,29 @@ def _open_bet(game, book, puck, away, home, date, multiplier):
     }
 
 
-def _settle(bet: dict, game: dict, home_goals: int, away_goals: int, puck: int) -> None:
+def _closing_yes(bet: dict, game: dict, puck: int):
+    """Last yes trade before puck drop. Missing history leaves CLV blank."""
     window_start = puck - 36 * 3600
-    if bet["book"] == "polymarket":
-        event = _poly_event(game)
-        close = None
-        if event:
+    try:
+        if bet["book"] == "polymarket":
+            event = _poly_event(game)
+            if not event:
+                return None
             side, market = _choose_line(event.get("markets") or [], game["homeTeam"], game["awayTeam"])
             token = lines._token(market) if market else None
-            if token and side == bet["side"]:
-                close = last_price(_poly_points(token, window_start, puck), puck - 1)
-    else:
+            if not token or side != bet["side"]:
+                return None
+            return last_price(_poly_points(token, window_start, puck), puck - 1)
         team = game["homeTeam"]["abbrev"] if bet["side"] == "home" else game["awayTeam"]["abbrev"]
-        date = bet["date"]
-        ticker = f"KXNHLSPREAD-{_stamp(date, bet['away'], bet['home'])}-{kalshi.team_code(team)}2"
-        close = _kalshi_yes(ticker, window_start, puck, puck - 1)
+        ticker = f"KXNHLSPREAD-{_stamp(bet['date'], bet['away'], bet['home'])}-{kalshi.team_code(team)}2"
+        return _kalshi_yes(ticker, window_start, puck, puck - 1)
+    except RuntimeError as error:
+        print(f"  no close for {bet['away']} at {bet['home']} on {bet['book']}: {error}")
+        return None
+
+
+def _settle(bet: dict, game: dict, home_goals: int, away_goals: int, puck: int) -> None:
+    close = _closing_yes(bet, game, puck)
     did_cover = covered(home_goals, away_goals, bet["side"])
     won = not did_cover
     profit = evaluate._bet_profit(bet["entry_no"], won) - bet["fee"]
