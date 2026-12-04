@@ -1,0 +1,150 @@
+:root {
+  color-scheme: dark;
+  --bg: #14181e;
+  --text: #e7e4dc;
+  --muted: #a3abb4;
+  --faint: #6e7882;
+  --line: #2c343d;
+  --win: #b7d3b0;
+  --loss: #e0a090;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem 4rem;
+}
+
+.mark {
+  margin: 0 0 0.75rem;
+  color: var(--faint);
+  font-size: 0.8rem;
+  letter-spacing: 0.18em;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 2.25rem 0 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.note,
+.plain,
+.status {
+  color: var(--muted);
+}
+
+.note,
+.status {
+  margin: 0.75rem 0 0;
+}
+
+.banner {
+  margin: 1.25rem 0 0;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+}
+
+.table-wrap {
+  margin-top: 1rem;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.55rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+th {
+  color: var(--faint);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+tr.total td {
+  font-weight: 600;
+}
+
+.feed {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.feed li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.feed p {
+  margin: 0.15rem 0;
+}
+
+.game {
+  font-weight: 600;
+}
+
+.meta,
+.detail {
+  color: var(--muted);
+}
+
+.win {
+  color: var(--win);
+}
+
+.loss {
+  color: var(--loss);
+}
+
+.plain {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.plain li {
+  margin: 0.35rem 0;
+}
+
+.fine {
+  margin: 2rem 0 0;
+  color: var(--faint);
+  font-size: 0.85rem;
+}
