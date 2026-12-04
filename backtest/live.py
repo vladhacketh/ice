@@ -115,15 +115,21 @@ def minutes_left(period: int, elapsed: int, period_type: str) -> float | None:
 
 
 def situation_multipliers(code: str | None) -> tuple[float, float]:
-    """Home and away rate multipliers. Even strength is (1, 1)."""
-    if not code or len(code) != 4 or not code.isdigit():
+    """Home and away rate multipliers. Even strength is (1, 1).
+
+    The code is away goalie, away skaters, home skaters, home goalie.
+    1541 is a home penalty kill. That is the same reading as the backtest
+    and the resting bid.
+    """
+    text = str(code or "").strip()
+    if text.isdigit() and len(text) < 4:
+        text = text.zfill(4)
+    if len(text) != 4 or not text.isdigit():
         return 1.0, 1.0
-    home_goalie = int(code[0])
-    home_skaters = int(code[1])
-    away_skaters = int(code[2])
-    away_goalie = int(code[3])
-    if home_goalie == 0 and away_goalie == 0:
-        return 1.0, 1.0
+    away_goalie = int(text[0])
+    away_skaters = int(text[1])
+    home_skaters = int(text[2])
+    home_goalie = int(text[3])
     if home_goalie == 0 and away_goalie == 1 and home_skaters >= 5:
         return EMPTY_FOR, EMPTY_AGAINST
     if away_goalie == 0 and home_goalie == 1 and away_skaters >= 5:
