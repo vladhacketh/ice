@@ -1,6 +1,13 @@
 # ice
 
-If the GitHub cron is silent, start the goal watcher with an empty commit pushed to `watch-kick`, and the puck-line log with an empty commit pushed to `fade-kick`.
+If the GitHub cron is silent, start the goal watcher with an empty commit pushed to `watch-kick`. When that window finishes, it pushes `fade-kick`, which settles finished puck-line tickets. If that push does not happen, settle them in the morning with an empty commit on `fade-kick`:
+
+```bash
+git fetch origin
+git checkout -B fade-kick origin/fade-kick
+git commit --allow-empty -m "Kick the puck-line log."
+git push origin fade-kick
+```
 
 ## Two more paper strategies
 

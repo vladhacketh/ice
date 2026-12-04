@@ -8,7 +8,9 @@
 # If a watcher is already running, the extra run stops. If none is, and a
 # game is live or starts within six hours, the run waits and watches.
 # If the cron stays silent, an empty commit pushed to watch-kick starts
-# the same check. That branch is not the site.
+# the same check. That branch is not the site. When this window finishes,
+# the job pushes an empty commit to fade-kick so the puck-line log settles.
+# The cron on that workflow is only a backup.
 
 name: Paper goal alerts
 
@@ -159,3 +161,13 @@ jobs:
           gh workflow run goal-alert.yml --ref main -f chain="$next" -f once=false
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Kick the puck-line log when the window is finished
+        run: |
+          if [ -f /tmp/alert-continue ]; then
+            echo "Games are still on. The puck-line log waits for the last window."
+            exit 0
+          fi
+          git fetch origin fade-kick
+          git checkout -B fade-kick origin/fade-kick
+          git commit --allow-empty -m "Kick the puck-line log."
+          git push origin fade-kick
