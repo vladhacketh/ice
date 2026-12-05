@@ -56,3 +56,17 @@ The Polymarket row is the puck line -1.5. The market is the home team's -1.5 whe
 The final score grades both. It includes overtime, and a shootout counts as one goal. The moneyline wins when that side wins the game. The puck line wins when the chosen team wins by 2 or more. Betting the other side wins when they do not.
 
 Each row is in the same `edges` list, with `strategy` set to `kalshi moneyline` or `puck line`. `bet` is true only on the one fill that counts for that game. The goal alert's own rows and its summary are unchanged.
+
+## Period 1 total at the start, and third-period winner after a goal
+
+Frozen on 5 December 2026, before that night's first game. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the schedule, or the kick branches. Nothing is sent and no order is placed.
+
+Both are Kalshi resting bids, taken from the wave 8 study and written down before any live score. The bid is the model minus 8 cents. It stays up for 60 seconds and dies at the horn. We post a side only when the last trade of that side in the previous 3 minutes is more than 8 cents under the model, and the bid is between 5 and 95 cents. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is the average paid on the first $50. If two sides fill, the earlier print is the bet, and the wider gap breaks a tie. One bet per game per strategy. A moment that does not fill does not block a later moment of the same strategy.
+
+The fee is that series' published maker fee. These period and total series are quadratic and charge takers only, so a resting bid pays nothing. If the series file says makers pay, the published fee is used. The file wins.
+
+Period 1 total at the start. No goal is required. At the ESPN clock for the start of period 1, the model is the Poisson chance of over 1.5 with the score 0-0 and 20 minutes left in period 1. The rates are the 2024/25 regulation goals, 7,707 in 1,312 games, and period 1's 2,274 of them. The home and away split is the last Polymarket home price before the opening faceoff. We post the over and the under. The horn is the end of period 1. The over wins when period 1 has 2 or more goals.
+
+Third-period winner after a goal. Only a third-period goal. The bid opens at that goal's ESPN wall clock. A trade on that same second does not count. The model is the same Poisson: period 3's 2,810 of the 7,707 goals, shrinking with the minutes left, and the goals already scored in the period count. The split is the same pregame home price. We post home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. A winner with under a minute left is not a bet. The horn is the end of period 3. The period's final score grades it.
+
+Each row is in the same `edges` list, with `strategy` set to `Period 1 total at the start` or `Third-period winner after a goal`. `bet` is true only on the one fill that counts for that game. The nightly tally prints both.
