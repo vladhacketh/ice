@@ -3516,6 +3516,25 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched SJS at NYI, CHI at STL, BUF at VAN, SEA at ANA. New goals: 3. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-05T08:12:58Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 0,
+      "games": [
+        {
+          "id": 2026020463,
+          "away": "SEA",
+          "home": "ANA",
+          "state": "OFF",
+          "start": "2026-12-05T03:00:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (SEA at ANA). No goal, so no detection delay."
     }
   ],
   "summary": {
@@ -23383,6 +23402,418 @@
       "home_goals": null,
       "away_goals": null,
       "line_side": "home"
+    },
+    {
+      "id": "2026020460:Period 1 total at the start:start",
+      "strategy": "Period 1 total at the start",
+      "game_id": 2026020460,
+      "away": "SJS",
+      "home": "NYI",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T00:09:53Z",
+      "action_at": "2026-12-05T00:09:53Z",
+      "fill_at": "2026-12-05T00:10:30Z",
+      "side": "no",
+      "label": "under",
+      "period": 1,
+      "ticker": "KXNHL1PTOTAL-26DEC04SJNYI-2",
+      "our_price": 0.403,
+      "price": 0.3842,
+      "fair": 0.483,
+      "gap": 0.183,
+      "filled": true,
+      "reason": null,
+      "bet": true,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "settled",
+      "won": true,
+      "profit": 1.6028,
+      "venue": "kalshi",
+      "moment": "start",
+      "period_home": 1,
+      "period_away": 0
+    },
+    {
+      "id": "2026020460:Third-period winner after a goal:855",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020460,
+      "away": "SJS",
+      "home": "NYI",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T02:08:27Z",
+      "action_at": "2026-12-05T02:08:27Z",
+      "fill_at": "2026-12-05T02:09:02Z",
+      "side": "no",
+      "label": "away",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC04SJNYI-SJ",
+      "our_price": 0.8364,
+      "price": 0.7965,
+      "fair": 0.9164,
+      "gap": 0.1264,
+      "filled": true,
+      "reason": null,
+      "bet": true,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "settled",
+      "won": true,
+      "profit": 0.2555,
+      "venue": "kalshi",
+      "moment": "855",
+      "period_home": 1,
+      "period_away": 0
+    },
+    {
+      "id": "2026020460:Third-period winner after a goal:1033",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020460,
+      "away": "SJS",
+      "home": "NYI",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T02:32:50Z",
+      "action_at": "2026-12-05T02:32:50Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 3,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "goal not on the play-by-play",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "1033"
+    },
+    {
+      "id": "2026020461:Period 1 total at the start:start",
+      "strategy": "Period 1 total at the start",
+      "game_id": 2026020461,
+      "away": "CHI",
+      "home": "STL",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T01:08:27Z",
+      "action_at": "2026-12-05T01:08:27Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 1,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "not 8 cents under",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "start"
+    },
+    {
+      "id": "2026020461:Third-period winner after a goal:1051",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020461,
+      "away": "CHI",
+      "home": "STL",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T03:30:36Z",
+      "action_at": "2026-12-05T03:30:36Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "tie",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC04CHISTL-TIE",
+      "our_price": 0.8717,
+      "price": null,
+      "fair": 0.9517,
+      "gap": 0.1117,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "1051"
+    },
+    {
+      "id": "2026020462:Period 1 total at the start:start",
+      "strategy": "Period 1 total at the start",
+      "game_id": 2026020462,
+      "away": "BUF",
+      "home": "VAN",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T02:09:12Z",
+      "action_at": "2026-12-05T02:09:12Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 1,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "not 8 cents under",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "start"
+    },
+    {
+      "id": "2026020462:Third-period winner after a goal:780",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020462,
+      "away": "BUF",
+      "home": "VAN",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T04:06:02Z",
+      "action_at": "2026-12-05T04:06:02Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "home",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC04BUFVAN-VAN",
+      "our_price": 0.8315,
+      "price": null,
+      "fair": 0.9115,
+      "gap": 0.3515,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "780"
+    },
+    {
+      "id": "2026020462:Third-period winner after a goal:829",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020462,
+      "away": "BUF",
+      "home": "VAN",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T04:11:57Z",
+      "action_at": "2026-12-05T04:11:57Z",
+      "fill_at": null,
+      "side": "yes",
+      "label": "tie",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC04BUFVAN-TIE",
+      "our_price": 0.2642,
+      "price": null,
+      "fair": 0.3442,
+      "gap": 0.1642,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "829"
+    },
+    {
+      "id": "2026020462:Third-period winner after a goal:954",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020462,
+      "away": "BUF",
+      "home": "VAN",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T04:27:58Z",
+      "action_at": "2026-12-05T04:27:58Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 3,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "goal not on the play-by-play",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "954"
+    },
+    {
+      "id": "2026020462:Third-period winner after a goal:502",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020462,
+      "away": "BUF",
+      "home": "VAN",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T04:34:53Z",
+      "action_at": "2026-12-05T04:34:53Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 3,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "under 1 minute left",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "502"
+    },
+    {
+      "id": "2026020463:Period 1 total at the start:start",
+      "strategy": "Period 1 total at the start",
+      "game_id": 2026020463,
+      "away": "SEA",
+      "home": "ANA",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T03:08:35Z",
+      "action_at": "2026-12-05T03:08:35Z",
+      "fill_at": "2026-12-05T03:09:17Z",
+      "side": "no",
+      "label": "under",
+      "period": 1,
+      "ticker": "KXNHL1PTOTAL-26DEC04SEAANA-2",
+      "our_price": 0.403,
+      "price": 0.3434,
+      "fair": 0.483,
+      "gap": 0.193,
+      "filled": true,
+      "reason": null,
+      "bet": true,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "settled",
+      "won": false,
+      "profit": -1.0,
+      "venue": "kalshi",
+      "moment": "start",
+      "period_home": 3,
+      "period_away": 2
+    },
+    {
+      "id": "2026020463:Third-period winner after a goal:904",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020463,
+      "away": "SEA",
+      "home": "ANA",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T05:09:40Z",
+      "action_at": "2026-12-05T05:09:40Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "home",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC04SEAANA-ANA",
+      "our_price": 0.7552,
+      "price": null,
+      "fair": 0.8352,
+      "gap": 0.1552,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "904"
+    },
+    {
+      "id": "2026020463:Third-period winner after a goal:552",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020463,
+      "away": "SEA",
+      "home": "ANA",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T05:19:22Z",
+      "action_at": "2026-12-05T05:19:22Z",
+      "fill_at": null,
+      "side": "yes",
+      "label": "tie",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC04SEAANA-TIE",
+      "our_price": 0.349,
+      "price": null,
+      "fair": 0.429,
+      "gap": 0.159,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "552"
+    },
+    {
+      "id": "2026020463:Third-period winner after a goal:1062",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020463,
+      "away": "SEA",
+      "home": "ANA",
+      "date": "2026-12-04",
+      "event_at": "2026-12-05T05:29:01Z",
+      "action_at": "2026-12-05T05:29:01Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 3,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "not 8 cents under",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "1062"
     }
   ],
   "edge_decided": {
@@ -23771,6 +24202,62 @@
       "open": 0,
       "settled": 0,
       "roi": null,
+      "roi_low": null,
+      "roi_high": null
+    }
+  },
+  "wave8_seen": {
+    "2026020460": {
+      "start": true,
+      "goals": [
+        "855",
+        "1033"
+      ]
+    },
+    "2026020461": {
+      "start": true,
+      "goals": [
+        "1051"
+      ]
+    },
+    "2026020462": {
+      "start": true,
+      "goals": [
+        "780",
+        "829",
+        "954",
+        "502"
+      ]
+    },
+    "2026020463": {
+      "start": true,
+      "goals": [
+        "904",
+        "552",
+        "1062"
+      ]
+    }
+  },
+  "wave8_summary": {
+    "Period 1 total at the start": {
+      "decisions": 4,
+      "bets": 2,
+      "fills": 2,
+      "no_fills": 2,
+      "open": 0,
+      "settled": 2,
+      "roi": 0.3014,
+      "roi_low": null,
+      "roi_high": null
+    },
+    "Third-period winner after a goal": {
+      "decisions": 10,
+      "bets": 1,
+      "fills": 1,
+      "no_fills": 9,
+      "open": 0,
+      "settled": 1,
+      "roi": 0.2555,
       "roi_low": null,
       "roi_high": null
     }
@@ -25855,5 +26342,118 @@
       "roi_low": null,
       "roi_high": null
     }
+  },
+  "wave8_rules": "Paper only. Period 1 total at the start, and third-period winner after a goal. Frozen on 5 December 2026. The rules are in the README. Bid the model minus 8 cents for 60 seconds, only when the last trade in the previous 3 minutes is more than 8 cents under the model. Fill on later trades at or below the bid once $50 prints there. One bet per game. A moment that does not fill does not block a later moment. The goal alert's own rows are separate.",
+  "wave8_markets": {
+    "2026020460": {
+      "winner": {
+        "1": {
+          "home": "KXNHL1P-26DEC04SJNYI-NYI",
+          "away": "KXNHL1P-26DEC04SJNYI-SJ",
+          "tie": "KXNHL1P-26DEC04SJNYI-TIE"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC04SJNYI-NYI",
+          "away": "KXNHL2P-26DEC04SJNYI-SJ",
+          "tie": "KXNHL2P-26DEC04SJNYI-TIE"
+        },
+        "3": {
+          "home": "KXNHL3P-26DEC04SJNYI-NYI",
+          "away": "KXNHL3P-26DEC04SJNYI-SJ",
+          "tie": "KXNHL3P-26DEC04SJNYI-TIE"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC04SJNYI-2",
+        "2": "KXNHL2PTOTAL-26DEC04SJNYI-2",
+        "3": "KXNHL3PTOTAL-26DEC04SJNYI-2"
+      },
+      "complete": true
+    },
+    "2026020461": {
+      "winner": {
+        "1": {
+          "home": "KXNHL1P-26DEC04CHISTL-STL",
+          "away": "KXNHL1P-26DEC04CHISTL-CHI",
+          "tie": "KXNHL1P-26DEC04CHISTL-TIE"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC04CHISTL-STL",
+          "tie": "KXNHL2P-26DEC04CHISTL-TIE",
+          "away": "KXNHL2P-26DEC04CHISTL-CHI"
+        },
+        "3": {
+          "home": "KXNHL3P-26DEC04CHISTL-STL",
+          "away": "KXNHL3P-26DEC04CHISTL-CHI",
+          "tie": "KXNHL3P-26DEC04CHISTL-TIE"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC04CHISTL-2",
+        "2": "KXNHL2PTOTAL-26DEC04CHISTL-2",
+        "3": "KXNHL3PTOTAL-26DEC04CHISTL-2"
+      },
+      "complete": true
+    },
+    "2026020462": {
+      "winner": {
+        "1": {
+          "home": "KXNHL1P-26DEC04BUFVAN-VAN",
+          "away": "KXNHL1P-26DEC04BUFVAN-BUF",
+          "tie": "KXNHL1P-26DEC04BUFVAN-TIE"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC04BUFVAN-VAN",
+          "away": "KXNHL2P-26DEC04BUFVAN-BUF",
+          "tie": "KXNHL2P-26DEC04BUFVAN-TIE"
+        },
+        "3": {
+          "home": "KXNHL3P-26DEC04BUFVAN-VAN",
+          "away": "KXNHL3P-26DEC04BUFVAN-BUF",
+          "tie": "KXNHL3P-26DEC04BUFVAN-TIE"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC04BUFVAN-2",
+        "2": "KXNHL2PTOTAL-26DEC04BUFVAN-2",
+        "3": "KXNHL3PTOTAL-26DEC04BUFVAN-2"
+      },
+      "complete": true
+    },
+    "2026020463": {
+      "winner": {
+        "1": {
+          "home": "KXNHL1P-26DEC04SEAANA-ANA",
+          "tie": "KXNHL1P-26DEC04SEAANA-TIE",
+          "away": "KXNHL1P-26DEC04SEAANA-SEA"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC04SEAANA-ANA",
+          "away": "KXNHL2P-26DEC04SEAANA-SEA",
+          "tie": "KXNHL2P-26DEC04SEAANA-TIE"
+        },
+        "3": {
+          "home": "KXNHL3P-26DEC04SEAANA-ANA",
+          "away": "KXNHL3P-26DEC04SEAANA-SEA",
+          "tie": "KXNHL3P-26DEC04SEAANA-TIE"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC04SEAANA-2",
+        "2": "KXNHL2PTOTAL-26DEC04SEAANA-2",
+        "3": "KXNHL3PTOTAL-26DEC04SEAANA-2"
+      },
+      "complete": true
+    }
+  },
+  "wave8_fees": {
+    "KXNHL1PTOTAL": [
+      "quadratic",
+      1.0
+    ],
+    "KXNHL3P": [
+      "quadratic",
+      1.0
+    ]
   }
 }
