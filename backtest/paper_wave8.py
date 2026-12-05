@@ -27,6 +27,9 @@ MIN_LEFT = 1.0
 # A print on the goal's own second is not a fill. The period-start bid
 # uses the start clock itself.
 WINNER_OFFSET = 1
+# The 4 Dec slate was already final when these rows were first scored.
+# Live tally starts with the 5 Dec slate.
+LIVE_FROM = "2026-12-05"
 P1_TOTAL = "Period 1 total at the start"
 P3_WINNER = "Third-period winner after a goal"
 NAMES = (P1_TOTAL, P3_WINNER)
@@ -184,14 +187,36 @@ def _row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period
         "profit": None,
         "venue": "kalshi",
         "moment": moment,
+        "replay": bool(outcome.get("replay")),
     }
 
 
-def _have(log, game_id, strategy) -> bool:
+def _have(log, game_id, strategy, replay: bool = False) -> bool:
     for row in log.get("edges") or []:
-        if str(row.get("game_id")) == str(game_id) and row.get("strategy") == strategy and row.get("bet"):
-            return True
+        if str(row.get("game_id")) != str(game_id) or row.get("strategy") != strategy or not row.get("bet"):
+            continue
+        if bool(row.get("replay")) != replay:
+            continue
+        return True
     return False
+
+
+def _replay(game, outcome) -> bool:
+    """A row scored after the game was already over is not a live result."""
+    date = (game or {}).get("gameDate") or ""
+    if date and date < LIVE_FROM:
+        return True
+    return bool(outcome.get("_final"))
+
+
+def stamp_replays(log: dict) -> None:
+    """Mark the finished 4 Dec slate so it stays out of the live tally."""
+    for row in log.get("edges") or []:
+        if row.get("strategy") not in NAMES:
+            continue
+        date = row.get("date") or ""
+        if date and date < LIVE_FROM:
+            row["replay"] = True
 
 
 def _seen(log, game_id) -> dict:
@@ -223,7 +248,9 @@ def _write(log, game, strategy, moment, act, outcome, period, seen_key) -> bool:
                     return False
                 fees[series] = ["quadratic", 1.0]
         fee_type, multiplier = fees[series]
-    bet = not _have(log, game["id"], strategy)
+    replay = _replay(game, outcome)
+    outcome["replay"] = replay
+    bet = not _have(log, game["id"], strategy, replay)
     log["edges"].append(_row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period))
     seen = _seen(log, game["id"])
     if seen_key == "start":
@@ -531,6 +558,7 @@ def advance(log: dict, games: list, now: float) -> None:
     log.setdefault("edges", [])
     log["wave8_rules"] = WAVE_RULES
     log.pop("wave8_error", None)
+    stamp_replays(log)
     try:
         joined = log.get("joined") or {}
         tapes = {}
@@ -561,6 +589,8 @@ def settle(log: dict, games: list) -> int:
     graded = 0
     books = {}
     for row in log.get("edges") or []:
+        if row.get("replay"):
+            continue
         if row.get("strategy") not in NAMES or row.get("status") != "open" or not row.get("bet"):
             continue
         game = by_id.get(row.get("game_id"))
@@ -596,9 +626,13 @@ def settle(log: dict, games: list) -> int:
 
 
 def tally(log: dict) -> None:
+    stamp_replays(log)
     summary = {}
     for name in NAMES:
-        rows = [row for row in (log.get("edges") or []) if row.get("strategy") == name]
+        rows = [
+            row for row in (log.get("edges") or [])
+            if row.get("strategy") == name and not row.get("replay")
+        ]
         bets = [row for row in rows if row.get("bet")]
         profits = [
             row["profit"] for row in bets
@@ -651,6 +685,8 @@ def self_check() -> None:
         raise RuntimeError("The wave 8 clock gates moved.")
     if SEED[P1_TOTAL] != 8710 or SEED[P3_WINNER] != 8705:
         raise RuntimeError("The wave 8 seeds moved.")
+    if LIVE_FROM != "2026-12-05":
+        raise RuntimeError("The live slate date moved.")
     if paper_periods.maker_fee(0.40, "quadratic", 1.0) != 0.0:
         raise RuntimeError("A taker-only series charged the resting bid.")
     if paper_periods.maker_fee(0.40, "quadratic_with_maker_fees", 1.0) <= 0:

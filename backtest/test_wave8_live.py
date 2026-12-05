@@ -149,6 +149,45 @@ def test_period_start_clock():
     check(ends[1] < ends[3], "the period horns were swapped")
 
 
+def test_finished_slate_is_not_live():
+    log = {"edges": [
+        {
+            "strategy": paper_wave8.P1_TOTAL, "date": "2026-12-04", "away": "SJS", "home": "NYI",
+            "bet": True, "filled": True, "status": "settled", "profit": 1.6028,
+        },
+        {
+            "strategy": paper_wave8.P1_TOTAL, "date": "2026-12-04", "away": "SEA", "home": "ANA",
+            "bet": True, "filled": True, "status": "settled", "profit": -1.0,
+        },
+        {
+            "strategy": paper_wave8.P3_WINNER, "date": "2026-12-04", "away": "SJS", "home": "NYI",
+            "bet": True, "filled": True, "status": "settled", "profit": 0.2555,
+        },
+        {
+            "strategy": paper_wave8.P1_TOTAL, "date": "2026-12-04", "bet": False, "filled": False,
+            "status": "no-fill",
+        },
+        {
+            "strategy": paper_wave8.P1_TOTAL, "date": "2026-12-05", "bet": True, "filled": True,
+            "status": "settled", "profit": 0.5,
+        },
+    ]}
+    paper_wave8.tally(log)
+    for row in log["edges"]:
+        if row.get("date") == "2026-12-04":
+            check(row.get("replay") is True, "a finished 4 Dec row was left as a live result")
+    check(log["edges"][-1].get("replay") is not True, "a 5 Dec row was marked as a replay")
+    opened = log["wave8_summary"][paper_wave8.P1_TOTAL]
+    winner = log["wave8_summary"][paper_wave8.P3_WINNER]
+    check(opened["bets"] == 1 and opened["settled"] == 1, "the 5 Dec total did not stay live")
+    check(winner["bets"] == 0 and winner["roi"] is None, "the 4 Dec winner still has a live tally")
+    log["edges"].pop()
+    paper_wave8.tally(log)
+    check(log["wave8_summary"][paper_wave8.P1_TOTAL]["bets"] == 0, "the 4 Dec totals still count as live bets")
+    check(log["wave8_summary"][paper_wave8.P3_WINNER]["bets"] == 0, "the 4 Dec winner still counts as a live bet")
+    check(log["wave8_summary"][paper_wave8.P1_TOTAL]["no_fills"] == 0, "a 4 Dec no-fill stayed in the live tally")
+
+
 def test_rules_were_not_edited():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     check(text.count("Frozen on 3 December 2026") == 3, "an older frozen section was edited")
@@ -167,5 +206,6 @@ if __name__ == "__main__":
     test_one_bet_and_a_miss_does_not_block()
     test_cancel_and_clock_gates()
     test_period_start_clock()
+    test_finished_slate_is_not_live()
     test_rules_were_not_edited()
     print("wave 8 live checks passed")
