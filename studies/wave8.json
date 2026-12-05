@@ -1,0 +1,582 @@
+{
+  "meta": {
+    "games": 1757,
+    "prepared": {
+      "2025/26": 1309,
+      "2026/27": 447
+    },
+    "period_prepared": 447,
+    "fees": {
+      "KXNHL1P": {
+        "fee_type": "quadratic",
+        "fee_multiplier": 1
+      },
+      "KXNHL3P": {
+        "fee_type": "quadratic",
+        "fee_multiplier": 1
+      },
+      "KXNHL1PTOTAL": {
+        "fee_type": "quadratic",
+        "fee_multiplier": 1
+      },
+      "KXNHL3PTOTAL": {
+        "fee_type": "quadratic",
+        "fee_multiplier": 1
+      }
+    }
+  },
+  "rows": [
+    {
+      "key": "empty_poly_ml",
+      "title": "Empty net, Polymarket moneyline",
+      "seed": 8701,
+      "train_season": true,
+      "qualifies": false,
+      "train": {
+        "bets": 3,
+        "wins": 2,
+        "roi": -0.1168,
+        "mean_clv": 0.0223,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 3
+      },
+      "holdout": {
+        "bets": 3,
+        "wins": 2,
+        "roi": -0.1363,
+        "mean_clv": 0.0281,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 3
+      },
+      "moments": 690,
+      "cheap": 23,
+      "filled_moments": 6,
+      "cheap_rate": 0.03333333333333333,
+      "fill_rate": 0.008695652173913044,
+      "prepared": {
+        "2025/26": 1309,
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "empty_kalshi_ml",
+      "title": "Empty net, Kalshi moneyline",
+      "seed": 8702,
+      "train_season": true,
+      "qualifies": false,
+      "train": {
+        "bets": 5,
+        "wins": 4,
+        "roi": 0.0184,
+        "mean_clv": -0.0234,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 5
+      },
+      "holdout": {
+        "bets": 2,
+        "wins": 1,
+        "roi": -0.4418,
+        "mean_clv": -0.0227,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 2
+      },
+      "moments": 690,
+      "cheap": 13,
+      "filled_moments": 7,
+      "cheap_rate": 0.01884057971014493,
+      "fill_rate": 0.010144927536231883,
+      "prepared": {
+        "2025/26": 1309,
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "empty_poly_total",
+      "title": "Empty net, Polymarket total 6.5",
+      "seed": 8703,
+      "train_season": true,
+      "qualifies": false,
+      "train": {
+        "bets": 2,
+        "wins": 0,
+        "roi": -1.0,
+        "mean_clv": -0.62,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 1
+      },
+      "holdout": {
+        "bets": 4,
+        "wins": 3,
+        "roi": 0.0865,
+        "mean_clv": 0.2021,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 3
+      },
+      "moments": 633,
+      "cheap": 68,
+      "filled_moments": 6,
+      "cheap_rate": 0.10742496050552923,
+      "fill_rate": 0.009478672985781991,
+      "prepared": {
+        "2025/26": 1309,
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "empty_kalshi_total",
+      "title": "Empty net, Kalshi total 6.5",
+      "seed": 8704,
+      "train_season": true,
+      "qualifies": false,
+      "train": {
+        "bets": 27,
+        "wins": 11,
+        "roi": 0.0322,
+        "mean_clv": 0.0761,
+        "roi_low": -0.3795,
+        "roi_high": 0.4541,
+        "clv_low": -0.043,
+        "clv_high": 0.1871,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -38.0% to +45.4%. Closing-line value of +7.6 cents is inside the noise too.",
+        "clv_bets": 27
+      },
+      "holdout": {
+        "bets": 23,
+        "wins": 11,
+        "roi": 0.0404,
+        "mean_clv": 0.0268,
+        "roi_low": -0.4061,
+        "roi_high": 0.5125,
+        "clv_low": -0.0915,
+        "clv_high": 0.1546,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -40.6% to +51.2%. Closing-line value of +2.7 cents is inside the noise too.",
+        "clv_bets": 23
+      },
+      "moments": 639,
+      "cheap": 95,
+      "filled_moments": 50,
+      "cheap_rate": 0.1486697965571205,
+      "fill_rate": 0.0782472613458529,
+      "prepared": {
+        "2025/26": 1309,
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "p3_winner",
+      "title": "Third-period winner after a goal",
+      "seed": 8705,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 99,
+        "wins": 60,
+        "roi": 0.1361,
+        "mean_clv": 0.0214,
+        "roi_low": -0.0368,
+        "roi_high": 0.2975,
+        "clv_low": -0.0172,
+        "clv_high": 0.0565,
+        "noise": "The profit sits inside the noise. A 90% range for the ROI is -3.7% to +29.8%.",
+        "clv_bets": 85
+      },
+      "moments": 852,
+      "cheap": 608,
+      "filled_moments": 127,
+      "cheap_rate": 0.7136150234741784,
+      "fill_rate": 0.14906103286384975,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "p3_total",
+      "title": "Third-period total after a goal",
+      "seed": 8706,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 7,
+        "wins": 5,
+        "roi": 0.3463,
+        "mean_clv": -0.0179,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 7
+      },
+      "moments": 409,
+      "cheap": 163,
+      "filled_moments": 7,
+      "cheap_rate": 0.39853300733496333,
+      "fill_rate": 0.017114914425427872,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "start_p1_winner",
+      "title": "Period 1 winner at the start",
+      "seed": 8707,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 2,
+        "wins": 2,
+        "roi": 1.2917,
+        "mean_clv": -0.145,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 2
+      },
+      "moments": 447,
+      "cheap": 27,
+      "filled_moments": 2,
+      "cheap_rate": 0.06040268456375839,
+      "fill_rate": 0.0044742729306487695,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "start_p2_winner",
+      "title": "Period 2 winner at the start",
+      "seed": 8708,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 1,
+        "wins": 0,
+        "roi": -1.0,
+        "mean_clv": -0.102,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 1
+      },
+      "moments": 447,
+      "cheap": 22,
+      "filled_moments": 1,
+      "cheap_rate": 0.049217002237136466,
+      "fill_rate": 0.0022371364653243847,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "start_p3_winner",
+      "title": "Period 3 winner at the start",
+      "seed": 8709,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 4,
+        "wins": 2,
+        "roi": 0.5304,
+        "mean_clv": -0.0298,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 2
+      },
+      "moments": 447,
+      "cheap": 64,
+      "filled_moments": 4,
+      "cheap_rate": 0.14317673378076062,
+      "fill_rate": 0.008948545861297539,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "start_p1_total",
+      "title": "Period 1 total at the start",
+      "seed": 8710,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 51,
+        "wins": 26,
+        "roi": 0.4092,
+        "mean_clv": 0.0432,
+        "roi_low": 0.0847,
+        "roi_high": 0.7344,
+        "clv_low": 0.0137,
+        "clv_high": 0.0696,
+        "noise": "The gain is larger than the noise of these bets. A 90% range for the ROI is +8.5% to +73.4%. The price moved our way by 4.3 cents, and that drift is outside the noise (1.4 to 7.0 cents).",
+        "clv_bets": 51
+      },
+      "moments": 447,
+      "cheap": 142,
+      "filled_moments": 51,
+      "cheap_rate": 0.31767337807606266,
+      "fill_rate": 0.11409395973154363,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "start_p2_total",
+      "title": "Period 2 total at the start",
+      "seed": 8711,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 5,
+        "wins": 2,
+        "roi": 0.5583,
+        "mean_clv": -0.0478,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 5
+      },
+      "moments": 447,
+      "cheap": 65,
+      "filled_moments": 5,
+      "cheap_rate": 0.14541387024608501,
+      "fill_rate": 0.011185682326621925,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "start_p3_total",
+      "title": "Period 3 total at the start",
+      "seed": 8712,
+      "train_season": false,
+      "qualifies": false,
+      "train": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "holdout": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "moments": 447,
+      "cheap": 36,
+      "filled_moments": 0,
+      "cheap_rate": 0.08053691275167785,
+      "fill_rate": 0.0,
+      "prepared": {
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "pp_poly",
+      "title": "Power-play goal, Polymarket fade",
+      "seed": 8713,
+      "train_season": true,
+      "qualifies": false,
+      "train": {
+        "bets": 2,
+        "wins": 2,
+        "roi": 1.3962,
+        "mean_clv": 0.0808,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 2
+      },
+      "holdout": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "moments": 1773,
+      "cheap": 10,
+      "filled_moments": 2,
+      "cheap_rate": 0.0056401579244218835,
+      "fill_rate": 0.0011280315848843769,
+      "prepared": {
+        "2025/26": 1309,
+        "2026/27": 447
+      }
+    },
+    {
+      "key": "pp_kalshi",
+      "title": "Power-play goal, Kalshi fade",
+      "seed": 8714,
+      "train_season": true,
+      "qualifies": false,
+      "train": {
+        "bets": 2,
+        "wins": 1,
+        "roi": -0.1717,
+        "mean_clv": -0.05,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "Too few bets to separate from luck.",
+        "clv_bets": 2
+      },
+      "holdout": {
+        "bets": 0,
+        "wins": 0,
+        "roi": null,
+        "mean_clv": null,
+        "roi_low": null,
+        "roi_high": null,
+        "clv_low": null,
+        "clv_high": null,
+        "noise": "No bets.",
+        "clv_bets": 0
+      },
+      "moments": 1773,
+      "cheap": 6,
+      "filled_moments": 2,
+      "cheap_rate": 0.00338409475465313,
+      "fill_rate": 0.0011280315848843769,
+      "prepared": {
+        "2025/26": 1309,
+        "2026/27": 447
+      }
+    }
+  ]
+}
