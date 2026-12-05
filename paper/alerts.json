@@ -3535,6 +3535,25 @@
       "opened": 0,
       "settled_now": 0,
       "note": "No game was live. Watched the slate (SEA at ANA). No goal, so no detection delay."
+    },
+    {
+      "at": "2026-12-05T08:17:51Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 0,
+      "games": [
+        {
+          "id": 2026020463,
+          "away": "SEA",
+          "home": "ANA",
+          "state": "OFF",
+          "start": "2026-12-05T03:00:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (SEA at ANA). No goal, so no detection delay."
     }
   ],
   "summary": {
@@ -23432,7 +23451,8 @@
       "venue": "kalshi",
       "moment": "start",
       "period_home": 1,
-      "period_away": 0
+      "period_away": 0,
+      "replay": true
     },
     {
       "id": "2026020460:Third-period winner after a goal:855",
@@ -23463,7 +23483,8 @@
       "venue": "kalshi",
       "moment": "855",
       "period_home": 1,
-      "period_away": 0
+      "period_away": 0,
+      "replay": true
     },
     {
       "id": "2026020460:Third-period winner after a goal:1033",
@@ -23492,7 +23513,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "1033"
+      "moment": "1033",
+      "replay": true
     },
     {
       "id": "2026020461:Period 1 total at the start:start",
@@ -23521,7 +23543,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "start"
+      "moment": "start",
+      "replay": true
     },
     {
       "id": "2026020461:Third-period winner after a goal:1051",
@@ -23550,7 +23573,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "1051"
+      "moment": "1051",
+      "replay": true
     },
     {
       "id": "2026020462:Period 1 total at the start:start",
@@ -23579,7 +23603,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "start"
+      "moment": "start",
+      "replay": true
     },
     {
       "id": "2026020462:Third-period winner after a goal:780",
@@ -23608,7 +23633,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "780"
+      "moment": "780",
+      "replay": true
     },
     {
       "id": "2026020462:Third-period winner after a goal:829",
@@ -23637,7 +23663,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "829"
+      "moment": "829",
+      "replay": true
     },
     {
       "id": "2026020462:Third-period winner after a goal:954",
@@ -23666,7 +23693,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "954"
+      "moment": "954",
+      "replay": true
     },
     {
       "id": "2026020462:Third-period winner after a goal:502",
@@ -23695,7 +23723,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "502"
+      "moment": "502",
+      "replay": true
     },
     {
       "id": "2026020463:Period 1 total at the start:start",
@@ -23726,7 +23755,8 @@
       "venue": "kalshi",
       "moment": "start",
       "period_home": 3,
-      "period_away": 2
+      "period_away": 2,
+      "replay": true
     },
     {
       "id": "2026020463:Third-period winner after a goal:904",
@@ -23755,7 +23785,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "904"
+      "moment": "904",
+      "replay": true
     },
     {
       "id": "2026020463:Third-period winner after a goal:552",
@@ -23784,7 +23815,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "552"
+      "moment": "552",
+      "replay": true
     },
     {
       "id": "2026020463:Third-period winner after a goal:1062",
@@ -23813,7 +23845,8 @@
       "won": null,
       "profit": null,
       "venue": "kalshi",
-      "moment": "1062"
+      "moment": "1062",
+      "replay": true
     }
   ],
   "edge_decided": {
@@ -24240,24 +24273,24 @@
   },
   "wave8_summary": {
     "Period 1 total at the start": {
-      "decisions": 4,
-      "bets": 2,
-      "fills": 2,
-      "no_fills": 2,
+      "decisions": 0,
+      "bets": 0,
+      "fills": 0,
+      "no_fills": 0,
       "open": 0,
-      "settled": 2,
-      "roi": 0.3014,
+      "settled": 0,
+      "roi": null,
       "roi_low": null,
       "roi_high": null
     },
     "Third-period winner after a goal": {
-      "decisions": 10,
-      "bets": 1,
-      "fills": 1,
-      "no_fills": 9,
+      "decisions": 0,
+      "bets": 0,
+      "fills": 0,
+      "no_fills": 0,
       "open": 0,
-      "settled": 1,
-      "roi": 0.2555,
+      "settled": 0,
+      "roi": null,
       "roi_low": null,
       "roi_high": null
     }
