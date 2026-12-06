@@ -3,34 +3,34 @@
   "rules": "Flat $1 against the home team's -1.5, at the last trade 24 hours before puck drop, on Polymarket and on Kalshi. If the home team has no -1.5, use the away team's. The side does not depend on a model, and it is not retuned. Tracking starts 2 December 2026. Games already started are not backfilled.",
   "summary": {
     "polymarket": {
-      "bets": 31,
-      "wins": 21,
-      "roi": -0.0322,
-      "mean_clv": -0.0029,
-      "roi_low": -0.2394,
-      "roi_high": 0.1846,
-      "clv_low": -0.0095,
-      "clv_high": 0.0037,
-      "noise": "The profit sits inside the noise. A 90% range for the ROI is -23.9% to +18.5%. Closing-line value of -0.3 cents is inside the noise too.",
-      "clv_bets": 31,
+      "bets": 32,
+      "wins": 22,
+      "roi": -0.0149,
+      "mean_clv": -0.0028,
+      "roi_low": -0.2322,
+      "roi_high": 0.1907,
+      "clv_low": -0.0092,
+      "clv_high": 0.0034,
+      "noise": "The profit sits inside the noise. A 90% range for the ROI is -23.2% to +19.1%. Closing-line value of -0.3 cents is inside the noise too.",
+      "clv_bets": 32,
       "logged": 38,
-      "open": 7,
-      "settled": 31
+      "open": 6,
+      "settled": 32
     },
     "kalshi": {
-      "bets": 17,
-      "wins": 9,
-      "roi": -0.1909,
-      "mean_clv": -0.0012,
+      "bets": 18,
+      "wins": 10,
+      "roi": -0.1479,
+      "mean_clv": 0.0006,
       "roi_low": null,
       "roi_high": null,
       "clv_low": null,
       "clv_high": null,
       "noise": "Too few bets to separate from luck.",
-      "clv_bets": 17,
+      "clv_bets": 18,
       "logged": 20,
-      "open": 3,
-      "settled": 17
+      "open": 2,
+      "settled": 18
     }
   },
   "runs": [
@@ -135,6 +135,14 @@
       "runner": "github-actions",
       "opened": 1,
       "settled_now": 0,
+      "logged": 58,
+      "missed": 15
+    },
+    {
+      "at": "2026-12-06T22:48:14.768739+00:00",
+      "runner": "github-actions",
+      "opened": 0,
+      "settled_now": 2,
       "logged": 58,
       "missed": 15
     }
@@ -1234,13 +1242,13 @@
       "entry_yes": 0.35,
       "entry_no": 0.65,
       "fee": 0.0175,
-      "close_yes": null,
-      "home_goals": null,
-      "away_goals": null,
-      "covered": null,
-      "profit": null,
-      "clv": null,
-      "status": "open"
+      "close_yes": 0.35,
+      "home_goals": 3,
+      "away_goals": 2,
+      "covered": false,
+      "profit": 0.521,
+      "clv": 0.0,
+      "status": "settled"
     },
     {
       "id": "2026020476:kalshi",
@@ -1254,13 +1262,13 @@
       "entry_yes": 0.38,
       "entry_no": 0.62,
       "fee": 0.03,
-      "close_yes": null,
-      "home_goals": null,
-      "away_goals": null,
-      "covered": null,
-      "profit": null,
-      "clv": null,
-      "status": "open"
+      "close_yes": 0.35,
+      "home_goals": 3,
+      "away_goals": 2,
+      "covered": false,
+      "profit": 0.5829,
+      "clv": 0.03,
+      "status": "settled"
     },
     {
       "id": "2026020477:polymarket",
