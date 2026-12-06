@@ -13,8 +13,8 @@
       "clv_high": 0.0037,
       "noise": "The profit sits inside the noise. A 90% range for the ROI is -23.9% to +18.5%. Closing-line value of -0.3 cents is inside the noise too.",
       "clv_bets": 31,
-      "logged": 37,
-      "open": 6,
+      "logged": 38,
+      "open": 7,
       "settled": 31
     },
     "kalshi": {
@@ -129,6 +129,14 @@
       "settled_now": 19,
       "logged": 57,
       "missed": 14
+    },
+    {
+      "at": "2026-12-06T22:30:38.220427+00:00",
+      "runner": "github-actions",
+      "opened": 1,
+      "settled_now": 0,
+      "logged": 58,
+      "missed": 15
     }
   ],
   "missed": [
@@ -241,6 +249,14 @@
       "date": "2026-12-05",
       "away": "UTA",
       "home": "LAK",
+      "book": "kalshi",
+      "reason": "The game had already started, so the 24-hour bet was not backfilled."
+    },
+    {
+      "id": "2026020477:kalshi",
+      "date": "2026-12-06",
+      "away": "NSH",
+      "home": "STL",
       "book": "kalshi",
       "reason": "The game had already started, so the 24-hour bet was not backfilled."
     }
@@ -1378,6 +1394,26 @@
       "entry_yes": 0.25,
       "entry_no": 0.75,
       "fee": 0.02,
+      "close_yes": null,
+      "home_goals": null,
+      "away_goals": null,
+      "covered": null,
+      "profit": null,
+      "clv": null,
+      "status": "open"
+    },
+    {
+      "id": "2026020482:polymarket",
+      "book": "polymarket",
+      "date": "2026-12-07",
+      "away": "COL",
+      "home": "NYI",
+      "side": "home",
+      "question": "Spread: Islanders (-1.5)",
+      "puck": 1796666400,
+      "entry_yes": 0.33,
+      "entry_no": 0.67,
+      "fee": 0.0165,
       "close_yes": null,
       "home_goals": null,
       "away_goals": null,
