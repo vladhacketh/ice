@@ -250,7 +250,7 @@ def _seen(log, game_id) -> dict:
     return found
 
 
-def _write(log, game, strategy, moment, act, outcome, period, seen_key) -> bool:
+def _write(log, game, strategy, moment, act, outcome, period, seen_key, honest_at=None, honest=None) -> bool:
     fee_type, multiplier = "quadratic", 1.0
     if outcome.get("filled"):
         if outcome.get("ticker"):
@@ -271,7 +271,12 @@ def _write(log, game, strategy, moment, act, outcome, period, seen_key) -> bool:
     replay = _replay(game, outcome, log)
     outcome["replay"] = replay
     bet = not _have(log, game["id"], strategy, replay)
-    log["edges"].append(_row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period))
+    row = _row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period)
+    if strategy in (P1_TOTAL, P3_WINNER):
+        import paper_honest
+        scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}
+        paper_honest.attach(row, honest_at, scored)
+    log["edges"].append(row)
     seen = _seen(log, game["id"])
     if seen_key == "start":
         seen["start"] = True
@@ -431,6 +436,18 @@ def _load(sides, act, horn):
     return prints, ready
 
 
+def _honest_offer(probe, sides, detected, horn):
+    """Same bid, opened when we actually saw the event. The detection second does not fill."""
+    import paper_honest
+
+    if detected is None:
+        return None
+    loaded, complete = _load(probe, int(detected), horn)
+    if loaded is None or not complete:
+        return {"filled": False, "reason": "trade list incomplete"}
+    return offer(paper_honest.fills_after(loaded, detected), sides, int(detected), horn)
+
+
 def _finish_start(log, game, now, final, plays, opening) -> None:
     seen = _seen(log, game["id"])
     if seen.get("start"):
@@ -442,32 +459,40 @@ def _finish_start(log, game, now, final, plays, opening) -> None:
         if final:
             _write(log, game, P1_TOTAL, "start", None, _blank("no period start", _final=final), 1, "start")
         return
+    if seen.get("start_seen") is None:
+        seen["start_seen"] = int(now)
+    detected = seen.get("start_seen")
+    import paper_honest
+    if not final and not paper_honest.ready(now, detected, horn):
+        return
     if not _window_ready(now, act, horn, 20.0, final):
         return
     if opening is None:
         if final:
-            _write(log, game, P1_TOTAL, "start", act, _blank("no opening price", _final=final), 1, "start")
+            _write(log, game, P1_TOTAL, "start", act, _blank("no opening price", _final=final), 1, "start", honest_at=detected)
         return
     if horn is None and final:
-        _write(log, game, P1_TOTAL, "start", act, _blank("no horn", _final=final), 1, "start")
+        _write(log, game, P1_TOTAL, "start", act, _blank("no horn", _final=final), 1, "start", honest_at=detected)
         return
     table = _markets(log, game)
     ticker = (table.get("total") or {}).get("1")
     if not ticker:
         if final or table.get("complete"):
-            _write(log, game, P1_TOTAL, "start", act, _blank("no market", _final=final), 1, "start")
+            _write(log, game, P1_TOTAL, "start", act, _blank("no market", _final=final), 1, "start", honest_at=detected)
         return
     home, away = paper_periods.split_rates(opening)
     state = paper_periods.period_state(home, away, 1, 0, 0, 0)
     sides = paper_periods.total_sides(state[3], ticker)
-    loaded, complete = _load(sides or [{"ticker": ticker}], act, horn)
+    probe = sides or [{"ticker": ticker}]
+    loaded, complete = _load(probe, act, horn)
     if loaded is None or not complete:
         if final:
-            _write(log, game, P1_TOTAL, "start", act, _blank("trade list incomplete", _final=final), 1, "start")
+            _write(log, game, P1_TOTAL, "start", act, _blank("trade list incomplete", _final=final), 1, "start", honest_at=detected)
         return
     outcome = offer(loaded, sides, act, horn)
     outcome["_final"] = final
-    _write(log, game, P1_TOTAL, "start", act, outcome, 1, "start")
+    honest = _honest_offer(probe, sides, detected, horn)
+    _write(log, game, P1_TOTAL, "start", act, outcome, 1, "start", honest_at=detected, honest=honest)
 
 
 def _finish_goal(log, game, goal, others, now, final, pbp, opening, horn) -> bool:
@@ -488,37 +513,41 @@ def _finish_goal(log, game, goal, others, now, final, pbp, opening, horn) -> boo
     if not _cancel_ready(now, moment, horn, final, cancelled):
         return False
     act = moment + WINNER_OFFSET
+    detect = goal.get("detect_time")
     if cancelled:
-        return _write(log, game, P3_WINNER, event, act, _blank("another goal within 60 seconds"), 3, event)
+        return _write(log, game, P3_WINNER, event, act, _blank("another goal within 60 seconds"), 3, event, honest_at=detect)
     elapsed = live.elapsed_seconds(goal.get("clock") or "")
     if elapsed is None:
         if final:
-            return _write(log, game, P3_WINNER, event, act, _blank("no clock", _final=final), 3, event)
+            return _write(log, game, P3_WINNER, event, act, _blank("no clock", _final=final), 3, event, honest_at=detect)
         return False
     left = 20.0 - elapsed / 60.0
     if left < MIN_LEFT:
-        return _write(log, game, P3_WINNER, event, act, _blank("under 1 minute left"), 3, event)
+        return _write(log, game, P3_WINNER, event, act, _blank("under 1 minute left"), 3, event, honest_at=detect)
     if not _window_ready(now, act, horn, left, final):
+        return False
+    import paper_honest
+    if detect is not None and not final and not paper_honest.ready(now, detect, horn):
         return False
     if opening is None:
         if final:
-            return _write(log, game, P3_WINNER, event, act, _blank("no opening price", _final=final), 3, event)
+            return _write(log, game, P3_WINNER, event, act, _blank("no opening price", _final=final), 3, event, honest_at=detect)
         return False
     if horn is None and final:
-        return _write(log, game, P3_WINNER, event, act, _blank("no horn", _final=final), 3, event)
+        return _write(log, game, P3_WINNER, event, act, _blank("no horn", _final=final), 3, event, honest_at=detect)
     scored = paper_periods.period_score(pbp, goal.get("event_id")) if pbp is not None else None
     if scored is None:
         if final:
-            return _write(log, game, P3_WINNER, event, act, _blank("goal not on the play-by-play", _final=final), 3, event)
+            return _write(log, game, P3_WINNER, event, act, _blank("goal not on the play-by-play", _final=final), 3, event, honest_at=detect)
         return False
     period, home_goals, away_goals = scored
     if period != 3:
-        return _write(log, game, P3_WINNER, event, act, _blank("not a third-period goal"), 3, event)
+        return _write(log, game, P3_WINNER, event, act, _blank("not a third-period goal"), 3, event, honest_at=detect)
     table = _markets(log, game)
     tickers = (table.get("winner") or {}).get("3") or {}
     if not tickers:
         if final or table.get("complete"):
-            return _write(log, game, P3_WINNER, event, act, _blank("no market", _final=final), 3, event)
+            return _write(log, game, P3_WINNER, event, act, _blank("no market", _final=final), 3, event, honest_at=detect)
         return False
     home_rate, away_rate = paper_periods.split_rates(opening)
     state = paper_periods.period_state(home_rate, away_rate, 3, elapsed, home_goals, away_goals)
@@ -527,11 +556,12 @@ def _finish_goal(log, game, goal, others, now, final, pbp, opening, horn) -> boo
     loaded, complete = _load(probe, act, horn)
     if loaded is None or not complete:
         if final:
-            return _write(log, game, P3_WINNER, event, act, _blank("trade list incomplete", _final=final), 3, event)
+            return _write(log, game, P3_WINNER, event, act, _blank("trade list incomplete", _final=final), 3, event, honest_at=detect)
         return False
     outcome = offer(loaded, sides, act, horn)
     outcome["_final"] = final
-    wrote = _write(log, game, P3_WINNER, event, act, outcome, 3, event)
+    honest = _honest_offer(probe, sides, detect, horn)
+    wrote = _write(log, game, P3_WINNER, event, act, outcome, 3, event, honest_at=detect, honest=honest)
     return wrote
 
 

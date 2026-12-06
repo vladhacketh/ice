@@ -84,3 +84,11 @@ Price jump 4c. The jump itself is unchanged: 10 cents, previous trade 30 to 90 s
 Period winner after a goal in periods 1-2. The same bid as the third-period winner, but only a goal in period 1 or period 2. Eight cents, $50, 60 seconds. The bid opens one second after the goal. Home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it.
 
 Each row is in the same `edges` list. The strategy names are `goal alert 6c`, `resting bid 6c`, `price jump 4c`, and `Period winner after a goal in periods 1-2`. `bet` is true only on the one fill that counts for that game. A moment that does not fill does not block a later moment of the same strategy. Dates before 6 December 2026 are not part of the live tally.
+
+## Period winner after a goal P1-2 at detection
+
+Frozen on 6 December 2026, after the wave 10 audit and before this name had a live bet. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the goal alert 6c, the resting bid 6c, the price jump 4c, the period winner after a goal in periods 1-2, the schedule, or the kick branches. Nothing is sent and no order is placed.
+
+Same bid as the period winner after a goal in periods 1 and 2: 8 cents under the model, $50, 60 seconds. Home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it. One bet per game. A moment that does not fill does not block a later moment.
+
+The bid opens when this watcher detects the goal. A print on that second does not count. The study that put this name on the list opened the same bid 50 seconds after the goal and counted 33 bets, up 33 percent, with a range from up 11.3 percent to up 54.4 percent. The live row uses the detection time this watcher actually logged. It does not use a fixed 50 second delay. The live tally starts at zero. A game that is already over when the row is written, and any game dated before 7 December 2026, is a replay and stays out of that tally.

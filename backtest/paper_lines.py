@@ -406,19 +406,27 @@ def _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_u
             _write(log, game, goal, KALSHI, _blank("no clock"), decided)
             continue
         act = int(goal["goal_time"]) + ACT_DELAY
-        pulled = _pull_kalshi(alert, info.get("ticker") or "", act - paper_edges.STALE_SECONDS - 5, act + FILL_WINDOW + 5)
+        detect = goal.get("detect_time")
+        import paper_honest
+        if detect is not None and not give_up and not paper_honest.ready(now, detect, game_end):
+            return
+        end = paper_honest.cover_end(act + FILL_WINDOW + 5, detect)
+        pulled = _pull_kalshi(alert, info.get("ticker") or "", act - paper_edges.STALE_SECONDS - 5, end)
         if pulled is None or not pulled[1]:
             if give_up:
                 _write(log, game, goal, KALSHI, _blank("trade list incomplete", round(quote["money"], 4)), decided)
                 continue
             return
         outcome = offer(pulled[0], quote["money"], act, game_end)
+        honest = None
+        if detect is not None:
+            honest = offer(paper_honest.fills_after(pulled[0], detect), quote["money"], int(detect), game_end)
         extra = {}
         cost = 0.0
         if outcome.get("filled") and outcome.get("price") is not None:
             cost = kalshi_maker_fee(outcome["price"], fee[0], fee[1])
             extra = {"fee_type": fee[0]}
-        _write(log, game, goal, KALSHI, outcome, decided, cost, extra)
+        _write(log, game, goal, KALSHI, outcome, decided, cost, extra, honest=honest)
 
 
 def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments) -> None:
@@ -452,8 +460,13 @@ def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up
             continue
         fair = quote["home_cover"] if puck["side"] == "home" else quote["away_cover"]
         act = int(goal["goal_time"]) + ACT_DELAY
+        detect = goal.get("detect_time")
+        import paper_honest
+        if detect is not None and not give_up and not paper_honest.ready(now, detect, game_end):
+            return
+        end = paper_honest.cover_end(act + FILL_WINDOW + 5, detect)
         try:
-            trades, complete = _pull_poly(alert, puck, act - paper_edges.STALE_SECONDS - 5, act + FILL_WINDOW + 5)
+            trades, complete = _pull_poly(alert, puck, act - paper_edges.STALE_SECONDS - 5, end)
         except RuntimeError:
             trades, complete = None, False
         if not complete:
@@ -464,14 +477,20 @@ def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up
         # The shared resting-bid reader calls the two tokens home and away.
         # Here home means the -1.5 side.
         outcome = offer(trades, fair, act, game_end)
-        if outcome.get("side") == "home":
-            outcome["side"] = "yes"
-        elif outcome.get("side") == "away":
-            outcome["side"] = "no"
+        honest = None
+        if detect is not None:
+            honest = offer(paper_honest.fills_after(trades, detect), fair, int(detect), game_end)
+        for scored in (outcome, honest):
+            if not scored:
+                continue
+            if scored.get("side") == "home":
+                scored["side"] = "yes"
+            elif scored.get("side") == "away":
+                scored["side"] = "no"
         cost = 0.0
         if outcome.get("filled") and outcome.get("price") is not None:
             cost = paper_edges.maker_fee(outcome["price"], float(puck.get("fee_rate") or 0.0), bool(puck.get("taker_only")))
-        _write(log, game, goal, PUCK, outcome, decided, cost, {"line_side": puck["side"]})
+        _write(log, game, goal, PUCK, outcome, decided, cost, {"line_side": puck["side"]}, honest=honest)
 
 
 def _goal_times(log, game_id) -> list:
@@ -482,9 +501,14 @@ def _goal_times(log, game_id) -> list:
     return times
 
 
-def _write(log, game, goal, strategy, outcome, decided, fee: float = 0.0, extra: dict | None = None) -> None:
+def _write(log, game, goal, strategy, outcome, decided, fee: float = 0.0, extra: dict | None = None, honest=None) -> None:
+    import paper_honest
+
     bet = not _have(log, game["id"], strategy)
-    log["edges"].append(_row(strategy, game, goal, outcome, bet, fee, extra))
+    row = _row(strategy, game, goal, outcome, bet, fee, extra)
+    scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}
+    paper_honest.attach(row, goal.get("detect_time"), scored)
+    log["edges"].append(row)
     decided[strategy].append(str(goal.get("event_id")))
 
 
