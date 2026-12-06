@@ -50,6 +50,7 @@ import live
 import nhl
 import paper
 import polymarket
+import slate_due
 import strategies
 
 # Frozen on 2 December 2026. The 30 seconds is the delay that still
@@ -388,10 +389,11 @@ def start_of(game: dict):
 
 
 def in_window(game: dict, now: float) -> bool:
-    """A game we might still grade, or one that starts within six hours.
+    """A live game, one that has started, or one that drops within ten minutes.
 
-    A game whose listed start has passed stays here until it is final.
+    A listed start that has passed stays here until the game is final.
     The scoreboard can sit on pregame for a minute after puck drop.
+    A game that is still hours away does not keep the job up.
     """
     if game.get("gameType") not in (None, 2):
         return False
@@ -401,12 +403,7 @@ def in_window(game: dict, now: float) -> bool:
     moment = datetime.fromtimestamp(start, timezone.utc)
     if moment < TRACK_FROM:
         return False
-    state = game.get("gameState") or ""
-    if state in LIVE_STATES:
-        return True
-    if state in FINAL_STATES:
-        return now - 6 * 3600 <= start <= now
-    return now - 6 * 3600 <= start <= now + 6 * 3600
+    return slate_due.due_state(game.get("gameState") or "", start, now)
 
 
 def _strip_poly(row: dict, home_token: str, away_token: str):
@@ -855,23 +852,20 @@ def _note(games: list, new_goals: int, opened: int) -> str:
 
 
 def _still_needed(games: list, log: dict, now: float, started: float, budget: float) -> bool:
-    """Stay up while a game in this window is unfinished or not yet started.
+    """Stay up while a game is live, already started, or due within ten minutes.
 
-    A puck drop a few hours out does not end the run. This job polls until
-    its budget is gone, then the chain takes over if the games are still on.
-    `started` and `budget` are the loop's clock; the horizon is six hours.
+    A fill that is still open keeps the job up too. A puck drop that is
+    further out does not. When the budget runs out with a game still on,
+    the chain starts the next window. `started` and `budget` belong to
+    that chain clock.
     """
     del started, budget
     if log["pending"] or log.get("edge_waiting"):
         return True
     for game in games:
-        state = game.get("gameState") or ""
-        if state in LIVE_STATES:
-            return True
-        if state in FINAL_STATES:
+        if (game.get("gameState") or "") in FINAL_STATES:
             continue
-        start = start_of(game)
-        if start and now - 6 * 3600 <= start <= now + 6 * 3600:
+        if in_window(game, now):
             return True
     return False
 
@@ -982,6 +976,12 @@ def run() -> dict:
         except Exception as error:
             # A failure here must not stop the goal alert.
             log["line_error"] = str(error)[:300]
+        try:
+            import paper_clv
+            paper_clv.stamp(log, now)
+        except Exception as error:
+            # A missing later price must not stop the goal alert.
+            log["clv_error"] = str(error)[:300]
         settled_now += settle(log, games)
         save_log(log)
         if once or budget <= 0 or time.time() - started >= budget:
@@ -1040,6 +1040,11 @@ def run() -> dict:
         paper_lines.report(log)
     except Exception as error:
         print(f"Line strategies did not report. {error}")
+    try:
+        import paper_clv
+        paper_clv.report(log)
+    except Exception as error:
+        print(f"Closing line did not report. {error}")
     return log
 
 
