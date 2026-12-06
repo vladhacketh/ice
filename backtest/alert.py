@@ -976,6 +976,13 @@ def run() -> dict:
             # A failure here must not stop the goal alert.
             log["wave8_error"] = str(error)[:300]
         try:
+            import paper_wave10
+            paper_wave10.advance(log, games, now)
+            paper_wave10.settle(log, games)
+        except Exception as error:
+            # A failure here must not stop the goal alert.
+            log["wave10_error"] = str(error)[:300]
+        try:
             import paper_lines
             paper_lines.advance(log, games, now)
             paper_lines.settle(log, games)
@@ -1035,6 +1042,11 @@ def run() -> dict:
         paper_wave8.report(log)
     except Exception as error:
         print(f"Wave 8 strategies did not report. {error}")
+    try:
+        import paper_wave10
+        paper_wave10.report(log)
+    except Exception as error:
+        print(f"Wave 10 strategies did not report. {error}")
     try:
         import paper_lines
         paper_lines.report(log)

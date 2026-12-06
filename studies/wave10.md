@@ -90,6 +90,58 @@ The redraws use these seeds. They were chosen before the run.
 
 The 2025/26 cell of a row uses that seed plus 100.
 
-## Not scored in this commit
+## Results
 
-No bet has been counted yet. The results section is added only after the program finishes, and the program is not allowed to pick a row that fails the rule above.
+Scored on 6 December 2026 after the rules above were committed. The refresh added the finished 2026/27 games through that morning: 1,310 games in 2025/26 and 475 in 2026/27. A fill is a real trade at our price. Under 20 bets, the range is blank. Fills per night are 12 times the 2026/27 bets, divided by those 475 games.
+
+The return and the closing line below are the 2026/27 season. The 2025/26 count is there so a variant that already failed last season could not sneak through. None of the four that went live failed that check.
+
+| Row | 2025/26 bets | 2026/27 bets | Return | 90% range | Closing line | Closing-line range | Fills per night | Live |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
+| Goal alert 6c, $25, 80 seconds | 151 | 26 | +22.9% | -8.6% to +56.1% | +5.1c | +1.4c to +8.2c | 0.66 | yes |
+| Goal alert 6c, $10, 80 seconds | 183 | 38 | +10.8% | -16.4% to +39.4% | +4.6c | +1.8c to +7.0c | 0.96 | |
+| Goal alert 4c, $25, 80 seconds | 396 | 73 | +13.7% | -1.5% to +31.1% | +4.2c | +2.7c to +5.8c | 1.84 | |
+| Goal alert 4c, $10, 80 seconds | 452 | 96 | +9.2% | -4.8% to +22.9% | +3.5c | +2.2c to +4.9c | 2.43 | |
+| Goal alert 6c, $25, 30 seconds | 332 | 70 | +0.6% | -16.7% to +17.0% | +6.0c | +4.8c to +7.2c | 1.77 | |
+| Goal alert 6c, $10, 30 seconds | 397 | 95 | +10.5% | -5.6% to +25.8% | +7.2c | +6.1c to +8.4c | 2.40 | |
+| Goal alert 4c, $25, 30 seconds | 572 | 135 | +0.2% | -11.0% to +12.7% | +4.5c | +3.4c to +5.5c | 3.41 | |
+| Goal alert 4c, $10, 30 seconds | 670 | 174 | +10.9% | -0.4% to +21.8% | +5.3c | +4.5c to +6.3c | 4.40 | |
+| Resting bid 6c, $25 | 424 | 74 | +16.6% | +0.1% to +35.4% | +7.2c | +5.8c to +8.6c | 1.87 | yes |
+| Resting bid 6c, $10 | 473 | 82 | +8.8% | -7.2% to +25.7% | +7.0c | +5.7c to +8.2c | 2.07 | |
+| Resting bid 4c, $25 | 778 | 153 | +4.6% | -6.1% to +15.2% | +4.9c | +3.9c to +5.9c | 3.87 | |
+| Resting bid 4c, $10 | 836 | 176 | +2.5% | -7.2% to +12.7% | +5.0c | +4.0c to +5.8c | 4.45 | |
+| Price jump 6c, $25 | 68 | 15 | +9.0% | | +11.8c | | 0.38 | |
+| Price jump 6c, $10 | 93 | 19 | +26.4% | | +14.6c | | 0.48 | |
+| Price jump 4c, $25 | 114 | 22 | +7.8% | -25.3% to +41.2% | +9.7c | +3.9c to +15.6c | 0.56 | yes |
+| Price jump 4c, $10 | 139 | 27 | +24.6% | -6.0% to +57.2% | +11.8c | +6.6c to +16.9c | 0.68 | |
+| Puck line 6c, $25 | 57 | 22 | +0.0% | -24.1% to +24.0% | +1.7c | | 0.56 | |
+| Puck line 6c, $10 | 95 | 29 | -3.5% | -25.5% to +18.4% | +1.6c | | 0.73 | |
+| Puck line 4c, $25 | 61 | 28 | -5.8% | -27.7% to +14.7% | +1.4c | | 0.71 | |
+| Puck line 4c, $10 | 102 | 42 | -1.1% | -19.9% to +15.9% | +1.3c | -0.3c to +2.8c | 1.06 | |
+| Period 2 winner at the start | 0 | 1 | -100% | | -10.2c | | 0.03 | |
+| Period 2 total at the start | 0 | 5 | +55.8% | | -4.8c | | 0.13 | |
+| Period winner after a goal in periods 1-2 | 0 | 113 | +36.2% | +26.6% to +45.7% | +15.0c | +11.6c to +18.1c | 2.85 | yes |
+
+The 30-second goal alert is the old study clock. Its closing line is positive, and its return range still includes zero. It was not allowed to put a row live. The live watcher cannot act that fast.
+
+Where more than one gap cleared, the wider gap won, and the larger size won a tie. That is why the goal alert is 6 cents and $25, not the 4 cent rows that also have a positive closing line, and why the price jump is $25 rather than $10.
+
+The puck line did not clear. Its return ranges include zero. The one closing-line range with enough bets also includes zero. It stays off.
+
+Period 2 at the start did not have enough bets. One winner bet and five total bets. Those stay off. There is still no 2025/26 tape for period markets.
+
+The period winner after a goal in periods 1 and 2 is the strong row. 113 bets, 100 wins, return +36.2%, and the whole range is above zero. The average fill was 66 cents against a model price of 84 cents, and no fill was above the bid. The period series charge takers only, so the resting bid paid no fee.
+
+## What went live
+
+Four new names, each starting at zero. The old frozen rules are unchanged.
+
+Goal alert 6c. Act at the later of 80 seconds after the goal and 30 seconds after we detect it. Buy the first taker ask in the next 30 seconds when it is more than 6 cents under the model, and only when $25 traded at or below that ask in the 60 seconds after we act. A second goal within 2 minutes cancels it. About 0.7 fills a night.
+
+Resting bid 6c. Forty-five seconds after the goal, bid the model minus 6 cents for 60 seconds. The fill is the first $25 printed at or below the bid. A second goal within 2 minutes cancels it. The 2026/27 return range clears zero by a tenth of a percent, from +0.1% to +35.4%. The closing line is +7.2 cents, and that range is +5.8 to +8.6 cents. About 1.9 fills a night.
+
+Price jump 4c. The 10 cent jump is unchanged. Forty-five seconds later, buy when the ask is more than 4 cents under the model and $25 trades at or below it within 60 seconds. The return range includes zero. It goes live because the closing-line range is +3.9 to +15.6 cents, on 22 bets. About 0.6 fills a night.
+
+Period winner after a goal in periods 1-2. The same 8 cent, $50 bid as the third-period winner, only for a goal in period 1 or period 2. About 2.9 fills a night.
+
+The strategy names in the log are `goal alert 6c`, `resting bid 6c`, `price jump 4c`, and `Period winner after a goal in periods 1-2`.
