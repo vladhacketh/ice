@@ -188,6 +188,53 @@ def test_finished_slate_is_not_live():
     check(log["wave8_summary"][paper_wave8.P1_TOTAL]["no_fills"] == 0, "a 4 Dec no-fill stayed in the live tally")
 
 
+def test_missed_final_game_stays_replay():
+    log = {
+        "edges": [],
+        "joined": {},
+        "games": {"9": {"opening": 0.55, "date": "2026-12-05"}},
+        "_wave8_force_replay": ["9"],
+    }
+    game = {
+        "id": 9,
+        "gameState": "OFF",
+        "gameDate": "2026-12-05",
+        "awayTeam": {"abbrev": "TBL"},
+        "homeTeam": {"abbrev": "OTT"},
+    }
+    check(paper_wave8.missed_final(log, game), "a booked final game we never joined was not a replay")
+    joined = dict(log)
+    joined["joined"] = {"9": "seen"}
+    check(not paper_wave8.missed_final(joined, game), "a game we watched was treated as missed")
+    paper_wave8._write(
+        log, game, paper_wave8.P1_TOTAL, "start", 1_000,
+        {"filled": False, "reason": "not 8 cents under"}, 1, "start",
+    )
+    check(log["edges"][-1]["replay"] is True, "a missed-game row was stored as live")
+    check(not log["edges"][-1]["bet"], "a missed-game no-fill became a live bet")
+    paper_wave8.tally(log)
+    row = log["wave8_summary"][paper_wave8.P1_TOTAL]
+    check(row["bets"] == 0 and row["decisions"] == 0, "a replay row entered the live tally")
+    pbp = {"plays": [{
+        "typeDescKey": "goal",
+        "eventId": 10,
+        "periodDescriptor": {"number": 3, "periodType": "REG"},
+        "timeInPeriod": "05:00",
+        "details": {"homeScore": 1, "awayScore": 0},
+    }]}
+    plays = [{
+        "scoringPlay": True,
+        "period": {"number": 3},
+        "clock": {"displayValue": "5:00"},
+        "homeScore": 1,
+        "awayScore": 0,
+        "wallclock": "2026-12-06T01:10:00Z",
+    }]
+    goals = paper_wave8._tape_goals(game, pbp, plays)
+    check(len(goals) == 1 and goals[0]["goal_time"], "the tape did not rebuild the goal clock")
+    check(goals[0]["event_id"] == 10, "the tape goal lost its event id")
+
+
 def test_rules_were_not_edited():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     check(text.count("Frozen on 3 December 2026") == 3, "an older frozen section was edited")
@@ -207,5 +254,6 @@ if __name__ == "__main__":
     test_cancel_and_clock_gates()
     test_period_start_clock()
     test_finished_slate_is_not_live()
+    test_missed_final_game_stays_replay()
     test_rules_were_not_edited()
     print("wave 8 live checks passed")
