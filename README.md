@@ -70,3 +70,17 @@ Period 1 total at the start. No goal is required. At the ESPN clock for the star
 Third-period winner after a goal. Only a third-period goal. The bid opens at that goal's ESPN wall clock. A trade on that same second does not count. The model is the same Poisson: period 3's 2,810 of the 7,707 goals, shrinking with the minutes left, and the goals already scored in the period count. The split is the same pregame home price. We post home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. A winner with under a minute left is not a bet. The horn is the end of period 3. The period's final score grades it.
 
 Each row is in the same `edges` list, with `strategy` set to `Period 1 total at the start` or `Third-period winner after a goal`. `bet` is true only on the one fill that counts for that game. The nightly tally prints both.
+
+## Wave 10 variants
+
+Frozen on 6 December 2026, after the backtest in `studies/wave10.md` and before any of these names had a live bet. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the schedule, or the kick branches. Nothing is sent and no order is placed. The tally for each new name starts at zero.
+
+Goal alert 6c. Same buy as the goal alert, with two changes. The gap is 6 cents, and $25 must trade at or below our ask. We act at the later of 80 seconds after the goal's wall clock and 30 seconds after we detect the goal, so a fast detection does not turn this into the 30-second clock. The first taker buy in the next 30 seconds is the price. A sale is not a fill. The $25 is counted over the 60 seconds after we act. A second goal within 2 minutes cancels the moment.
+
+Resting bid 6c. Forty-five seconds after the goal, bid the model minus 6 cents for 60 seconds. The last trade in the previous 3 minutes has to be more than 6 cents under the model. The fill is the first $25 printed at or below that bid, buys or sells. A second goal within 2 minutes cancels the moment.
+
+Price jump 4c. The jump itself is unchanged: 10 cents, previous trade 30 to 90 seconds old, and a goal within 2 minutes of the jump cancels it. Forty-five seconds later, buy when the ask is more than 4 cents under the model and $25 trades at or below that ask within 60 seconds.
+
+Period winner after a goal in periods 1-2. The same bid as the third-period winner, but only a goal in period 1 or period 2. Eight cents, $50, 60 seconds. The bid opens one second after the goal. Home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it.
+
+Each row is in the same `edges` list. The strategy names are `goal alert 6c`, `resting bid 6c`, `price jump 4c`, and `Period winner after a goal in periods 1-2`. `bet` is true only on the one fill that counts for that game. A moment that does not fill does not block a later moment of the same strategy. Dates before 6 December 2026 are not part of the live tally.
