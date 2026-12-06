@@ -201,12 +201,32 @@ def _have(log, game_id, strategy, replay: bool = False) -> bool:
     return False
 
 
-def _replay(game, outcome) -> bool:
-    """A row scored after the game was already over is not a live result."""
+def _replay(game, outcome, log=None) -> bool:
+    """A row scored after the game was already over is not a live result.
+
+    A game we booked and never joined is the same kind of replay. Its
+    rows stay out of the live tally.
+    """
+    if log is not None and str((game or {}).get("id")) in {
+        str(item) for item in (log.get("_wave8_force_replay") or [])
+    }:
+        return True
     date = (game or {}).get("gameDate") or ""
     if date and date < LIVE_FROM:
         return True
     return bool(outcome.get("_final"))
+
+
+def missed_final(log, game) -> bool:
+    """Booked on the slate, never joined, and already over."""
+    import alert
+
+    key = str(game.get("id"))
+    if key in (log.get("joined") or {}):
+        return False
+    if key not in (log.get("games") or {}) and game.get("id") not in (log.get("games") or {}):
+        return False
+    return (game.get("gameState") or "") in alert.FINAL_STATES
 
 
 def stamp_replays(log: dict) -> None:
@@ -248,7 +268,7 @@ def _write(log, game, strategy, moment, act, outcome, period, seen_key) -> bool:
                     return False
                 fees[series] = ["quadratic", 1.0]
         fee_type, multiplier = fees[series]
-    replay = _replay(game, outcome)
+    replay = _replay(game, outcome, log)
     outcome["replay"] = replay
     bet = not _have(log, game["id"], strategy, replay)
     log["edges"].append(_row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period))
@@ -515,6 +535,33 @@ def _finish_goal(log, game, goal, others, now, final, pbp, opening, horn) -> boo
     return wrote
 
 
+def _tape_goals(game, pbp, plays) -> list:
+    """Regulation goals off the final tape. Not written onto the live goal list."""
+    import alert
+
+    rows = []
+    for goal in alert.nhl_goals(pbp):
+        if not alert.regulation(goal):
+            continue
+        home = goal.get("home_score")
+        away = goal.get("away_score")
+        if home is None or away is None:
+            continue
+        wall = alert.match_wallclock(plays or [], int(goal["period"]), goal.get("clock") or "", int(home), int(away))
+        rows.append({
+            "game_id": game["id"],
+            "event_id": goal.get("event_id"),
+            "period": goal.get("period"),
+            "period_type": goal.get("period_type") or "",
+            "clock": goal.get("clock") or "",
+            "goal_time": int(wall) if wall is not None else None,
+            "home_score": int(home),
+            "away_score": int(away),
+        })
+    rows.sort(key=lambda item: (item.get("goal_time") is None, item.get("goal_time") or 0, str(item.get("event_id"))))
+    return rows
+
+
 def _one(log, game, now, tapes, pbps) -> None:
     import alert
     import nhl
@@ -532,6 +579,14 @@ def _one(log, game, now, tapes, pbps) -> None:
     _finish_start(log, game, now, final, plays, opening)
 
     goals = _third_goals(log, key)
+    forced = str(game["id"]) in {str(item) for item in (log.get("_wave8_force_replay") or [])}
+    if forced and not goals and final:
+        if key not in pbps:
+            try:
+                pbps[key] = nhl.fetch_play_by_play(game["id"])
+            except RuntimeError:
+                pbps[key] = None
+        goals = [row for row in _tape_goals(game, pbps.get(key), plays) if row.get("period") == 3]
     if not goals:
         seen = _seen(log, game["id"])
         if final and "none" not in seen["goals"]:
@@ -563,17 +618,31 @@ def advance(log: dict, games: list, now: float) -> None:
         joined = log.get("joined") or {}
         tapes = {}
         pbps = {}
+        force = []
+        chosen = []
         for game in games or []:
             key = str(game.get("id"))
-            if key not in joined:
-                continue
             if game.get("gameType") not in (None, 2):
                 continue
+            if key in joined:
+                chosen.append(game)
+                continue
+            if not missed_final(log, game):
+                continue
+            force.append(key)
+            booked = _info(log, key)
+            if not game.get("gameDate") and booked.get("date"):
+                game["gameDate"] = booked["date"]
+            chosen.append(game)
+        log["_wave8_force_replay"] = force
+        for game in chosen:
+            key = str(game.get("id"))
             try:
                 _one(log, game, now, tapes, pbps)
             except Exception as error:
                 log["wave8_error"] = f"{key}: {error}"[:300]
     finally:
+        log.pop("_wave8_force_replay", None)
         tally(log)
 
 
