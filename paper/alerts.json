@@ -3361,6 +3361,46 @@
       "away_score": 10,
       "alert_id": null,
       "skip": "no fill at the ask"
+    },
+    {
+      "game_id": 2026020476,
+      "event_id": 274,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "detect_time": 1796588978,
+      "detect_at": "2026-12-06T20:29:38Z",
+      "goal_time": 1796588890,
+      "goal_at": "2026-12-06T20:28:10Z",
+      "delay_seconds": 88,
+      "period": 1,
+      "period_type": "REG",
+      "clock": "11:59",
+      "situation": "1551",
+      "home_score": 1,
+      "away_score": 0,
+      "alert_id": null,
+      "skip": "no fill at the ask"
+    },
+    {
+      "game_id": 2026020476,
+      "event_id": 419,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "detect_time": 1796589725,
+      "detect_at": "2026-12-06T20:42:05Z",
+      "goal_time": 1796589674,
+      "goal_at": "2026-12-06T20:41:14Z",
+      "delay_seconds": 51,
+      "period": 1,
+      "period_type": "REG",
+      "clock": "19:07",
+      "situation": "1551",
+      "home_score": 1,
+      "away_score": 1,
+      "alert_id": null,
+      "skip": "no fill at the ask"
     }
   ],
   "pending": [],
@@ -3580,6 +3620,10 @@
       770,
       888,
       934
+    ],
+    "2026020476": [
+      274,
+      419
     ]
   },
   "joined": {
@@ -3606,7 +3650,8 @@
     "2026020465": "2026-12-05T18:06:41Z",
     "2026020466": "2026-12-05T19:08:15Z",
     "2026020467": "2026-12-05T20:07:46Z",
-    "2026020468": "2026-12-05T20:37:31Z"
+    "2026020468": "2026-12-05T20:37:31Z",
+    "2026020476": "2026-12-06T20:07:46Z"
   },
   "games": {
     "2026020445": {
@@ -4944,8 +4989,8 @@
     "roi": null,
     "roi_low": null,
     "roi_high": null,
-    "avg_detection_delay": 55.2,
-    "goals_seen": 168
+    "avg_detection_delay": 55.4,
+    "goals_seen": 170
   },
   "edges": [
     {
@@ -32723,6 +32768,332 @@
       "venue": "kalshi",
       "moment": "808",
       "replay": true
+    },
+    {
+      "id": "2026020476:Period 1 total at the start:start",
+      "strategy": "Period 1 total at the start",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:08:07Z",
+      "action_at": "2026-12-06T20:08:07Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "under",
+      "period": 1,
+      "ticker": "KXNHL1PTOTAL-26DEC06SJPIT-2",
+      "our_price": 0.403,
+      "price": null,
+      "fair": 0.483,
+      "gap": 0.093,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "start",
+      "replay": false
+    },
+    {
+      "id": "2026020476:resting bid:274",
+      "strategy": "resting bid",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:28:10Z",
+      "detect_at": "2026-12-06T20:29:38Z",
+      "action_at": "2026-12-06T20:28:55Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.7307,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "kalshi": {
+        "filled": false,
+        "our_price": null,
+        "price": null,
+        "fair": 0.7307,
+        "reason": "not 8 cents under the model",
+        "fill_at": null,
+        "fee": null
+      }
+    },
+    {
+      "id": "2026020476:kalshi moneyline:274",
+      "strategy": "kalshi moneyline",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:28:10Z",
+      "detect_at": "2026-12-06T20:29:38Z",
+      "action_at": "2026-12-06T20:28:55Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.7307,
+      "filled": false,
+      "reason": "not 8 cents under the model",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null
+    },
+    {
+      "id": "2026020476:puck line:274",
+      "strategy": "puck line",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:28:10Z",
+      "detect_at": "2026-12-06T20:29:38Z",
+      "action_at": "2026-12-06T20:28:55Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.461,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "line_side": "home"
+    },
+    {
+      "id": "2026020476:period winner:274",
+      "strategy": "period winner",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:28:10Z",
+      "detect_at": "2026-12-06T20:29:38Z",
+      "action_at": "2026-12-06T20:29:38Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "away",
+      "period": 1,
+      "ticker": "KXNHL1P-26DEC06SJPIT-SJ",
+      "our_price": 0.8907,
+      "price": null,
+      "fair": 0.9707,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020476:period total:274",
+      "strategy": "period total",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:28:10Z",
+      "detect_at": "2026-12-06T20:29:38Z",
+      "action_at": "2026-12-06T20:29:38Z",
+      "fill_at": null,
+      "side": "yes",
+      "label": "over",
+      "period": 1,
+      "ticker": "KXNHL1PTOTAL-26DEC06SJPIT-2",
+      "our_price": 0.4208,
+      "price": null,
+      "fair": 0.5008,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020476:resting bid:419",
+      "strategy": "resting bid",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:41:14Z",
+      "detect_at": "2026-12-06T20:42:05Z",
+      "action_at": "2026-12-06T20:41:59Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.5542,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "kalshi": {
+        "filled": false,
+        "our_price": null,
+        "price": null,
+        "fair": 0.5542,
+        "reason": "not 8 cents under the model",
+        "fill_at": null,
+        "fee": null
+      }
+    },
+    {
+      "id": "2026020476:period winner:419",
+      "strategy": "period winner",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:41:14Z",
+      "detect_at": "2026-12-06T20:42:05Z",
+      "action_at": "2026-12-06T20:42:05Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 1,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "filled": false,
+      "reason": "under 1 minute left",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020476:period total:419",
+      "strategy": "period total",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:41:14Z",
+      "detect_at": "2026-12-06T20:42:05Z",
+      "action_at": "2026-12-06T20:42:05Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 1,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "filled": false,
+      "reason": "already decided",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020476:kalshi moneyline:419",
+      "strategy": "kalshi moneyline",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:41:14Z",
+      "detect_at": "2026-12-06T20:42:05Z",
+      "action_at": "2026-12-06T20:41:59Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.5542,
+      "filled": false,
+      "reason": "not 8 cents under the model",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null
+    },
+    {
+      "id": "2026020476:puck line:419",
+      "strategy": "puck line",
+      "game_id": 2026020476,
+      "away": "SJS",
+      "home": "PIT",
+      "date": "2026-12-06",
+      "event_at": "2026-12-06T20:41:14Z",
+      "detect_at": "2026-12-06T20:42:05Z",
+      "action_at": "2026-12-06T20:41:59Z",
+      "fill_at": null,
+      "side": "no",
+      "our_price": 0.6626,
+      "price": null,
+      "fair": 0.7426,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "line_side": "home"
     }
   ],
   "edge_decided": {
@@ -33186,14 +33557,22 @@
       "final_at": 1796512178,
       "jumps_closed": true,
       "closed": true
+    },
+    "2026020476": {
+      "rest": [
+        "274",
+        "419"
+      ],
+      "jump": [],
+      "jump_cursor": 1796590426
     }
   },
   "edge_summary": {
     "resting bid": {
-      "decisions": 167,
+      "decisions": 169,
       "bets": 0,
       "fills": 0,
-      "no_fills": 167,
+      "no_fills": 169,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -33327,14 +33706,18 @@
         "794",
         "808"
       ]
+    },
+    "2026020476": {
+      "start": true,
+      "goals": []
     }
   },
   "wave8_summary": {
     "Period 1 total at the start": {
-      "decisions": 5,
+      "decisions": 6,
       "bets": 0,
       "fills": 0,
-      "no_fills": 5,
+      "no_fills": 6,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -33354,7 +33737,7 @@
     }
   },
   "edge_rules": "Paper only. Resting bid after a goal, and a price jump with no goal. Frozen on 3 December 2026. The rules are in the README. One bet per game per strategy. The goal alert's own rows are separate.",
-  "edge_waiting": false,
+  "edge_waiting": true,
   "period_decided": {
     "2026020445": {
       "winner": [
@@ -33833,6 +34216,16 @@
         "888",
         "934"
       ]
+    },
+    "2026020476": {
+      "winner": [
+        "274",
+        "419"
+      ],
+      "total": [
+        "274",
+        "419"
+      ]
     }
   },
   "period_rules": "Paper only. Period winner and period total after a goal we see arrive. Frozen on 3 December 2026. The rules are in the README. Bid the Poisson model minus 8 cents for 60 seconds. Fill on later trades at or below the bid once $50 prints there. Skip a total once the period already has 2 goals. One bet per game per strategy. The goal alert's own rows are separate.",
@@ -34301,6 +34694,21 @@
       "rest": 0,
       "home": "VAN",
       "away": "DAL"
+    },
+    "2026020476": {
+      "game_id": 2026020476,
+      "date": "2026-12-06",
+      "home_win": 1,
+      "scored": true,
+      "elo": 0.11840118448548764,
+      "xg": 0.044171862764638636,
+      "pp": 0.026016859193332853,
+      "pk": 0.04374700884259175,
+      "pen": 0.3414844478875114,
+      "gsax_expected": -0.11402259175280674,
+      "rest": 0,
+      "home": "PIT",
+      "away": "SJS"
     }
   },
   "period_applied": [
@@ -35409,6 +35817,31 @@
         "3": "KXNHL3PTOTAL-26DEC05WSHCGY-2"
       },
       "complete": true
+    },
+    "2026020476": {
+      "winner": {
+        "1": {
+          "tie": "KXNHL1P-26DEC06SJPIT-TIE",
+          "away": "KXNHL1P-26DEC06SJPIT-SJ",
+          "home": "KXNHL1P-26DEC06SJPIT-PIT"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC06SJPIT-PIT",
+          "away": "KXNHL2P-26DEC06SJPIT-SJ",
+          "tie": "KXNHL2P-26DEC06SJPIT-TIE"
+        },
+        "3": {
+          "home": "KXNHL3P-26DEC06SJPIT-PIT",
+          "away": "KXNHL3P-26DEC06SJPIT-SJ",
+          "tie": "KXNHL3P-26DEC06SJPIT-TIE"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC06SJPIT-2",
+        "2": "KXNHL2PTOTAL-26DEC06SJPIT-2",
+        "3": "KXNHL3PTOTAL-26DEC06SJPIT-2"
+      },
+      "complete": true
     }
   },
   "period_fees": {
@@ -35439,10 +35872,10 @@
   },
   "period_summary": {
     "period winner": {
-      "decisions": 167,
+      "decisions": 169,
       "bets": 5,
       "fills": 6,
-      "no_fills": 161,
+      "no_fills": 163,
       "open": 0,
       "settled": 5,
       "roi": 0.5962,
@@ -35450,10 +35883,10 @@
       "roi_high": null
     },
     "period total": {
-      "decisions": 167,
+      "decisions": 169,
       "bets": 6,
       "fills": 6,
-      "no_fills": 161,
+      "no_fills": 163,
       "open": 0,
       "settled": 6,
       "roi": 0.5352,
@@ -35963,6 +36396,16 @@
         "934"
       ],
       "final_at": 1796512178
+    },
+    "2026020476": {
+      "kalshi moneyline": [
+        "274",
+        "419"
+      ],
+      "puck line": [
+        "274",
+        "419"
+      ]
     }
   },
   "line_markets": {
@@ -36205,6 +36648,16 @@
       "no_token": "96613722348531401491832704544594630047782872696319375295321059934255964601528",
       "fee_rate": 0.05,
       "taker_only": true
+    },
+    "2026020476": {
+      "missing": false,
+      "complete": true,
+      "side": "home",
+      "condition": "0xcb112e4c73d51cc0989e96c342a0099920211240676409f36aaa675dd391b0d1",
+      "yes_token": "7799958225457961518728335449655724663961591899712833577961650685251325333296",
+      "no_token": "91900554927380140942739254519705449970939548752836328755154996591865728127895",
+      "fee_rate": 0.05,
+      "taker_only": true
     }
   },
   "line_rules": "Paper only. Kalshi full-game moneyline and Polymarket puck line -1.5 after a goal we see arrive. Frozen on 3 December 2026. The rules are in the README. Act 45 seconds after the goal, bid fair minus 8 cents for 60 seconds, and fill only when later trades cross that bid and $50 prints at or below it. Skip a side the score has already decided. One bet per game per strategy. The goal alert's own rows are separate.",
@@ -36216,10 +36669,10 @@
   },
   "line_summary": {
     "kalshi moneyline": {
-      "decisions": 167,
+      "decisions": 169,
       "bets": 2,
       "fills": 3,
-      "no_fills": 164,
+      "no_fills": 166,
       "open": 0,
       "settled": 2,
       "roi": -1.015,
@@ -36227,10 +36680,10 @@
       "roi_high": null
     },
     "puck line": {
-      "decisions": 167,
+      "decisions": 169,
       "bets": 0,
       "fills": 0,
-      "no_fills": 167,
+      "no_fills": 169,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -36637,6 +37090,31 @@
         "1": "KXNHL1PTOTAL-26DEC05DALVAN-2",
         "2": "KXNHL2PTOTAL-26DEC05DALVAN-2",
         "3": "KXNHL3PTOTAL-26DEC05DALVAN-2"
+      },
+      "complete": true
+    },
+    "2026020476": {
+      "winner": {
+        "1": {
+          "tie": "KXNHL1P-26DEC06SJPIT-TIE",
+          "away": "KXNHL1P-26DEC06SJPIT-SJ",
+          "home": "KXNHL1P-26DEC06SJPIT-PIT"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC06SJPIT-PIT",
+          "away": "KXNHL2P-26DEC06SJPIT-SJ",
+          "tie": "KXNHL2P-26DEC06SJPIT-TIE"
+        },
+        "3": {
+          "home": "KXNHL3P-26DEC06SJPIT-PIT",
+          "away": "KXNHL3P-26DEC06SJPIT-SJ",
+          "tie": "KXNHL3P-26DEC06SJPIT-TIE"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC06SJPIT-2",
+        "2": "KXNHL2PTOTAL-26DEC06SJPIT-2",
+        "3": "KXNHL3PTOTAL-26DEC06SJPIT-2"
       },
       "complete": true
     }
