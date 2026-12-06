@@ -552,11 +552,17 @@ def records_for(game: dict, now: float):
     goals = list(game.get("goals") or [])
     goals.sort(key=lambda goal: goal.get("detect_time") or goal.get("goal_time") or 0)
 
-    def add(strategy, event_id, event_at, action_at, detect_at, outcome, maker, book):
+    def add(strategy, event_id, event_at, action_at, detect_at, outcome, maker, book, detected=None, honest=None):
         bet = bool(outcome.get("filled")) and not have[strategy]
         if outcome.get("filled"):
             have[strategy] = True
-        rows.append(_row(strategy, game, event_id, event_at, action_at, detect_at, outcome, maker, bet, book))
+        row = _row(strategy, game, event_id, event_at, action_at, detect_at, outcome, maker, bet, book)
+        if strategy in (REST, JUMP):
+            import paper_honest
+            when = detect_at if strategy == REST else detected
+            scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}
+            paper_honest.attach(row, when, scored)
+        rows.append(row)
 
     for goal in goals:
         event_id = event_key(goal)
@@ -598,9 +604,17 @@ def records_for(game: dict, now: float):
         )
         act = int(moment) + ACT_DELAY
         horn = game.get("game_end") if game.get("final") else None
+        detect = goal.get("detect_time")
+        if detect is not None and not give_up and not __import__("paper_honest").ready(now, detect, horn):
+            waiting = True
+            break
         outcome = decide_rest(trades, model, act, horn)
         book = None if kalshi_trades is None else decide_rest(kalshi_trades, model, act, horn)
-        add(REST, event_id, moment, act, goal.get("detect_time"), outcome, True, book)
+        import paper_honest
+        honest = None
+        if detect is not None:
+            honest = decide_rest(paper_honest.fills_after(trades, detect), model, int(detect), horn)
+        add(REST, event_id, moment, act, detect, outcome, True, book, honest=honest)
 
     faceoff = game.get("faceoff")
     reg_end = game.get("reg_end")
@@ -642,6 +656,16 @@ def records_for(game: dict, now: float):
             new_cursor = stamp
             blocked_cursor = True
             break
+        seen_map = game.setdefault("jump_seen", {})
+        if jump_id not in seen_map:
+            seen_map[jump_id] = int(now)
+        detected = int(seen_map[jump_id])
+        horn_now = game.get("game_end") if game.get("final") else None
+        if not give_up and not __import__("paper_honest").ready(now, detected, horn_now):
+            waiting = True
+            new_cursor = stamp
+            blocked_cursor = True
+            break
         uncertain = False
         for goal in open_goals:
             detect = goal.get("detect_time")
@@ -654,17 +678,17 @@ def records_for(game: dict, now: float):
             blocked_cursor = True
             break
         if mark["blocked"]:
-            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank("a goal within 2 minutes"), False, None)
+            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank("a goal within 2 minutes"), False, None, detected=detected)
             continue
         if uncertain:
-            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank("no wall clock on a nearby goal"), False, None)
+            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank("no wall clock on a nearby goal"), False, None, detected=detected)
             continue
         play, why = state_before(game.get("plays") or [], stamp)
         if play is None:
-            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank(why), False, None)
+            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank(why), False, None, detected=detected)
             continue
         if game.get("strength") is None:
-            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank("no opening price"), False, None)
+            add(JUMP, jump_id, stamp, stamp + ACT_DELAY, None, _blank("no opening price"), False, None, detected=detected)
             continue
         model = fair_at(
             game.get("strength"), play["period"], play["clock"], play["home"], play["away"], game.get("timeline"),
@@ -673,7 +697,9 @@ def records_for(game: dict, now: float):
         horn = game.get("game_end") if game.get("final") else None
         outcome = decide_taker(trades, model, act, horn)
         book = None if kalshi_trades is None else decide_taker(kalshi_trades, model, act, horn)
-        add(JUMP, jump_id, stamp, act, None, outcome, False, book)
+        import paper_honest
+        honest = decide_taker(paper_honest.fills_after(trades, detected), model, detected, horn)
+        add(JUMP, jump_id, stamp, act, None, outcome, False, book, detected=detected, honest=honest)
     if not blocked_cursor:
         new_cursor = max(cursor or 0, ready_through)
     game["new_cursor"] = new_cursor
@@ -692,6 +718,7 @@ def _decided(log: dict, key: str) -> dict:
         store[key] = row
     row.setdefault("rest", [])
     row.setdefault("jump", [])
+    row.setdefault("jump_seen", {})
     return row
 
 
@@ -866,10 +893,15 @@ def _one(log, game, now, multiplier, alert) -> bool:
                 continue
             moment = int(goal["goal_time"])
             try:
+                end = moment + ACT_DELAY + FILL_WINDOW + 5
+                for goal_row in goals:
+                    if event_key(goal_row) == event_key(goal) and goal_row.get("detect_time") is not None:
+                        import paper_honest
+                        end = paper_honest.cover_end(end, goal_row.get("detect_time"))
                 part, complete, kay = _pull(
                     alert, info,
                     moment + ACT_DELAY - STALE_SECONDS - 5,
-                    moment + ACT_DELAY + FILL_WINDOW + 5,
+                    end,
                 )
             except RuntimeError:
                 part, complete, kay = None, False, None
@@ -913,6 +945,7 @@ def _one(log, game, now, multiplier, alert) -> bool:
         "cursor": cursor,
         "skip_rest": decided["rest"],
         "skip_jump": decided["jump"],
+        "jump_seen": decided.setdefault("jump_seen", {}),
         "have_rest": _have(log, game["id"], REST),
         "have_jump": _have(log, game["id"], JUMP),
         "jump_tape_ok": jump_tape_ok,
