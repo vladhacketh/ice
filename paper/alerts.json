@@ -4101,6 +4101,66 @@
       "away_score": 3,
       "alert_id": null,
       "skip": "no fill at the ask"
+    },
+    {
+      "game_id": 2026020482,
+      "event_id": 447,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "detect_time": 1796670528,
+      "detect_at": "2026-12-07T19:08:48Z",
+      "goal_time": 1796670440,
+      "goal_at": "2026-12-07T19:07:20Z",
+      "delay_seconds": 88,
+      "period": 2,
+      "period_type": "REG",
+      "clock": "01:38",
+      "situation": "1551",
+      "home_score": 0,
+      "away_score": 1,
+      "alert_id": null,
+      "skip": "no fill at the ask"
+    },
+    {
+      "game_id": 2026020482,
+      "event_id": 557,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "detect_time": 1796670943,
+      "detect_at": "2026-12-07T19:15:43Z",
+      "goal_time": 1796670878,
+      "goal_at": "2026-12-07T19:14:38Z",
+      "delay_seconds": 65,
+      "period": 2,
+      "period_type": "REG",
+      "clock": "06:23",
+      "situation": "1551",
+      "home_score": 1,
+      "away_score": 1,
+      "alert_id": null,
+      "skip": "no fill at the ask"
+    },
+    {
+      "game_id": 2026020482,
+      "event_id": 1209,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "detect_time": 1796676977,
+      "detect_at": "2026-12-07T20:56:17Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 5,
+      "period_type": "SO",
+      "clock": "00:00",
+      "situation": "0101",
+      "home_score": 1,
+      "away_score": 1,
+      "alert_id": null,
+      "skip": "not regulation"
     }
   ],
   "pending": [],
@@ -4369,6 +4429,11 @@
       960,
       993,
       1000
+    ],
+    "2026020482": [
+      447,
+      557,
+      1209
     ]
   },
   "joined": {
@@ -4401,7 +4466,8 @@
     "2026020479": "2026-12-07T00:05:02Z",
     "2026020478": "2026-12-07T00:10:31Z",
     "2026020480": "2026-12-07T01:04:45Z",
-    "2026020481": "2026-12-07T01:07:27Z"
+    "2026020481": "2026-12-07T01:07:27Z",
+    "2026020482": "2026-12-07T18:31:12Z"
   },
   "games": {
     "2026020445": {
@@ -4995,6 +5061,22 @@
       "strength": -0.11895214506012053,
       "ticker": "KXNHLGAME-26DEC06BUFSEA-SEA",
       "espn_id": "401892876"
+    },
+    "2026020482": {
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "start": "2026-12-07T18:00:00Z",
+      "token": "86106818153783645717406178617550379301609796633307344792405291701176775512392",
+      "away_token": "93613020468602336356813498223869136933939657137948895639369116595106129320731",
+      "condition": "0xe227e1e9775b81bdaa3001f728c10217df4b23cf652db4486590767c38218044",
+      "fee_rate": 0.05,
+      "taker_only": true,
+      "opening": 0.405,
+      "strength": -0.09783625542922891,
+      "ticker": "KXNHLGAME-26DEC07COLNYI-NYI",
+      "espn_id": "401892877"
     }
   },
   "runs": [
@@ -5825,6 +5907,25 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched NSH at STL, OTT at MTL, EDM at CHI, WPG at ANA, BUF at SEA. New goals: 7. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-07T20:57:44Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 0,
+      "games": [
+        {
+          "id": 2026020482,
+          "away": "COL",
+          "home": "NYI",
+          "state": "FINAL",
+          "start": "2026-12-07T18:00:00Z"
+        }
+      ],
+      "goals_seen": 3,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "Watched COL at NYI. New goals: 3. Alerts opened: 0."
     }
   ],
   "summary": {
@@ -5833,8 +5934,8 @@
     "roi": null,
     "roi_low": null,
     "roi_high": null,
-    "avg_detection_delay": 58.8,
-    "goals_seen": 205
+    "avg_detection_delay": 59.0,
+    "goals_seen": 208
   },
   "edges": [
     {
@@ -46576,6 +46677,724 @@
         "our_price": null,
         "side": null
       }
+    },
+    {
+      "id": "2026020482:Period 1 total at the start:start",
+      "strategy": "Period 1 total at the start",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T18:08:43Z",
+      "action_at": "2026-12-07T18:08:43Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 1,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "not 8 cents under",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "start",
+      "replay": false,
+      "detected_at": "2026-12-07T18:31:12Z",
+      "fill_at_detection": {
+        "filled": true,
+        "price": 0.2369,
+        "fill_at": "2026-12-07T18:31:58Z",
+        "reason": null,
+        "our_price": 0.437,
+        "side": "yes"
+      }
+    },
+    {
+      "id": "2026020482:resting bid:447",
+      "strategy": "resting bid",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:04Z",
+      "fill_at": null,
+      "side": "away",
+      "our_price": 0.6837,
+      "price": null,
+      "fair": 0.7637,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "kalshi": {
+        "filled": false,
+        "our_price": null,
+        "price": null,
+        "fair": 0.2363,
+        "reason": "not 8 cents under the model",
+        "fill_at": null,
+        "fee": null
+      },
+      "detected_at": "2026-12-07T19:08:48Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.6837,
+        "side": "away"
+      }
+    },
+    {
+      "id": "2026020482:period winner:447",
+      "strategy": "period winner",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:48Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "home",
+      "period": 2,
+      "ticker": "KXNHL2P-26DEC07COLNYI-NYI",
+      "our_price": 0.817,
+      "price": null,
+      "fair": 0.897,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020482:period total:447",
+      "strategy": "period total",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:48Z",
+      "fill_at": null,
+      "side": "yes",
+      "label": "over",
+      "period": 2,
+      "ticker": "KXNHL2PTOTAL-26DEC07COLNYI-2",
+      "our_price": 0.7605,
+      "price": null,
+      "fair": 0.8405,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020482:resting bid 6c:447",
+      "strategy": "resting bid 6c",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:04Z",
+      "fill_at": null,
+      "side": "away",
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": 0.7037,
+      "price": null,
+      "fair": 0.7637,
+      "gap": 0.1837,
+      "filled": false,
+      "reason": "less than $25 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket",
+      "detected_at": "2026-12-07T19:08:48Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $25 traded at our price",
+        "our_price": 0.7037,
+        "side": "away"
+      }
+    },
+    {
+      "id": "2026020482:Period winner after a goal in periods 1-2:447",
+      "strategy": "Period winner after a goal in periods 1-2",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:20Z",
+      "detect_at": null,
+      "action_at": "2026-12-07T19:07:20Z",
+      "fill_at": null,
+      "side": "yes",
+      "label": "away",
+      "period": 2,
+      "ticker": "KXNHL2P-26DEC07COLNYI-COL",
+      "our_price": 0.6318,
+      "price": null,
+      "fair": 0.7118,
+      "gap": 0.1718,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi",
+      "detected_at": "2026-12-07T19:08:48Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.8264,
+        "side": "no"
+      }
+    },
+    {
+      "id": "2026020482:Period winner after a goal P1-2 at detection:447",
+      "strategy": "Period winner after a goal P1-2 at detection",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:08:48Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:48Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "home",
+      "period": 2,
+      "ticker": "KXNHL2P-26DEC07COLNYI-NYI",
+      "our_price": 0.8264,
+      "price": null,
+      "fair": 0.9064,
+      "gap": 0.1764,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket",
+      "detected_at": "2026-12-07T19:08:48Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.8264,
+        "side": "no"
+      }
+    },
+    {
+      "id": "2026020482:kalshi moneyline:447",
+      "strategy": "kalshi moneyline",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:04Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.2363,
+      "filled": false,
+      "reason": "not 8 cents under the model",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "detected_at": "2026-12-07T19:08:48Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "not 8 cents under the model",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020482:puck line:447",
+      "strategy": "puck line",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:08:04Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.064,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "line_side": "home",
+      "detected_at": "2026-12-07T19:08:48Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no trade in the previous 3 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020482:goal alert 6c:447",
+      "strategy": "goal alert 6c",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:07:19Z",
+      "detect_at": "2026-12-07T19:08:48Z",
+      "action_at": "2026-12-07T19:09:18Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.2363,
+      "gap": null,
+      "filled": false,
+      "reason": "no ask after we could act",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020482:resting bid:557",
+      "strategy": "resting bid",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:23Z",
+      "fill_at": null,
+      "side": "home",
+      "our_price": 0.3475,
+      "price": null,
+      "fair": 0.4275,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "kalshi": {
+        "filled": false,
+        "our_price": null,
+        "price": null,
+        "fair": 0.4275,
+        "reason": "not 8 cents under the model",
+        "fill_at": null,
+        "fee": null
+      },
+      "detected_at": "2026-12-07T19:15:43Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.3475,
+        "side": "home"
+      }
+    },
+    {
+      "id": "2026020482:period winner:557",
+      "strategy": "period winner",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:43Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "home",
+      "period": 2,
+      "ticker": "KXNHL2P-26DEC07COLNYI-NYI",
+      "our_price": 0.6409,
+      "price": null,
+      "fair": 0.7209,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020482:period total:557",
+      "strategy": "period total",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:43Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 2,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "filled": false,
+      "reason": "already decided",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020482:resting bid 6c:557",
+      "strategy": "resting bid 6c",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:23Z",
+      "fill_at": null,
+      "side": "home",
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": 0.3675,
+      "price": null,
+      "fair": 0.4275,
+      "gap": 0.1775,
+      "filled": false,
+      "reason": "less than $25 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket",
+      "detected_at": "2026-12-07T19:15:43Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $25 traded at our price",
+        "our_price": 0.3675,
+        "side": "home"
+      }
+    },
+    {
+      "id": "2026020482:Period winner after a goal in periods 1-2:557",
+      "strategy": "Period winner after a goal in periods 1-2",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:39Z",
+      "detect_at": null,
+      "action_at": "2026-12-07T19:14:39Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "away",
+      "period": 2,
+      "ticker": "KXNHL2P-26DEC07COLNYI-COL",
+      "our_price": 0.5722,
+      "price": null,
+      "fair": 0.6522,
+      "gap": 0.2122,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi",
+      "detected_at": "2026-12-07T19:15:43Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.3081,
+        "side": "yes"
+      }
+    },
+    {
+      "id": "2026020482:Period winner after a goal P1-2 at detection:557",
+      "strategy": "Period winner after a goal P1-2 at detection",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:15:43Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:43Z",
+      "fill_at": null,
+      "side": "yes",
+      "label": "tie",
+      "period": 2,
+      "ticker": "KXNHL2P-26DEC07COLNYI-TIE",
+      "our_price": 0.3081,
+      "price": null,
+      "fair": 0.3881,
+      "gap": 0.1281,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket",
+      "detected_at": "2026-12-07T19:15:43Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.3081,
+        "side": "yes"
+      }
+    },
+    {
+      "id": "2026020482:kalshi moneyline:557",
+      "strategy": "kalshi moneyline",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:23Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.4275,
+      "filled": false,
+      "reason": "not 8 cents under the model",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "detected_at": "2026-12-07T19:15:43Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "not 8 cents under the model",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020482:puck line:557",
+      "strategy": "puck line",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:15:23Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.1471,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "line_side": "home",
+      "detected_at": "2026-12-07T19:15:43Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no trade in the previous 3 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020482:goal alert 6c:557",
+      "strategy": "goal alert 6c",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": "2026-12-07T19:14:38Z",
+      "detect_at": "2026-12-07T19:15:43Z",
+      "action_at": "2026-12-07T19:16:13Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.4275,
+      "gap": null,
+      "filled": false,
+      "reason": "no ask after we could act",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020482:Third-period winner after a goal:none",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020482,
+      "away": "COL",
+      "home": "NYI",
+      "date": "2026-12-07",
+      "event_at": null,
+      "action_at": null,
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 3,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no third-period goal",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "none",
+      "replay": false,
+      "detected_at": null,
+      "fill_at_detection": {
+        "filled": false,
+        "reason": "no detection time"
+      }
     }
   ],
   "edge_decided": {
@@ -47177,14 +47996,26 @@
       "final_at": 1796614861,
       "jumps_closed": true,
       "closed": true
+    },
+    "2026020482": {
+      "rest": [
+        "447",
+        "557"
+      ],
+      "jump": [],
+      "jump_seen": {},
+      "jump_cursor": 1796676127,
+      "final_at": 1796677057,
+      "jumps_closed": true,
+      "closed": true
     }
   },
   "edge_summary": {
     "resting bid": {
-      "decisions": 203,
+      "decisions": 205,
       "bets": 0,
       "fills": 0,
-      "no_fills": 203,
+      "no_fills": 205,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -47362,14 +48193,21 @@
         "993",
         "1000"
       ]
+    },
+    "2026020482": {
+      "start": true,
+      "goals": [
+        "none"
+      ],
+      "start_seen": 1796668272
     }
   },
   "wave8_summary": {
     "Period 1 total at the start": {
-      "decisions": 11,
+      "decisions": 12,
       "bets": 1,
       "fills": 1,
-      "no_fills": 10,
+      "no_fills": 11,
       "open": 0,
       "settled": 1,
       "roi": -1.0,
@@ -47377,10 +48215,10 @@
       "roi_high": null
     },
     "Third-period winner after a goal": {
-      "decisions": 26,
+      "decisions": 27,
       "bets": 2,
       "fills": 4,
-      "no_fills": 22,
+      "no_fills": 23,
       "open": 0,
       "settled": 2,
       "roi": -0.076,
@@ -47976,6 +48814,16 @@
         "993",
         "1000"
       ]
+    },
+    "2026020482": {
+      "winner": [
+        "447",
+        "557"
+      ],
+      "total": [
+        "447",
+        "557"
+      ]
     }
   },
   "period_rules": "Paper only. Period winner and period total after a goal we see arrive. Frozen on 3 December 2026. The rules are in the README. Bid the Poisson model minus 8 cents for 60 seconds. Fill on later trades at or below the bid once $50 prints there. Skip a total once the period already has 2 goals. One bet per game per strategy. The goal alert's own rows are separate.",
@@ -48534,6 +49382,66 @@
       "rest": 0,
       "home": "SEA",
       "away": "BUF"
+    },
+    "2026020482": {
+      "game_id": 2026020482,
+      "date": "2026-12-07",
+      "home_win": 0,
+      "scored": true,
+      "elo": -0.529320424241131,
+      "xg": -0.021244535182296742,
+      "pp": -0.01295886880258379,
+      "pk": -0.04111415614389313,
+      "pen": 0.2016806722689073,
+      "gsax_expected": 0.11047375332596765,
+      "rest": 0,
+      "home": "NYI",
+      "away": "COL"
+    },
+    "2026020483": {
+      "game_id": 2026020483,
+      "date": "2026-12-07",
+      "home_win": 0,
+      "scored": true,
+      "elo": 0.49155321113204903,
+      "xg": 0.08076346128100526,
+      "pp": 0.01583185292084724,
+      "pk": 0.06317719906246522,
+      "pen": -0.8558020769283323,
+      "gsax_expected": 0.4798441103605733,
+      "rest": 0,
+      "home": "TBL",
+      "away": "CBJ"
+    },
+    "2026020484": {
+      "game_id": 2026020484,
+      "date": "2026-12-07",
+      "home_win": 0,
+      "scored": true,
+      "elo": -0.4086730933363833,
+      "xg": -0.03578990859300668,
+      "pp": -0.0048233777046521875,
+      "pk": 0.03714401842370496,
+      "pen": -0.5693511093461776,
+      "gsax_expected": -0.14344427342540006,
+      "rest": 0,
+      "home": "NYR",
+      "away": "NJD"
+    },
+    "2026020485": {
+      "game_id": 2026020485,
+      "date": "2026-12-07",
+      "home_win": 0,
+      "scored": true,
+      "elo": -0.8829043715968647,
+      "xg": -0.10333508506732253,
+      "pp": 0.0261014806442271,
+      "pk": -0.10182946890890543,
+      "pen": 0.21855606048179022,
+      "gsax_expected": -0.5786638025814164,
+      "rest": 0,
+      "home": "VAN",
+      "away": "WSH"
     }
   },
   "period_applied": [
@@ -49147,6 +50055,24 @@
         "rest": 0,
         "home": "SEA",
         "away": "BUF"
+      }
+    },
+    {
+      "game_id": 2026020482,
+      "row": {
+        "game_id": 2026020482,
+        "date": "2026-12-07",
+        "home_win": 0,
+        "scored": true,
+        "elo": -0.529320424241131,
+        "xg": -0.021244535182296742,
+        "pp": -0.01295886880258379,
+        "pk": -0.04111415614389313,
+        "pen": 0.2016806722689073,
+        "gsax_expected": 0.11047375332596765,
+        "rest": 0,
+        "home": "NYI",
+        "away": "COL"
       }
     }
   ],
@@ -49900,6 +50826,31 @@
         "3": "KXNHL3PTOTAL-26DEC06BUFSEA-2"
       },
       "complete": true
+    },
+    "2026020482": {
+      "winner": {
+        "1": {
+          "home": "KXNHL1P-26DEC07COLNYI-NYI",
+          "away": "KXNHL1P-26DEC07COLNYI-COL",
+          "tie": "KXNHL1P-26DEC07COLNYI-TIE"
+        },
+        "2": {
+          "home": "KXNHL2P-26DEC07COLNYI-NYI",
+          "away": "KXNHL2P-26DEC07COLNYI-COL",
+          "tie": "KXNHL2P-26DEC07COLNYI-TIE"
+        },
+        "3": {
+          "tie": "KXNHL3P-26DEC07COLNYI-TIE",
+          "away": "KXNHL3P-26DEC07COLNYI-COL",
+          "home": "KXNHL3P-26DEC07COLNYI-NYI"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC07COLNYI-2",
+        "2": "KXNHL2PTOTAL-26DEC07COLNYI-2",
+        "3": "KXNHL3PTOTAL-26DEC07COLNYI-2"
+      },
+      "complete": true
     }
   },
   "period_fees": {
@@ -49930,10 +50881,10 @@
   },
   "period_summary": {
     "period winner": {
-      "decisions": 203,
+      "decisions": 205,
       "bets": 7,
       "fills": 9,
-      "no_fills": 194,
+      "no_fills": 196,
       "open": 0,
       "settled": 7,
       "roi": 0.5922,
@@ -49941,10 +50892,10 @@
       "roi_high": null
     },
     "period total": {
-      "decisions": 203,
+      "decisions": 205,
       "bets": 6,
       "fills": 6,
-      "no_fills": 197,
+      "no_fills": 199,
       "open": 0,
       "settled": 6,
       "roi": 0.5352,
@@ -50568,6 +51519,17 @@
         "1000"
       ],
       "final_at": 1796614861
+    },
+    "2026020482": {
+      "kalshi moneyline": [
+        "447",
+        "557"
+      ],
+      "puck line": [
+        "447",
+        "557"
+      ],
+      "final_at": 1796677057
     }
   },
   "line_markets": {
@@ -50870,6 +51832,16 @@
       "no_token": "14093086789157948095836842998660059352950888558281647628040816259491263543503",
       "fee_rate": 0.05,
       "taker_only": true
+    },
+    "2026020482": {
+      "missing": false,
+      "complete": true,
+      "side": "home",
+      "condition": "0xc2fa82bdd4bc170482b7d41c4ce760c3ce1ec1bdca63e13b2170dcf761f33caa",
+      "yes_token": "123683726026469237056668597626506789265754563105199274674283359047839529220",
+      "no_token": "69998697906900656930083441731109184740081413395271001772769996301614088041511",
+      "fee_rate": 0.05,
+      "taker_only": true
     }
   },
   "line_rules": "Paper only. Kalshi full-game moneyline and Polymarket puck line -1.5 after a goal we see arrive. Frozen on 3 December 2026. The rules are in the README. Act 45 seconds after the goal, bid fair minus 8 cents for 60 seconds, and fill only when later trades cross that bid and $50 prints at or below it. Skip a side the score has already decided. One bet per game per strategy. The goal alert's own rows are separate.",
@@ -50881,10 +51853,10 @@
   },
   "line_summary": {
     "kalshi moneyline": {
-      "decisions": 203,
+      "decisions": 205,
       "bets": 3,
       "fills": 4,
-      "no_fills": 199,
+      "no_fills": 201,
       "open": 0,
       "settled": 3,
       "roi": -0.4522,
@@ -50892,10 +51864,10 @@
       "roi_high": null
     },
     "puck line": {
-      "decisions": 203,
+      "decisions": 205,
       "bets": 0,
       "fills": 0,
-      "no_fills": 203,
+      "no_fills": 205,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -51454,6 +52426,31 @@
         "3": "KXNHL3PTOTAL-26DEC06BUFSEA-2"
       },
       "complete": true
+    },
+    "2026020482": {
+      "winner": {
+        "1": {
+          "away": "KXNHL1P-26DEC07COLNYI-COL",
+          "home": "KXNHL1P-26DEC07COLNYI-NYI",
+          "tie": "KXNHL1P-26DEC07COLNYI-TIE"
+        },
+        "2": {
+          "tie": "KXNHL2P-26DEC07COLNYI-TIE",
+          "home": "KXNHL2P-26DEC07COLNYI-NYI",
+          "away": "KXNHL2P-26DEC07COLNYI-COL"
+        },
+        "3": {
+          "tie": "KXNHL3P-26DEC07COLNYI-TIE",
+          "away": "KXNHL3P-26DEC07COLNYI-COL",
+          "home": "KXNHL3P-26DEC07COLNYI-NYI"
+        }
+      },
+      "total": {
+        "1": "KXNHL1PTOTAL-26DEC07COLNYI-2",
+        "2": "KXNHL2PTOTAL-26DEC07COLNYI-2",
+        "3": "KXNHL3PTOTAL-26DEC07COLNYI-2"
+      },
+      "complete": true
     }
   },
   "wave8_fees": {
@@ -51765,21 +52762,43 @@
       },
       "final_at": 1796614861,
       "jumps_closed": true
+    },
+    "2026020482": {
+      "goal": [
+        "447",
+        "557"
+      ],
+      "rest": [
+        "447",
+        "557"
+      ],
+      "jump": [],
+      "period": [
+        "447",
+        "557"
+      ],
+      "detect": [
+        "447",
+        "557"
+      ],
+      "jump_cursor": 1796676127,
+      "final_at": 1796677057,
+      "jumps_closed": true
     }
   },
   "wave10_summary": {
     "goal alert 6c": {
-      "decisions": 36,
+      "decisions": 38,
       "bets": 0,
-      "no_fills": 36,
+      "no_fills": 38,
       "open": 0,
       "settled": 0,
       "roi": null
     },
     "resting bid 6c": {
-      "decisions": 36,
+      "decisions": 38,
       "bets": 2,
-      "no_fills": 34,
+      "no_fills": 36,
       "open": 0,
       "settled": 2,
       "roi": -0.2753
@@ -51793,17 +52812,17 @@
       "roi": null
     },
     "Period winner after a goal in periods 1-2": {
-      "decisions": 22,
+      "decisions": 24,
       "bets": 0,
-      "no_fills": 22,
+      "no_fills": 24,
       "open": 0,
       "settled": 0,
       "roi": null
     },
     "Period winner after a goal P1-2 at detection": {
-      "decisions": 0,
+      "decisions": 2,
       "bets": 0,
-      "no_fills": 0,
+      "no_fills": 2,
       "open": 0,
       "settled": 0,
       "roi": null
