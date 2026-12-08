@@ -91,7 +91,7 @@ Frozen on 8 December 2026, before that night's first puck drop, and before this 
 
 The signal is a jump in the home moneyline, on Polymarket or on Kalshi, whichever prints first. An away-token print counts as one minus its price. The jump is 8 cents against the last quote that is at least 5 seconds older and no more than 60 seconds older. A 15-second lookback was checked and dropped: the previous trade is often older than that, so it missed most goals. One jump per burst. Another jump inside 45 seconds is the same moment.
 
-The jump is not a bet by itself. A regulation goal has to show up on the NHL play-by-play within 120 seconds after the jump, and the score has to move the way the price moved: home price up means the home team scored, home price down means the away team scored. If the feed does not confirm that, the moment is dropped.
+The jump is not a bet by itself. A regulation goal has to show up on the NHL play-by-play within 120 seconds after the jump, and the score has to move the way the price moved: home price up means the home team scored, home price down means the away team scored. The goal's own clock has to sit in the 45 seconds before the jump, or up to 5 seconds after it. If the feed does not confirm that, the moment is dropped.
 
 The bets are placed on the jump's clock, not on the later NHL detection. Both use the same 8 cent, $50, 60 second resting bid as the frozen period winner and the frozen resting bid. The model is the score and the clock of the confirmed goal.
 
