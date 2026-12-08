@@ -1,0 +1,824 @@
+"""Paper bets on a fast moneyline jump, confirmed by the NHL feed.
+
+Frozen on 8 December 2026, before that night's first puck drop. The
+rule is in the README under "Fast goal". This does not change the goal
+alert, the resting bid, the price jump, the period rows, or the wave
+10 rows. Nothing is sent and no order is placed.
+
+The jump is 8 cents against the last home price that is at least 5
+seconds older and at most 60 seconds older. Home and away tokens, and
+Kalshi, fold into one home price. The bet clock is the jump. The score
+comes from the goal the feed confirms.
+"""
+
+import evaluate
+import kalshi
+import live
+import paper_edges
+import paper_periods
+import paper_wave8
+import paper_wave10
+import strategies
+
+NAME = "fast goal"
+LIVE_FROM = "2026-12-08"
+SEED = 8871
+
+MOVE = 0.08
+QUIET = 5
+LOOKBACK = 60
+DEBOUNCE = 45
+CONFIRM = 120
+HIT_AFTER = 45
+EARLY = 5
+FILL_WINDOW = 60
+EDGE = 0.08
+STAKE = 50.0
+TAPE_SECONDS = 180
+
+
+def self_check() -> None:
+    """The frozen numbers, and a jump the rule must accept or ignore."""
+    if MOVE != 0.08 or QUIET != 5 or LOOKBACK != 60 or DEBOUNCE != 45:
+        raise RuntimeError("fast goal jump settings changed")
+    if CONFIRM != 120 or HIT_AFTER != 45 or EARLY != 5 or FILL_WINDOW != 60:
+        raise RuntimeError("fast goal window changed")
+    if EDGE != 0.08 or STAKE != 50.0 or LIVE_FROM != "2026-12-08":
+        raise RuntimeError("fast goal stake or start date changed")
+    if paper_wave8.EDGE != 0.08 or paper_wave8.STAKE != 50 or paper_wave8.FILL_WINDOW != 60:
+        raise RuntimeError("period bid settings changed under fast goal")
+    if paper_wave8.MIN_LEFT != 1 or paper_wave8.PERIOD_GAP != 60:
+        raise RuntimeError("period cancel settings changed under fast goal")
+    if paper_edges.GOAL_GAP != 120:
+        raise RuntimeError("moneyline cancel window changed under fast goal")
+    quiet = series_of([
+        {"t": 1000, "p": 0.50, "token": "home"},
+        {"t": 1020, "p": 0.53, "token": "home"},
+    ])
+    if find_triggers(quiet):
+        raise RuntimeError("a 3 cent move fired fast goal")
+    jump = series_of([
+        {"t": 1000, "p": 0.40, "token": "away"},
+        {"t": 1020, "p": 0.32, "token": "away"},
+        {"t": 1040, "p": 0.20, "token": "away"},
+        {"t": 1080, "p": 0.40, "token": "away"},
+    ])
+    # Away 0.40 is home 0.60. Away 0.32 is home 0.68. That is +8 cents.
+    # The next print is inside 45 seconds, so it is the same moment.
+    # The print at 1080 is a new moment, home price back down.
+    fired = find_triggers(jump)
+    if [row["t"] for row in fired] != [1020, 1080]:
+        raise RuntimeError(f"fast goal trigger times were {[row['t'] for row in fired]}")
+    if round(fired[0]["move"], 2) != 0.08 or fired[0]["move"] <= 0:
+        raise RuntimeError("fast goal read the away token the wrong way")
+    if fired[1]["move"] >= 0:
+        raise RuntimeError("fast goal missed the downward jump")
+
+
+def series_of(trades) -> list:
+    """One home price per second. An away print is one minus its price."""
+    rows = []
+    for trade in trades or []:
+        price = _home_price(trade)
+        if price is None or trade.get("t") is None:
+            continue
+        rows.append({"t": int(trade["t"]), "p": price})
+    rows.sort(key=lambda trade: trade["t"])
+    collapsed = []
+    for trade in rows:
+        if collapsed and collapsed[-1]["t"] == trade["t"]:
+            collapsed[-1] = trade
+        else:
+            collapsed.append(trade)
+    return collapsed
+
+
+def find_triggers(series) -> list:
+    """Jumps of 8 cents versus the last quote 5 to 60 seconds older."""
+    found = []
+    last_fire = None
+    for index, trade in enumerate(series or []):
+        prior = None
+        for older in range(index - 1, -1, -1):
+            age = trade["t"] - series[older]["t"]
+            if age < QUIET:
+                continue
+            if age > LOOKBACK:
+                break
+            prior = series[older]
+            break
+        if prior is None:
+            continue
+        move = trade["p"] - prior["p"]
+        if abs(move) + 1e-12 < MOVE:
+            continue
+        if last_fire is not None and trade["t"] - last_fire < DEBOUNCE:
+            continue
+        last_fire = trade["t"]
+        found.append({
+            "t": trade["t"],
+            "move": move,
+            "price": trade["p"],
+            "prior": prior["p"],
+            "age": trade["t"] - prior["t"],
+        })
+    return found
+
+
+def proof(goals, series) -> dict:
+    """Which logged goals this rule's jump would have caught. Not a bet."""
+    fires = find_triggers(series)
+    rows = []
+    caught = set()
+    for goal in goals or []:
+        wall = goal.get("goal_time")
+        if wall is None:
+            rows.append({"goal": goal, "trigger": None, "lead": None})
+            continue
+        wall = int(wall)
+        chosen = _trigger_for(wall, fires)
+        if chosen is None:
+            rows.append({"goal": goal, "trigger": None, "lead": None, "lag": None})
+            continue
+        caught.add(chosen["t"])
+        lead = None
+        if goal.get("detect_time") is not None:
+            lead = int(goal["detect_time"]) - chosen["t"]
+        rows.append({
+            "goal": goal,
+            "trigger": chosen,
+            "lead": lead,
+            "lag": chosen["t"] - wall,
+        })
+    false = [fire for fire in fires if fire["t"] not in caught and not _near_goal(fire, goals)]
+    hits = [row for row in rows if row.get("trigger")]
+    return {"fires": fires, "rows": rows, "hits": hits, "false": false}
+
+
+def _trigger_for(wall: int, fires: list):
+    after = [fire for fire in fires if 0 < fire["t"] - wall <= HIT_AFTER]
+    before = [fire for fire in fires if 0 <= wall - fire["t"] <= EARLY]
+    if after:
+        return min(after, key=lambda fire: fire["t"])
+    if before:
+        return max(before, key=lambda fire: fire["t"])
+    return None
+
+
+def _near_goal(fire, goals) -> bool:
+    for goal in goals or []:
+        wall = goal.get("goal_time")
+        if wall is None:
+            continue
+        wall = int(wall)
+        if 0 < fire["t"] - wall <= HIT_AFTER or 0 <= wall - fire["t"] <= EARLY:
+            return True
+    return False
+
+
+def _home_price(trade):
+    try:
+        price = float(trade["p"])
+    except (TypeError, ValueError, KeyError):
+        return None
+    if trade.get("token") == "home":
+        return price
+    if trade.get("token") == "away":
+        return 1.0 - price
+    return None
+
+
+def _box(log, key) -> dict:
+    store = log.setdefault("fast_state", {})
+    found = store.get(key)
+    if not isinstance(found, dict):
+        found = {"cursor": None, "tape": [], "pending": [], "done": []}
+        store[key] = found
+    found.setdefault("tape", [])
+    found.setdefault("pending", [])
+    found.setdefault("done", [])
+    return found
+
+
+def _have(log, game_id, market: str) -> bool:
+    for row in log.get("edges") or []:
+        if str(row.get("game_id")) != str(game_id) or row.get("strategy") != NAME:
+            continue
+        if row.get("market") != market or not row.get("bet") or row.get("replay"):
+            continue
+        return True
+    return False
+
+
+def _done(box, stamp, market) -> bool:
+    return f"{int(stamp)}:{market}" in box["done"]
+
+
+def _mark(box, stamp, market) -> None:
+    token = f"{int(stamp)}:{market}"
+    if token not in box["done"]:
+        box["done"].append(token)
+
+
+def _goals(log, game_id) -> list:
+    import alert
+
+    rows = []
+    for goal in log.get("goals") or []:
+        if str(goal.get("game_id")) != str(game_id):
+            continue
+        if not alert.regulation(goal):
+            continue
+        rows.append(goal)
+    rows.sort(key=lambda goal: (goal.get("goal_time") or goal.get("detect_time") or 0, str(goal.get("event_id"))))
+    return rows
+
+
+def _ordered(goals):
+    return sorted(
+        goals or [],
+        key=lambda goal: (goal.get("goal_time") or goal.get("detect_time") or 0, str(goal.get("event_id"))),
+    )
+
+
+def _scored_side(goal, goals):
+    """Who the score says scored. None when the score did not move by one."""
+    if goal.get("home_score") is None or goal.get("away_score") is None:
+        return None
+    prev_home, prev_away = 0, 0
+    for other in _ordered(goals):
+        if str(other.get("event_id")) == str(goal.get("event_id")):
+            break
+        if other.get("home_score") is None or other.get("away_score") is None:
+            continue
+        prev_home = int(other["home_score"])
+        prev_away = int(other["away_score"])
+    home = int(goal["home_score"]) - prev_home
+    away = int(goal["away_score"]) - prev_away
+    if home == 1 and away == 0:
+        return "home"
+    if away == 1 and home == 0:
+        return "away"
+    return None
+
+
+def _matches(trigger, goal) -> bool:
+    wall = goal.get("goal_time")
+    detect = goal.get("detect_time")
+    if wall is None or detect is None:
+        return False
+    lag = int(trigger["t"]) - int(wall)
+    if not (-EARLY <= lag <= HIT_AFTER):
+        return False
+    if abs(int(detect) - int(trigger["t"])) > CONFIRM:
+        return False
+    return True
+
+
+def _clock_pending(trigger, goals, now, final) -> bool:
+    """A goal arrived on the feed and its wall clock is not in yet."""
+    if final or now > int(trigger["t"]) + CONFIRM + 30:
+        return False
+    for goal in goals:
+        detect = goal.get("detect_time")
+        if detect is None or goal.get("goal_time") is not None:
+            continue
+        if abs(int(detect) - int(trigger["t"])) <= CONFIRM:
+            return True
+    return False
+
+
+def confirm_goal(trigger, goals):
+    """The regulation goal this jump belongs to, or None."""
+    want = "home" if trigger["move"] > 0 else "away"
+    best = None
+    for goal in goals:
+        if not _matches(trigger, goal):
+            continue
+        if _scored_side(goal, goals) != want:
+            continue
+        if best is None or int(goal["detect_time"]) < int(best["detect_time"]):
+            best = goal
+    return best
+
+
+def _later(goal, goals, gap: int) -> bool:
+    moment = goal.get("goal_time")
+    if moment is None:
+        return False
+    moment = int(moment)
+    for other in goals:
+        if str(other.get("event_id")) == str(goal.get("event_id")):
+            continue
+        other_moment = other.get("goal_time")
+        if other_moment is None:
+            continue
+        delta = int(other_moment) - moment
+        if delta <= paper_edges.TWIN_SECONDS:
+            continue
+        if 0 < delta <= gap:
+            return True
+    return False
+
+
+def _ready(now, trigger, goal, final: bool, gap: int) -> bool:
+    if final:
+        return True
+    wall = goal.get("goal_time") or goal.get("detect_time")
+    if wall is None:
+        return False
+    return now >= int(trigger["t"]) + FILL_WINDOW and now >= int(wall) + gap
+
+
+def advance(log: dict, games: list, now: float) -> None:
+    """One pass. New jumps are read on this tick. The heavy books are not."""
+    self_check()
+    import alert
+
+    log.setdefault("edges", [])
+    live_games = []
+    for game in games or []:
+        key = str(game["id"])
+        if key not in (log.get("joined") or {}):
+            continue
+        if (game.get("gameState") or "") in alert.FINAL_STATES:
+            continue
+        live_games.append(game)
+    fetched = _fetch_all(live_games, log, now)
+    for game in live_games:
+        _scan(log, game, now, fetched.get(str(game["id"])))
+    _resolve(log, games, now)
+    settle(log, games)
+
+
+def _fetch_all(games, log, now) -> dict:
+    if not games:
+        return {}
+    import alert
+
+    start = int(now) - TAPE_SECONDS
+    end = int(now) + 5
+    jobs = []
+    for game in games:
+        info = alert._book(log, game)
+        jobs.append((str(game["id"]), info))
+    if len(jobs) == 1:
+        key, info = jobs[0]
+        return {key: _pull(info, start, end)}
+    from concurrent.futures import ThreadPoolExecutor
+
+    found = {}
+    with ThreadPoolExecutor(max_workers=min(8, len(jobs))) as pool:
+        keyed = pool.map(lambda job: (job[0], _pull(job[1], start, end)), jobs)
+        for key, pulled in keyed:
+            found[key] = pulled
+    return found
+
+
+def _pull(info, start, end):
+    """Recent moneyline prints. None when neither book answered."""
+    import alert
+
+    trades = []
+    ok = False
+    if info.get("condition") and info.get("token"):
+        try:
+            rows, _complete = alert._trades(
+                f"https://data-api.polymarket.com/v2/trades?condition={info['condition']}&limit=1000",
+                "Polymarket",
+                start,
+                end,
+                lambda row: alert._strip_poly(row, info["token"], info.get("away_token") or ""),
+            )
+            ok = True
+            trades.extend(rows or [])
+        except RuntimeError:
+            pass
+    if info.get("ticker"):
+        try:
+            rows, _complete = alert._trades(
+                f"{kalshi.BASE}/markets/trades?ticker={info['ticker']}&limit=1000",
+                "Kalshi",
+                start,
+                end,
+                alert._strip_kalshi,
+            )
+            ok = True
+            trades.extend(rows or [])
+        except RuntimeError:
+            pass
+    if not ok:
+        return None
+    return trades
+
+
+def _scan(log, game, now, pulled) -> None:
+    if pulled is None:
+        return
+    box = _box(log, str(game["id"]))
+    seen = {(row["t"], row.get("token"), round(float(row["p"]), 4)) for row in box["tape"]}
+    for trade in pulled:
+        if trade.get("t") is None or trade.get("p") is None:
+            continue
+        key = (int(trade["t"]), trade.get("token"), round(float(trade["p"]), 4))
+        if key in seen:
+            continue
+        seen.add(key)
+        box["tape"].append(trade)
+    floor = int(now) - TAPE_SECONDS
+    box["tape"] = [trade for trade in box["tape"] if int(trade["t"]) >= floor]
+    if box.get("cursor") is None:
+        newest = max((int(trade["t"]) for trade in box["tape"]), default=int(now))
+        box["cursor"] = newest
+        return
+    fresh = [fire for fire in find_triggers(series_of(box["tape"])) if fire["t"] > int(box["cursor"])]
+    pending = {int(item["t"]) for item in box["pending"]}
+    for fire in fresh:
+        if fire["t"] in pending:
+            continue
+        box["pending"].append(fire)
+        pending.add(fire["t"])
+    if box["tape"]:
+        box["cursor"] = max(int(box["cursor"]), max(int(trade["t"]) for trade in box["tape"]))
+
+
+def _resolve(log, games, now) -> None:
+    import alert
+
+    by_id = {str(game["id"]): game for game in games or []}
+    for key, box in list((log.get("fast_state") or {}).items()):
+        game = by_id.get(str(key))
+        if game is None or not box.get("pending"):
+            continue
+        final = (game.get("gameState") or "") in alert.FINAL_STATES
+        goals = _goals(log, game["id"])
+        still = []
+        for trigger in box["pending"]:
+            if _done(box, trigger["t"], "moneyline") and _done(box, trigger["t"], "period"):
+                continue
+            goal = confirm_goal(trigger, goals)
+            if goal is None:
+                if _clock_pending(trigger, goals, now, final):
+                    still.append(trigger)
+                    continue
+                if final or now > int(trigger["t"]) + CONFIRM:
+                    _drop(log, game, trigger, "no goal on the feed")
+                else:
+                    still.append(trigger)
+                continue
+            if not _place(log, game, trigger, goal, goals, now, final):
+                still.append(trigger)
+        box["pending"] = still
+
+
+def _drop(log, game, trigger, reason) -> None:
+    import alert
+
+    info = alert._book(log, game)
+    box = _box(log, str(game["id"]))
+    for market in ("moneyline", "period"):
+        if _done(box, trigger["t"], market):
+            continue
+        _write(log, game, info, trigger, None, market, {"filled": False, "reason": reason}, False)
+        _mark(box, trigger["t"], market)
+
+
+def _place(log, game, trigger, goal, goals, now, final) -> bool:
+    """Write the rows whose windows have closed. False when one is still open."""
+    import alert
+
+    info = alert._book(log, game)
+    box = _box(log, str(game["id"]))
+    money_ready = _done(box, trigger["t"], "moneyline") or _ready(now, trigger, goal, final, paper_edges.GOAL_GAP)
+    period_ready = _done(box, trigger["t"], "period") or _ready(now, trigger, goal, final, paper_wave8.PERIOD_GAP)
+    if not money_ready and not period_ready:
+        return False
+    if money_ready and not _done(box, trigger["t"], "moneyline"):
+        if not _moneyline(log, game, info, trigger, goal, goals, final):
+            return False
+    if period_ready and not _done(box, trigger["t"], "period"):
+        if not _period(log, game, info, trigger, goal, goals, final):
+            return False
+    return _done(box, trigger["t"], "moneyline") and _done(box, trigger["t"], "period")
+
+
+def _moneyline(log, game, info, trigger, goal, goals, final) -> bool:
+    box = _box(log, str(game["id"]))
+    if _later(goal, goals, paper_edges.GOAL_GAP):
+        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "another goal within 2 minutes"}, False)
+        _mark(box, trigger["t"], "moneyline")
+        return True
+    if info.get("strength") is None:
+        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "no opening price"}, False)
+        _mark(box, trigger["t"], "moneyline")
+        return True
+    model = _model(info, goal, game)
+    if model is None:
+        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "no clock"}, False)
+        _mark(box, trigger["t"], "moneyline")
+        return True
+    if not info.get("condition") or not info.get("token"):
+        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "no Polymarket moneyline"}, False)
+        _mark(box, trigger["t"], "moneyline")
+        return True
+    pulled = _money_trades(info, int(trigger["t"]), final)
+    if pulled is None:
+        return False
+    trades, complete = pulled
+    if not complete:
+        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "trade list incomplete"}, False)
+        _mark(box, trigger["t"], "moneyline")
+        return True
+    outcome = paper_wave10.decide_bid(trades, model, int(trigger["t"]), None, EDGE, STAKE)
+    bet = bool(outcome.get("filled")) and not _have(log, game["id"], "moneyline")
+    _write(log, game, info, trigger, goal, "moneyline", outcome, bet)
+    _mark(box, trigger["t"], "moneyline")
+    return True
+
+
+def _money_trades(info, act, final):
+    import alert
+
+    try:
+        rows, complete = alert._trades(
+            f"https://data-api.polymarket.com/v2/trades?condition={info['condition']}&limit=1000",
+            "Polymarket",
+            act - paper_edges.STALE_SECONDS,
+            act + FILL_WINDOW,
+            lambda row: alert._strip_poly(row, info["token"], info.get("away_token") or ""),
+        )
+    except RuntimeError:
+        if not final:
+            return None
+        return [], False
+    if not complete and not final:
+        return None
+    return rows or [], bool(complete)
+
+
+def _model(info, goal, game):
+    import nhl
+
+    try:
+        payload = nhl.fetch_play_by_play(game["id"])
+    except RuntimeError:
+        payload = {}
+    timeline = live._timeline((payload or {}).get("plays"))
+    return paper_edges.fair_at(
+        info.get("strength"),
+        goal.get("period"),
+        goal.get("clock"),
+        goal.get("home_score"),
+        goal.get("away_score"),
+        timeline,
+        goal.get("situation"),
+    )
+
+
+def _period(log, game, info, trigger, goal, goals, final) -> bool:
+    import alert
+
+    box = _box(log, str(game["id"]))
+    period = goal.get("period")
+    outcome = {"filled": False, "reason": "no clock", "period": period}
+    elapsed = live.elapsed_seconds(goal.get("clock") or "")
+    if _later(goal, goals, paper_wave8.PERIOD_GAP):
+        outcome = {"filled": False, "reason": "another goal within 60 seconds", "period": period}
+    elif elapsed is None:
+        outcome = {"filled": False, "reason": "no clock", "period": period}
+    elif 20.0 - elapsed / 60.0 < paper_wave8.MIN_LEFT:
+        outcome = {"filled": False, "reason": "under 1 minute left", "period": period}
+    elif info.get("opening") is None:
+        outcome = {"filled": False, "reason": "no opening price", "period": period}
+    else:
+        placed = _period_fill(log, game, info, trigger, goal, elapsed, final)
+        if placed is None:
+            return False
+        outcome = placed
+    bet = bool(outcome.get("filled")) and not _have(log, game["id"], "period")
+    _write(log, game, info, trigger, goal, "period", outcome, bet)
+    _mark(box, trigger["t"], "period")
+    return True
+
+
+def _period_fill(log, game, info, trigger, goal, elapsed, final):
+    import alert
+    import nhl
+
+    period = goal.get("period")
+    try:
+        pbp = nhl.fetch_play_by_play(game["id"])
+    except RuntimeError:
+        return None if not final else {"filled": False, "reason": "goal not on the play-by-play", "period": period}
+    scored = paper_periods.period_score(pbp, goal.get("event_id"))
+    if scored is None or scored[0] != period:
+        if not final:
+            return None
+        why = "goal not on the play-by-play" if scored is None else "not a regulation period"
+        return {"filled": False, "reason": why, "period": period}
+    _number, home_goals, away_goals = scored
+    horn = _horn(info, period)
+    table = paper_wave8._markets(log, game)
+    tickers = (table.get("winner") or {}).get(str(period)) or {}
+    if not tickers:
+        if final or table.get("complete"):
+            return {"filled": False, "reason": "no market", "period": period}
+        return None
+    home_rate, away_rate = paper_periods.split_rates(info["opening"])
+    state = paper_periods.period_state(home_rate, away_rate, int(period), elapsed, home_goals, away_goals)
+    sides = paper_periods.winner_sides(state, tickers)
+    probe = sides or [{"ticker": ticker} for ticker in tickers.values() if ticker]
+    loaded, complete = paper_wave8._load(probe, int(trigger["t"]), horn)
+    if loaded is None or not complete:
+        if final:
+            return {"filled": False, "reason": "trade list incomplete", "period": period}
+        return None
+    outcome = paper_wave8.offer(loaded, sides, int(trigger["t"]), horn)
+    outcome["period"] = period
+    return outcome
+
+
+def _horn(info, period):
+    import alert
+
+    if not info.get("espn_id"):
+        return None
+    try:
+        payload = alert.fetch.fetch_json(
+            "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
+            "ESPN",
+        )
+    except RuntimeError:
+        return None
+    _starts, ends = paper_wave8.period_marks(payload.get("plays") or [])
+    return ends.get(period)
+
+
+def _write(log, game, info, trigger, goal, market, outcome, bet) -> None:
+    date = info.get("date") or (game.get("gameDate") or "")
+    replay = bool(date) and date < LIVE_FROM
+    detect = None if goal is None else goal.get("detect_time")
+    lead = None
+    if detect is not None:
+        lead = int(detect) - int(trigger["t"])
+    price = outcome.get("price")
+    filled = bool(outcome.get("filled"))
+    fee = 0.0
+    if filled and price is not None:
+        if market == "period":
+            fee = _period_fee(log, price)
+        else:
+            fee = paper_edges._fee(price, float(info.get("fee_rate") or 0.0), bool(info.get("taker_only")), True, 1.0)
+    stamp = int(trigger["t"])
+    log["edges"].append({
+        "id": f"{game['id']}:{NAME}:{market}:{stamp}",
+        "strategy": NAME,
+        "market": market,
+        "game_id": game["id"],
+        "away": info.get("away") or game.get("awayTeam", {}).get("abbrev"),
+        "home": info.get("home") or game.get("homeTeam", {}).get("abbrev"),
+        "date": date,
+        "event_at": paper_edges.iso(None if goal is None else (goal.get("goal_time") or detect)),
+        "detect_at": paper_edges.iso(detect),
+        "action_at": paper_edges.iso(stamp),
+        "fill_at": paper_edges.iso(outcome.get("fill_at")),
+        "lead_seconds": lead,
+        "move": round(float(trigger["move"]), 4),
+        "side": outcome.get("side"),
+        "label": outcome.get("label"),
+        "period": outcome.get("period") if outcome.get("period") is not None else (None if goal is None else goal.get("period")),
+        "ticker": outcome.get("ticker"),
+        "our_price": outcome.get("our_price"),
+        "price": price,
+        "fair": outcome.get("fair"),
+        "gap": outcome.get("gap"),
+        "filled": filled,
+        "reason": outcome.get("reason"),
+        "bet": bool(bet and filled),
+        "fee": fee,
+        "stake": STAKE,
+        "status": "open" if filled else "no-fill",
+        "won": None,
+        "profit": None,
+        "replay": replay,
+        "venue": "kalshi" if market == "period" else "polymarket",
+    })
+
+
+def _period_fee(log, price: float) -> float:
+    fees = log.setdefault("fast_fees", {})
+    if "type" not in fees:
+        try:
+            fee_type, multiplier = paper_periods._series_fee("KXNHL1P")
+            fees["type"] = fee_type
+            fees["mult"] = multiplier
+        except RuntimeError:
+            return 0.0
+    return round(paper_periods.maker_fee(price, fees.get("type") or "", float(fees.get("mult") or 1.0)), 4)
+
+
+def settle(log: dict, games: list) -> int:
+    """Grade filled fast-goal bets. The period row uses that period's score."""
+    import alert
+    import nhl
+
+    by_id = {}
+    for game in games or []:
+        by_id[game.get("id")] = game
+        by_id[str(game.get("id"))] = game
+    graded = 0
+    books = {}
+    for row in log.get("edges") or []:
+        if row.get("strategy") != NAME or row.get("status") != "open" or not row.get("bet"):
+            continue
+        if row.get("replay"):
+            continue
+        game = by_id.get(row.get("game_id"))
+        if not game or (game.get("gameState") or "") not in alert.FINAL_STATES:
+            continue
+        if not row.get("filled") or row.get("price") is None:
+            continue
+        if row.get("market") == "period":
+            game_id = game["id"]
+            if game_id not in books:
+                try:
+                    books[game_id] = paper_periods.final_counts(
+                        nhl.fetch_play_by_play(game_id),
+                        game["homeTeam"]["id"],
+                        game["awayTeam"]["id"],
+                    )
+                except RuntimeError:
+                    continue
+            period = row.get("period")
+            if period not in books[game_id]:
+                continue
+            home_goals, away_goals = books[game_id][period]
+            won = paper_periods._won(row, home_goals, away_goals)
+            if won is None:
+                continue
+            row["period_home"] = home_goals
+            row["period_away"] = away_goals
+        else:
+            if not row.get("side"):
+                continue
+            home_goals = alert._score(game.get("homeTeam"))
+            away_goals = alert._score(game.get("awayTeam"))
+            if home_goals is None or away_goals is None:
+                continue
+            won = home_goals > away_goals if row["side"] == "home" else away_goals > home_goals
+            row["home_goals"] = home_goals
+            row["away_goals"] = away_goals
+        row["won"] = bool(won)
+        row["profit"] = round(evaluate._bet_profit(row["price"], won) - float(row.get("fee") or 0.0), 4)
+        row["status"] = "settled"
+        graded += 1
+    tally(log)
+    return graded
+
+
+def tally(log: dict) -> None:
+    rows = [
+        row for row in (log.get("edges") or [])
+        if row.get("strategy") == NAME and not row.get("replay")
+    ]
+    bets = [row for row in rows if row.get("bet")]
+    profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
+    money = strategies._money(profits, None, SEED)
+    leads = [row["lead_seconds"] for row in rows if row.get("lead_seconds") is not None]
+    log["fast_summary"] = {
+        "decisions": len(rows),
+        "bets": len(bets),
+        "no_fills": sum(1 for row in rows if not row.get("filled")),
+        "open": sum(1 for row in bets if row.get("status") == "open"),
+        "settled": len(profits),
+        "roi": money["roi"],
+        "lead_median": _median(leads),
+        "moneyline_bets": sum(1 for row in bets if row.get("market") == "moneyline"),
+        "period_bets": sum(1 for row in bets if row.get("market") == "period"),
+    }
+
+
+def report(log: dict) -> None:
+    row = log.get("fast_summary") or {}
+    roi = row.get("roi")
+    roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
+    lead = row.get("lead_median")
+    lead_text = "no confirmed jump yet" if lead is None else f"median lead {lead}s"
+    print(
+        f"{NAME}: {row.get('bets') or 0} bets, {row.get('no_fills') or 0} no-fills, {roi_text}, {lead_text}",
+        flush=True,
+    )
+    if log.get("fast_error"):
+        print(f"Fast goal hit an error: {log['fast_error']}", flush=True)
+
+
+def _median(values):
+    if not values:
+        return None
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2]
+
+
+if __name__ == "__main__":
+    self_check()
+    print("fast goal self check passed")
