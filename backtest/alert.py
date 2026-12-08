@@ -61,6 +61,12 @@ SIZE_WINDOW = 60
 STAKE = 50.0
 TRACK_FROM = datetime(2026, 12, 2, tzinfo=timezone.utc)
 POLL_SECONDS = 20
+# Live games are polled this often. The older paper books still run
+# about every HEAVY_SECONDS, so the goal check is not stuck behind them.
+# The public trade list is the same prints a socket would see, a few
+# seconds later, so the fast loop polls that list instead of opening one.
+FAST_SECONDS = 3
+HEAVY_SECONDS = 15
 BUDGET_SECONDS = 5 * 3600 + 15 * 60
 MAX_CHAIN = 2
 PAGE_CAP = 5
@@ -773,13 +779,17 @@ def finalize(log: dict, now: float, multiplier: float) -> int:
     return opened
 
 
-def watch_game(log: dict, game: dict, now: float) -> None:
-    """One live game. The first play-by-play only marks the goals already there."""
+def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
+    """One live game. The first play-by-play only marks the goals already there.
+
+    `payload` is a play-by-play already fetched. None means fetch it here.
+    """
     key = str(game["id"])
-    try:
-        payload = nhl.fetch_play_by_play(game["id"])
-    except RuntimeError:
-        return
+    if payload is None:
+        try:
+            payload = nhl.fetch_play_by_play(game["id"])
+        except RuntimeError:
+            return
     goals = nhl_goals(payload)
     fresh, seen, _joined = fresh_goals(log["seen"].get(key) or [], goals, key in log["joined"])
     log["seen"][key] = seen
@@ -871,17 +881,34 @@ def _still_needed(games: list, log: dict, now: float, started: float, budget: fl
 
 
 def _pause(games: list, log: dict) -> int:
-    """Once a minute before the games, and the fast poll once one has started."""
+    """Once a minute before the games, and every few seconds once one has started."""
     if log.get("edge_waiting") or log["pending"] or any(game.get("gameState") in LIVE_STATES for game in games):
-        return POLL_SECONDS
+        return FAST_SECONDS
     now = time.time()
     for game in games:
         if (game.get("gameState") or "") in FINAL_STATES:
             continue
         start = start_of(game)
         if start is not None and start <= now:
-            return POLL_SECONDS
+            return FAST_SECONDS
     return 60
+
+
+def _prefetch_pbp(games: list) -> dict:
+    """Play-by-play for every live game at once. A miss stays None."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def fetch_one(game):
+        try:
+            return game["id"], nhl.fetch_play_by_play(game["id"])
+        except RuntimeError:
+            return game["id"], None
+
+    found = {}
+    with ThreadPoolExecutor(max_workers=min(8, len(games))) as pool:
+        for game_id, payload in pool.map(fetch_one, games):
+            found[game_id] = payload
+    return found
 
 
 def _chain(started: float, budget: float, once: bool, chain: int, games: list, log: dict) -> None:
@@ -915,6 +942,7 @@ def run() -> dict:
     watched = []
     multiplier = _fee_multiplier()
     announced = False
+    heavy_at = 0.0
     while True:
         now = time.time()
         try:
@@ -942,53 +970,68 @@ def run() -> dict:
         if not announced:
             print(_note(watched, 0, 0), flush=True)
             announced = True
+        live_games = [game for game in watched if game.get("gameState") in LIVE_STATES]
+        payloads = _prefetch_pbp(live_games) if len(live_games) > 1 else {}
         for game in watched:
             if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
                 _book(log, game)
             if game.get("gameState") in LIVE_STATES:
-                watch_game(log, game, now)
+                fetched = payloads.get(game["id"])
+                if fetched is not None:
+                    watch_game(log, game, now, fetched)
+                else:
+                    watch_game(log, game, now)
         opened += finalize(log, now, multiplier)
+        run_heavy = now - heavy_at >= HEAVY_SECONDS
+        if run_heavy:
+            heavy_at = now
+            try:
+                import paper_edges
+                paper_edges.advance(log, games, now, multiplier)
+                paper_edges.settle(log, games)
+            except Exception as error:
+                # A failure here must not stop the goal alert.
+                log["edge_error"] = str(error)[:300]
+            try:
+                import paper_periods
+                paper_periods.advance(log, games, now)
+                paper_periods.settle(log, games)
+            except Exception as error:
+                # A failure here must not stop the goal alert.
+                log["period_error"] = str(error)[:300]
+            try:
+                import paper_wave8
+                paper_wave8.advance(log, games, now)
+                paper_wave8.settle(log, games)
+            except Exception as error:
+                # A failure here must not stop the goal alert.
+                log["wave8_error"] = str(error)[:300]
+            try:
+                import paper_wave10
+                paper_wave10.advance(log, games, now)
+                paper_wave10.settle(log, games)
+            except Exception as error:
+                # A failure here must not stop the goal alert.
+                log["wave10_error"] = str(error)[:300]
+            try:
+                import paper_lines
+                paper_lines.advance(log, games, now)
+                paper_lines.settle(log, games)
+            except Exception as error:
+                # A failure here must not stop the goal alert.
+                log["line_error"] = str(error)[:300]
+            try:
+                import paper_clv
+                paper_clv.stamp(log, now)
+            except Exception as error:
+                # A missing later price must not stop the goal alert.
+                log["clv_error"] = str(error)[:300]
         try:
-            import paper_edges
-            paper_edges.advance(log, games, now, multiplier)
-            paper_edges.settle(log, games)
+            import paper_fast
+            paper_fast.advance(log, games, now)
         except Exception as error:
             # A failure here must not stop the goal alert.
-            log["edge_error"] = str(error)[:300]
-        try:
-            import paper_periods
-            paper_periods.advance(log, games, now)
-            paper_periods.settle(log, games)
-        except Exception as error:
-            # A failure here must not stop the goal alert.
-            log["period_error"] = str(error)[:300]
-        try:
-            import paper_wave8
-            paper_wave8.advance(log, games, now)
-            paper_wave8.settle(log, games)
-        except Exception as error:
-            # A failure here must not stop the goal alert.
-            log["wave8_error"] = str(error)[:300]
-        try:
-            import paper_wave10
-            paper_wave10.advance(log, games, now)
-            paper_wave10.settle(log, games)
-        except Exception as error:
-            # A failure here must not stop the goal alert.
-            log["wave10_error"] = str(error)[:300]
-        try:
-            import paper_lines
-            paper_lines.advance(log, games, now)
-            paper_lines.settle(log, games)
-        except Exception as error:
-            # A failure here must not stop the goal alert.
-            log["line_error"] = str(error)[:300]
-        try:
-            import paper_clv
-            paper_clv.stamp(log, now)
-        except Exception as error:
-            # A missing later price must not stop the goal alert.
-            log["clv_error"] = str(error)[:300]
+            log["fast_error"] = str(error)[:300]
         settled_now += settle(log, games)
         save_log(log)
         if once or budget <= 0 or time.time() - started >= budget:
@@ -1047,6 +1090,11 @@ def run() -> dict:
         paper_wave10.report(log)
     except Exception as error:
         print(f"Wave 10 strategies did not report. {error}")
+    try:
+        import paper_fast
+        paper_fast.report(log)
+    except Exception as error:
+        print(f"Fast goal did not report. {error}")
     try:
         import paper_lines
         paper_lines.report(log)
