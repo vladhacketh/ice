@@ -85,6 +85,24 @@ Period winner after a goal in periods 1-2. The same bid as the third-period winn
 
 Each row is in the same `edges` list. The strategy names are `goal alert 6c`, `resting bid 6c`, `price jump 4c`, and `Period winner after a goal in periods 1-2`. `bet` is true only on the one fill that counts for that game. A moment that does not fill does not block a later moment of the same strategy. Dates before 6 December 2026 are not part of the live tally.
 
+## Fast goal
+
+Frozen on 8 December 2026, before that night's first puck drop, and before this name had a live bet. This row is paper only. It does not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, or the wave 10 rows. Nothing is sent and no order is placed. The tally starts at zero. Dates before 8 December 2026 are not part of it.
+
+The signal is a jump in the home moneyline, on Polymarket or on Kalshi, whichever prints first. An away-token print counts as one minus its price. The jump is 8 cents against the last quote that is at least 5 seconds older and no more than 60 seconds older. A 15-second lookback was checked and dropped: the previous trade is often older than that, so it missed most goals. One jump per burst. Another jump inside 45 seconds is the same moment.
+
+The jump is not a bet by itself. A regulation goal has to show up on the NHL play-by-play within 120 seconds after the jump, and the score has to move the way the price moved: home price up means the home team scored, home price down means the away team scored. If the feed does not confirm that, the moment is dropped.
+
+The bets are placed on the jump's clock, not on the later NHL detection. Both use the same 8 cent, $50, 60 second resting bid as the frozen period winner and the frozen resting bid. The model is the score and the clock of the confirmed goal.
+
+The moneyline bid is the live win model minus 8 cents, home or away. The fill is the first $50 printed at or below that bid in the 60 seconds after the jump. A second regulation goal within 2 minutes of the confirmed goal cancels it.
+
+The period bid is home, away, and tie, yes and no, for the period the goal was scored in. The rates are the same Poisson split the other period rows use. The fill is the first $50 printed at or below the bid in the 60 seconds after the jump, or until that period ends. Another goal within 60 seconds cancels it. Under a minute left is not a bet. The period's own score grades it.
+
+One bet per game on the moneyline, and one bet per game on the period. A moment that does not fill does not block a later moment. A jump that was already on the tape when we first joined the game is not a bet.
+
+The strategy name is `fast goal`. Rows carry `market` of `moneyline` or `period`. `bet` is true only on the fill that counts.
+
 ## Period winner after a goal P1-2 at detection
 
 Frozen on 6 December 2026, after the wave 10 audit and before this name had a live bet. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the goal alert 6c, the resting bid 6c, the price jump 4c, the period winner after a goal in periods 1-2, the schedule, or the kick branches. Nothing is sent and no order is placed.
