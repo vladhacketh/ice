@@ -186,3 +186,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 7
 
 No round-7 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 8
+
+Appended on 9 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. October is not a weekday already scored. Tuesday buys the visitor, not the Thursday or Saturday home side. The first horn buys the home team with no model. A two-goal lead at the second horn buys the leader with no model. A one-goal game at the first horn buys the trailer with no model. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| In October, buy the home team at the 15-minute Kalshi ask. | 99 / 0.59 | 53-46 | -5.1% | -20.4% to +10.5% | -0.1c | 155 / 2.25 | 90-65 | +1.5% | -10.7% to +13.8% | +0.1c | 243 |  |
+| On Tuesday, buy the visitor at the 15-minute Kalshi ask. | 154 / 0.92 | 69-85 | -14.5% | -28.0% to -0.1% | +0.1c | 85 / 1.23 | 45-40 | +1.8% | -16.5% to +21.5% | -0.1c | 284 |  |
+| At the end of the first period, plus the detection delay, buy the home team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 866 / 5.19 | 446-420 | -3.1% | -9.7% to +3.6% | -0.1c | 366 / 5.30 | 185-181 | -8.9% | -18.2% to +1.4% | -0.2c | 398 |  |
+| At the end of the second period, when one team leads by two or more goals, plus the detection delay, buy that team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 194 / 1.16 | 180-14 | +2.8% | -1.5% to +7.7% | -0.0c | 93 / 1.35 | 81-12 | -4.8% | -11.4% to +1.3% | -0.3c | 44 |  |
+| At the end of the first period, when one team leads by exactly one goal, plus the detection delay, buy the trailing team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 397 / 2.38 | 138-259 | -1.7% | -14.2% to +10.9% | -0.1c | 163 / 2.36 | 56-107 | -3.9% | -22.4% to +15.7% | -0.1c | 605 |  |
+
+## What to freeze after round 8
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: At the end of the second period, when one team leads by two or more goals, plus the detection delay, buy that team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds.
+
+No round-8 rule cleared the looser bar. Nothing further should be frozen from this round.
