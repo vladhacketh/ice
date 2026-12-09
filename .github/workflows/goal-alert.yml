@@ -51,13 +51,25 @@ jobs:
       start: ${{ steps.decide.outputs.start }}
     steps:
       - uses: actions/checkout@v4
+      - name: Webhook delivery test
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, 'webhook probe')
+        env:
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+        run: python3 backtest/webhook.py --test
       - name: Stop if a watcher is already running
         id: decide
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ] && printf '%s' "$COMMIT_MESSAGE" | grep -q "webhook probe"; then
+            echo "Webhook probe. Not starting a watcher."
+            echo "start=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.chain }}" != "0" ] && [ -n "${{ inputs.chain }}" ]; then
             echo "Continuation ${{ inputs.chain }}. Starting the next window."
             echo "start=yes" >> "$GITHUB_OUTPUT"
@@ -129,6 +141,8 @@ jobs:
           ALERT_ONCE: ${{ github.event_name == 'workflow_dispatch' && inputs.once || '0' }}
           ALERT_CHAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.chain || '0' }}
           ALERT_BUDGET_SECONDS: "18900"
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
       - name: Commit the log on ice-paper
         run: |
           set -e

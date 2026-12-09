@@ -57,6 +57,8 @@ jobs:
         env:
           PAPER_RUNNER: github-actions
           PAPER_LOG: paper/log.json
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
       - name: Commit the log on ice-paper
         run: |
           set -e

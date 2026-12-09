@@ -392,6 +392,8 @@ def run(now: datetime | None = None) -> dict:
 
     opened = 0
     settled = 0
+    missed_before = {item["id"] for item in log.get("missed") or []}
+    opened_rows = []
     for game in games:
         away = game["awayTeam"]["abbrev"]
         home = game["homeTeam"]["abbrev"]
@@ -435,6 +437,7 @@ def run(now: datetime | None = None) -> dict:
                 if bet is None:
                     continue
                 log["bets"].append(bet)
+                opened_rows.append(bet)
                 by_id[key] = bet
                 opened += 1
                 existing = bet
@@ -474,6 +477,26 @@ def run(now: datetime | None = None) -> dict:
     for book, money in summary.items():
         roi = "n/a" if money["roi"] is None else f"{money['roi'] * 100:+.1f}%"
         print(f"  {book}: logged {money['logged']}, settled {money['settled']}, ROI {roi}")
+    try:
+        import webhook
+        for row in opened_rows:
+            webhook.bet({
+                "strategy": "puck-line fade",
+                "game": f"{row['away']}@{row['home']}",
+                "market": f"{row['book']} {row['side']} -1.5",
+                "side": "no",
+                "price": row.get("entry_no"),
+                "fair": None,
+                "stake": 1,
+            })
+        webhook.fade_run(
+            opened,
+            settled,
+            [item for item in log["missed"] if item["id"] not in missed_before],
+        )
+        webhook.flush()
+    except Exception as error:
+        print(f"webhook fade note failed: {error.__class__.__name__}", flush=True)
     return saved
 
 

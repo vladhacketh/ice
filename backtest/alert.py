@@ -96,6 +96,15 @@ def deliver(alert: dict) -> None:
     return None
 
 
+def _report_error(where: str, error: BaseException) -> None:
+    """Tell the webhook. A failure here must not change the alert."""
+    try:
+        import webhook
+        webhook.note_exception(where, error)
+    except Exception:
+        print(f"webhook note failed for {where}", flush=True)
+
+
 def iso(stamp):
     if stamp is None:
         return None
@@ -789,7 +798,17 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
         try:
             payload = nhl.fetch_play_by_play(game["id"])
         except RuntimeError:
+            try:
+                import webhook
+                webhook.note_feed(log, game, False, now)
+            except Exception:
+                pass
             return
+    try:
+        import webhook
+        webhook.note_feed(log, game, True, now)
+    except Exception:
+        pass
     goals = nhl_goals(payload)
     fresh, seen, _joined = fresh_goals(log["seen"].get(key) or [], goals, key in log["joined"])
     log["seen"][key] = seen
@@ -800,6 +819,11 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
     for goal in fresh:
         record = _queue(log, game, goal, now)
         log["goals"].append(record)
+        try:
+            import webhook
+            webhook.remember_before(log, record)
+        except Exception:
+            pass
         if record["skip"] is None:
             log["pending"].append(record)
     _attach_clocks(log, info)
@@ -943,102 +967,133 @@ def run() -> dict:
     multiplier = _fee_multiplier()
     announced = False
     heavy_at = 0.0
-    while True:
-        now = time.time()
-        try:
-            games = load_slate(datetime.now(timezone.utc))
-        except RuntimeError as error:
-            if once:
-                watched = []
-                log["runs"].append({
-                    "at": iso(now),
-                    "runner": runner,
-                    "mode": "once",
-                    "games": [],
-                    "goals_seen": 0,
-                    "opened": 0,
-                    "settled_now": 0,
-                    "note": f"The schedule did not answer. {error}",
-                })
-                save_log(log)
-                return log
-            time.sleep(30)
-            if time.time() - started >= budget:
+    crashed = False
+    try:
+        while True:
+            now = time.time()
+            try:
+                games = load_slate(datetime.now(timezone.utc))
+            except RuntimeError as error:
+                if once:
+                    watched = []
+                    log["runs"].append({
+                        "at": iso(now),
+                        "runner": runner,
+                        "mode": "once",
+                        "games": [],
+                        "goals_seen": 0,
+                        "opened": 0,
+                        "settled_now": 0,
+                        "note": f"The schedule did not answer. {error}",
+                    })
+                    save_log(log)
+                    return log
+                time.sleep(30)
+                if time.time() - started >= budget:
+                    break
+                continue
+            watched = [game for game in games if in_window(game, now)]
+            if not announced:
+                print(_note(watched, 0, 0), flush=True)
+                announced = True
+            live_games = [game for game in watched if game.get("gameState") in LIVE_STATES]
+            payloads = _prefetch_pbp(live_games) if len(live_games) > 1 else {}
+            for game in watched:
+                if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
+                    info = _book(log, game)
+                    try:
+                        import webhook
+                        webhook.note_market(log, game, info)
+                    except Exception:
+                        pass
+                if game.get("gameState") in LIVE_STATES:
+                    fetched = payloads.get(game["id"])
+                    if fetched is not None:
+                        watch_game(log, game, now, fetched)
+                    else:
+                        watch_game(log, game, now)
+            opened += finalize(log, now, multiplier)
+            run_heavy = now - heavy_at >= HEAVY_SECONDS
+            if run_heavy:
+                heavy_at = now
+                try:
+                    import paper_edges
+                    paper_edges.advance(log, games, now, multiplier)
+                    paper_edges.settle(log, games)
+                except Exception as error:
+                    # A failure here must not stop the goal alert.
+                    log["edge_error"] = str(error)[:300]
+                    _report_error("edge_error", error)
+                try:
+                    import paper_periods
+                    paper_periods.advance(log, games, now)
+                    paper_periods.settle(log, games)
+                except Exception as error:
+                    # A failure here must not stop the goal alert.
+                    log["period_error"] = str(error)[:300]
+                    _report_error("period_error", error)
+                try:
+                    import paper_wave8
+                    paper_wave8.advance(log, games, now)
+                    paper_wave8.settle(log, games)
+                except Exception as error:
+                    # A failure here must not stop the goal alert.
+                    log["wave8_error"] = str(error)[:300]
+                    _report_error("wave8_error", error)
+                try:
+                    import paper_wave10
+                    paper_wave10.advance(log, games, now)
+                    paper_wave10.settle(log, games)
+                except Exception as error:
+                    # A failure here must not stop the goal alert.
+                    log["wave10_error"] = str(error)[:300]
+                    _report_error("wave10_error", error)
+                try:
+                    import paper_lines
+                    paper_lines.advance(log, games, now)
+                    paper_lines.settle(log, games)
+                except Exception as error:
+                    # A failure here must not stop the goal alert.
+                    log["line_error"] = str(error)[:300]
+                    _report_error("line_error", error)
+                try:
+                    import paper_clv
+                    paper_clv.stamp(log, now)
+                except Exception as error:
+                    # A missing later price must not stop the goal alert.
+                    log["clv_error"] = str(error)[:300]
+                    _report_error("clv_error", error)
+            try:
+                import paper_fast
+                paper_fast.advance(log, games, now)
+            except Exception as error:
+                # A failure here must not stop the goal alert.
+                log["fast_error"] = str(error)[:300]
+                _report_error("fast_error", error)
+            settled_now += settle(log, games)
+            try:
+                import webhook
+                webhook.tick(log, watched, now)
+            except Exception as error:
+                print(f"webhook tick failed: {error.__class__.__name__}", flush=True)
+            save_log(log)
+            if once or budget <= 0 or time.time() - started >= budget:
                 break
-            continue
-        watched = [game for game in games if in_window(game, now)]
-        if not announced:
-            print(_note(watched, 0, 0), flush=True)
-            announced = True
-        live_games = [game for game in watched if game.get("gameState") in LIVE_STATES]
-        payloads = _prefetch_pbp(live_games) if len(live_games) > 1 else {}
-        for game in watched:
-            if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
-                _book(log, game)
-            if game.get("gameState") in LIVE_STATES:
-                fetched = payloads.get(game["id"])
-                if fetched is not None:
-                    watch_game(log, game, now, fetched)
-                else:
-                    watch_game(log, game, now)
-        opened += finalize(log, now, multiplier)
-        run_heavy = now - heavy_at >= HEAVY_SECONDS
-        if run_heavy:
-            heavy_at = now
+            if not _still_needed(watched, log, now, started, budget):
+                break
+            time.sleep(_pause(watched, log))
+    except Exception as error:
+        crashed = True
+        _report_error("watcher", error)
+        raise
+    finally:
+        if crashed:
             try:
-                import paper_edges
-                paper_edges.advance(log, games, now, multiplier)
-                paper_edges.settle(log, games)
+                import webhook
+                webhook.watcher_stop("crash", watched)
+                webhook.flush()
             except Exception as error:
-                # A failure here must not stop the goal alert.
-                log["edge_error"] = str(error)[:300]
-            try:
-                import paper_periods
-                paper_periods.advance(log, games, now)
-                paper_periods.settle(log, games)
-            except Exception as error:
-                # A failure here must not stop the goal alert.
-                log["period_error"] = str(error)[:300]
-            try:
-                import paper_wave8
-                paper_wave8.advance(log, games, now)
-                paper_wave8.settle(log, games)
-            except Exception as error:
-                # A failure here must not stop the goal alert.
-                log["wave8_error"] = str(error)[:300]
-            try:
-                import paper_wave10
-                paper_wave10.advance(log, games, now)
-                paper_wave10.settle(log, games)
-            except Exception as error:
-                # A failure here must not stop the goal alert.
-                log["wave10_error"] = str(error)[:300]
-            try:
-                import paper_lines
-                paper_lines.advance(log, games, now)
-                paper_lines.settle(log, games)
-            except Exception as error:
-                # A failure here must not stop the goal alert.
-                log["line_error"] = str(error)[:300]
-            try:
-                import paper_clv
-                paper_clv.stamp(log, now)
-            except Exception as error:
-                # A missing later price must not stop the goal alert.
-                log["clv_error"] = str(error)[:300]
-        try:
-            import paper_fast
-            paper_fast.advance(log, games, now)
-        except Exception as error:
-            # A failure here must not stop the goal alert.
-            log["fast_error"] = str(error)[:300]
-        settled_now += settle(log, games)
-        save_log(log)
-        if once or budget <= 0 or time.time() - started >= budget:
-            break
-        if not _still_needed(watched, log, now, started, budget):
-            break
-        time.sleep(_pause(watched, log))
+                print(f"webhook stop failed: {error.__class__.__name__}", flush=True)
     new_goals = len(log["goals"]) - before
     log["runs"].append({
         "at": iso(time.time()),
@@ -1062,6 +1117,13 @@ def run() -> dict:
     })
     save_log(log)
     _chain(started, budget, once, chain, watched, log)
+    try:
+        import webhook
+        reason = "chaining next run" if os.path.exists(CHAIN_FLAG) else "window end"
+        webhook.watcher_stop(reason, watched)
+        webhook.flush()
+    except Exception as error:
+        print(f"webhook stop failed: {error.__class__.__name__}", flush=True)
     print(log["runs"][-1]["note"])
     summary = log["summary"]
     delay = summary.get("avg_detection_delay")
