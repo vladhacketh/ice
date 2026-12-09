@@ -110,10 +110,16 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: |
           set +e
+          mkdir -p /tmp/ice-main
+          if ! git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py; then
+            git fetch origin main
+            git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py
+          fi
+          export PYTHONPATH=/tmp/ice-main
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
           elapsed=$(( $(date +%s) - start ))
           echo "job ${JOB_STATUS} after ${elapsed}s"
-          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os,sys; sys.path.insert(0,"backtest"); import webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
+          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os, webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
             echo "No billing note."
             exit 0
           fi

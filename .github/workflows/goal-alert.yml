@@ -7,7 +7,8 @@
 # because GitHub drops those. 16:00–21:00 UTC is a backup in case the night
 # window stays quiet. If a watcher is already running, the extra
 # run stops. If none is, and a game is live or drops within ten minutes,
-# the run watches. A game that is hours away does not start the job.
+# the run watches. A finished game does not start the job, and neither
+# does a game that is hours away.
 # If the cron stays silent, an empty commit pushed to watch-kick starts
 # the same check. That branch is not the site. When this window finishes,
 # the job asks paper-fade to run. A push made with this job's token does
@@ -126,12 +127,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set +e
+          mkdir -p /tmp/ice-main
+          if ! git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py; then
+            git fetch origin main
+            git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py
+          fi
+          export PYTHONPATH=/tmp/ice-main
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
           elapsed=$(( $(date +%s) - start ))
           echo "job ${JOB_STATUS} after ${elapsed}s"
-          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os,sys; sys.path.insert(0,"backtest"); import webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
+          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os, webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
             echo "No billing note."
-            python3 backtest/webhook.py --billing-scan
+            python3 /tmp/ice-main/webhook.py --billing-scan
             exit 0
           fi
           export ELAPSED="$elapsed"
@@ -171,7 +178,7 @@ jobs:
           except Exception as error:
               print("webhook failed: %s" % error.__class__.__name__)
           PY
-          python3 backtest/webhook.py --billing-scan
+          python3 /tmp/ice-main/webhook.py --billing-scan
           exit 0
 
   watch:
@@ -290,6 +297,10 @@ jobs:
             echo "Games are still on. The puck-line log waits for the last window."
             exit 0
           fi
+          if [ ! -f /tmp/alert-final ]; then
+            echo "No game finished during this run. Not starting the puck-line log."
+            exit 0
+          fi
           # This token's push does not create a workflow run. Dispatch does.
           # The dispatch is first so a missing fade-kick cannot block it.
           for attempt in 1 2 3; do
@@ -327,10 +338,16 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set +e
+          mkdir -p /tmp/ice-main
+          if ! git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py; then
+            git fetch origin main
+            git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py
+          fi
+          export PYTHONPATH=/tmp/ice-main
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
           elapsed=$(( $(date +%s) - start ))
           echo "job ${JOB_STATUS} after ${elapsed}s"
-          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os,sys; sys.path.insert(0,"backtest"); import webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
+          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os, webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
             echo "No billing note."
             exit 0
           fi

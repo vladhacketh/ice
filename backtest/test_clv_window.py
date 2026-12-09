@@ -31,8 +31,26 @@ def test_window_is_ten_minutes():
     check(alert.in_window(game("FUT", now - 60), now), "A start that just passed stays in.")
     check(alert.in_window(game("FINAL", now - 3600), now), "A recent final can still be graded.")
     check(not alert.in_window(game("FINAL", now - 7 * 3600), now), "An old final does not keep the job.")
+    check(not slate_due.due_state("FINAL", now - 3600, now), "A finished game starts the gate.")
+    check(not slate_due.due_state("OFF", now - 3600, now), "An official game starts the gate.")
+    check(slate_due.due_state("LIVE", now - 7 * 3600, now), "A live game does not start the gate.")
+    check(slate_due.due_state("CRIT", now - 30 * 60, now), "A critical game does not start the gate.")
+    check(slate_due.due_state("PRE", now - 60, now), "A pregame past puck drop does not start the gate.")
+    check(slate_due.due_state("FUT", now - 60, now), "A listing past puck drop does not start the gate.")
+    check(not slate_due.due_state("PRE", now - 7 * 3600, now), "An old pregame starts the gate.")
     check(slate_due.due_state("FUT", now + 5 * 60, now), "The gate agrees on five minutes.")
     check(not slate_due.due_state("FUT", now + 2 * 3600, now), "The gate agrees on two hours.")
+
+
+def test_a_final_during_the_run_asks_for_the_fade():
+    seen = {}
+    live = {"id": 7, "gameState": "LIVE"}
+    check(not alert.note_final(seen, live), "The first look at a live game was a finish.")
+    check(not alert.note_final(seen, {"id": 7, "gameState": "LIVE"}), "A game that stays live was a finish.")
+    check(alert.note_final(seen, {"id": 7, "gameState": "OFF"}), "A game that reached OFF was ignored.")
+    already = {}
+    check(not alert.note_final(already, {"id": 8, "gameState": "FINAL"}), "A game that was already final counted.")
+    check(not alert.note_final(already, {"id": 8, "gameState": "FINAL"}), "A game that stayed final counted.")
 
 
 def test_job_exits_until_the_lead_and_still_chains():
@@ -159,6 +177,7 @@ def test_new_strategy_with_a_ticker_is_included():
 
 def main():
     test_window_is_ten_minutes()
+    test_a_final_during_the_run_asks_for_the_fade()
     test_job_exits_until_the_lead_and_still_chains()
     test_clv_uses_the_later_print_and_marks_a_backfill()
     test_a_fresh_bet_is_not_a_backfill_and_waits_for_the_horn()

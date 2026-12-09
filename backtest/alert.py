@@ -74,6 +74,7 @@ SEED = 6500
 
 LOG_PATH = cache.REPO_ROOT / os.environ.get("ALERT_LOG", "web/alerts.json")
 CHAIN_FLAG = os.environ.get("ALERT_CHAIN_FLAG", "/tmp/alert-continue")
+FINAL_FLAG = os.environ.get("ALERT_FINAL_FLAG", "/tmp/alert-final")
 
 LIVE_STATES = {"LIVE", "CRIT"}
 # After a game leaves LIVE or CRIT, keep reading the sheet. A buzzer
@@ -421,7 +422,12 @@ def in_window(game: dict, now: float) -> bool:
     moment = datetime.fromtimestamp(start, timezone.utc)
     if moment < TRACK_FROM:
         return False
-    return slate_due.due_state(game.get("gameState") or "", start, now)
+    state = game.get("gameState") or ""
+    # The gate does not start for a finished game. A watcher that is
+    # already up still grades one that ended inside the lookback.
+    if state in slate_due.FINAL:
+        return now - slate_due.LOOKBACK_SECONDS <= start <= now
+    return slate_due.due_state(state, start, now)
 
 
 def _strip_poly(row: dict, home_token: str, away_token: str):
@@ -888,6 +894,25 @@ def _score(team: dict | None):
         return None
 
 
+def note_final(seen: dict, game: dict) -> bool:
+    """True the first time a game this run already saw reaches FINAL or OFF."""
+    key = game.get("id")
+    state = game.get("gameState") or ""
+    previous = seen.get(key)
+    seen[key] = state
+    if previous is None:
+        return False
+    return previous not in FINAL_STATES and state in FINAL_STATES
+
+
+def mark_finished() -> None:
+    """The puck-line job should run after this window. A no-op watch does not."""
+    if os.path.exists(FINAL_FLAG):
+        return
+    with open(FINAL_FLAG, "w", encoding="utf-8") as handle:
+        handle.write("1\n")
+
+
 def settle(log: dict, games: list) -> int:
     by_id = {game["id"]: game for game in games}
     graded = 0
@@ -1015,6 +1040,9 @@ def run() -> dict:
     announced = False
     heavy_at = 0.0
     crashed = False
+    seen_states = {}
+    if os.path.exists(FINAL_FLAG):
+        os.remove(FINAL_FLAG)
     try:
         while True:
             now = time.time()
@@ -1039,6 +1067,9 @@ def run() -> dict:
                 if time.time() - started >= budget:
                     break
                 continue
+            for game in games:
+                if note_final(seen_states, game):
+                    mark_finished()
             watched = [game for game in games if in_window(game, now)]
             if not announced:
                 print(_note(watched, 0, 0), flush=True)
@@ -1070,7 +1101,8 @@ def run() -> dict:
                 try:
                     import paper_edges
                     paper_edges.advance(log, games, now, multiplier)
-                    paper_edges.settle(log, games)
+                    if paper_edges.settle(log, games):
+                        mark_finished()
                 except Exception as error:
                     # A failure here must not stop the goal alert.
                     log["edge_error"] = str(error)[:300]
@@ -1078,7 +1110,8 @@ def run() -> dict:
                 try:
                     import paper_periods
                     paper_periods.advance(log, games, now)
-                    paper_periods.settle(log, games)
+                    if paper_periods.settle(log, games):
+                        mark_finished()
                 except Exception as error:
                     # A failure here must not stop the goal alert.
                     log["period_error"] = str(error)[:300]
@@ -1086,7 +1119,8 @@ def run() -> dict:
                 try:
                     import paper_wave8
                     paper_wave8.advance(log, games, now)
-                    paper_wave8.settle(log, games)
+                    if paper_wave8.settle(log, games):
+                        mark_finished()
                 except Exception as error:
                     # A failure here must not stop the goal alert.
                     log["wave8_error"] = str(error)[:300]
@@ -1094,7 +1128,8 @@ def run() -> dict:
                 try:
                     import paper_wave10
                     paper_wave10.advance(log, games, now)
-                    paper_wave10.settle(log, games)
+                    if paper_wave10.settle(log, games):
+                        mark_finished()
                 except Exception as error:
                     # A failure here must not stop the goal alert.
                     log["wave10_error"] = str(error)[:300]
@@ -1102,7 +1137,8 @@ def run() -> dict:
                 try:
                     import paper_lines
                     paper_lines.advance(log, games, now)
-                    paper_lines.settle(log, games)
+                    if paper_lines.settle(log, games):
+                        mark_finished()
                 except Exception as error:
                     # A failure here must not stop the goal alert.
                     log["line_error"] = str(error)[:300]
@@ -1121,7 +1157,10 @@ def run() -> dict:
                 # A failure here must not stop the goal alert.
                 log["fast_error"] = str(error)[:300]
                 _report_error("fast_error", error)
-            settled_now += settle(log, games)
+            graded = settle(log, games)
+            settled_now += graded
+            if graded:
+                mark_finished()
             try:
                 import webhook
                 webhook.tick(log, watched, now)
