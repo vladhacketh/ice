@@ -130,6 +130,16 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_eastbound_is_not_a_westbound_trip():
+    assert ns.flew_east(2) is True
+    assert ns.flew_east(3) is True
+    assert ns.flew_east(1) is False
+    assert ns.flew_east(-2) is False
+    assert ns.flew_east(None) is False
+    assert ns._recent_games(["2025-10-07", "2025-10-09", "2025-10-10"], "2025-10-11") == 3
+    assert ns._recent_games(["2025-10-01"], "2025-10-11") == 0
+
+
 def test_one_zone_does_not_include_the_frozen_trip():
     assert ns.one_zone(1) is True
     assert ns.one_zone(1.5) is True
@@ -173,6 +183,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_eastbound_is_not_a_westbound_trip()
     test_one_zone_does_not_include_the_frozen_trip()
     test_loose_bar_does_not_require_the_band()
     test_bets_needed_grows_when_the_noise_grows()
