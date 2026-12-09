@@ -262,6 +262,12 @@ def _scored_side(goal, goals):
     return None
 
 
+def _without_jump(trades, trigger_t):
+    """The fill window opens the second after the jump, like a period bid."""
+    moment = int(trigger_t)
+    return [row for row in trades or [] if row.get("t") != moment]
+
+
 def _matches(trigger, goal) -> bool:
     wall = goal.get("goal_time")
     detect = goal.get("detect_time")
@@ -270,7 +276,8 @@ def _matches(trigger, goal) -> bool:
     lag = int(trigger["t"]) - int(wall)
     if not (-EARLY <= lag <= HIT_AFTER):
         return False
-    if abs(int(detect) - int(trigger["t"])) > CONFIRM:
+    lead = int(detect) - int(trigger["t"])
+    if lead < 0 or lead > CONFIRM:
         return False
     return True
 
@@ -302,7 +309,7 @@ def confirm_goal(trigger, goals):
     return best
 
 
-def _later(goal, goals, gap: int) -> bool:
+def _later(goal, goals, gap: int, pbp=None) -> bool:
     moment = goal.get("goal_time")
     if moment is None:
         return False
@@ -317,6 +324,8 @@ def _later(goal, goals, gap: int) -> bool:
         if delta <= paper_edges.TWIN_SECONDS:
             continue
         if 0 < delta <= gap:
+            if pbp is not None and not paper_edges._feed_goal(pbp, other.get("event_id")):
+                continue
             return True
     return False
 
@@ -500,18 +509,28 @@ def _place(log, game, trigger, goal, goals, now, final) -> bool:
     period_ready = _done(box, trigger["t"], "period") or _ready(now, trigger, goal, final, paper_wave8.PERIOD_GAP)
     if not money_ready and not period_ready:
         return False
+    pbp = _sheet(game)
     if money_ready and not _done(box, trigger["t"], "moneyline"):
-        if not _moneyline(log, game, info, trigger, goal, goals, final):
+        if not _moneyline(log, game, info, trigger, goal, goals, final, pbp):
             return False
     if period_ready and not _done(box, trigger["t"], "period"):
-        if not _period(log, game, info, trigger, goal, goals, final):
+        if not _period(log, game, info, trigger, goal, goals, final, pbp):
             return False
     return _done(box, trigger["t"], "moneyline") and _done(box, trigger["t"], "period")
 
 
-def _moneyline(log, game, info, trigger, goal, goals, final) -> bool:
+def _sheet(game):
+    import nhl
+
+    try:
+        return nhl.fetch_play_by_play(game["id"]) or {}
+    except RuntimeError:
+        return None
+
+
+def _moneyline(log, game, info, trigger, goal, goals, final, pbp=None) -> bool:
     box = _box(log, str(game["id"]))
-    if _later(goal, goals, paper_edges.GOAL_GAP):
+    if _later(goal, goals, paper_edges.GOAL_GAP, pbp):
         _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "another goal within 2 minutes"}, False)
         _mark(box, trigger["t"], "moneyline")
         return True
@@ -536,7 +555,9 @@ def _moneyline(log, game, info, trigger, goal, goals, final) -> bool:
         _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "trade list incomplete"}, False)
         _mark(box, trigger["t"], "moneyline")
         return True
-    outcome = paper_wave10.decide_bid(trades, model, int(trigger["t"]), None, EDGE, STAKE)
+    outcome = paper_wave10.decide_bid(
+        _without_jump(trades, trigger["t"]), model, int(trigger["t"]), None, EDGE, STAKE,
+    )
     bet = bool(outcome.get("filled")) and not _have(log, game["id"], "moneyline")
     _write(log, game, info, trigger, goal, "moneyline", outcome, bet)
     _mark(box, trigger["t"], "moneyline")
@@ -582,14 +603,14 @@ def _model(info, goal, game):
     )
 
 
-def _period(log, game, info, trigger, goal, goals, final) -> bool:
+def _period(log, game, info, trigger, goal, goals, final, pbp=None) -> bool:
     import alert
 
     box = _box(log, str(game["id"]))
     period = goal.get("period")
     outcome = {"filled": False, "reason": "no clock", "period": period}
     elapsed = live.elapsed_seconds(goal.get("clock") or "")
-    if _later(goal, goals, paper_wave8.PERIOD_GAP):
+    if _later(goal, goals, paper_wave8.PERIOD_GAP, pbp):
         outcome = {"filled": False, "reason": "another goal within 60 seconds", "period": period}
     elif elapsed is None:
         outcome = {"filled": False, "reason": "no clock", "period": period}
@@ -640,7 +661,10 @@ def _period_fill(log, game, info, trigger, goal, elapsed, final):
         if final:
             return {"filled": False, "reason": "trade list incomplete", "period": period}
         return None
-    outcome = paper_wave8.offer(loaded, sides, int(trigger["t"]), horn)
+    span = paper_wave8._window(int(trigger["t"]), horn)
+    if span is None or span <= 0:
+        return {"filled": False, "reason": "late", "period": period}
+    outcome = paper_periods.decide(_without_jump(loaded, trigger["t"]), sides, int(trigger["t"]), span)
     outcome["period"] = period
     return outcome
 

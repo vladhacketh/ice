@@ -113,7 +113,8 @@ jobs:
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
           elapsed=$(( $(date +%s) - start ))
           echo "job ${JOB_STATUS} after ${elapsed}s"
-          if [ "$JOB_STATUS" = "success" ] && [ "$elapsed" -ge 5 ]; then
+          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os,sys; sys.path.insert(0,"backtest"); import webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
+            echo "No billing note."
             exit 0
           fi
           export ELAPSED="$elapsed"

@@ -282,17 +282,21 @@ def _in_band(price: float) -> bool:
     return live.PRICE_FLOOR <= price <= 1.0 - live.PRICE_FLOOR
 
 
-def decide(prints, sides: list, start: int):
+def decide(prints, sides: list, start: int, window: int | None = None):
     """The earliest side that gets $50 at or below its bid, or why none did.
 
     `sides` is the contracts we actually post. Each has token, bid, fair,
-    rank, side, label, and ticker. A print before `start` does not count.
+    rank, side, label, and ticker. A print on `start` counts.
+    `window` cuts the bid at the horn. The default is the full minute.
     """
+    span = REST_SECONDS if window is None else int(window)
     if not sides:
         return {"filled": False, "reason": "outside 5 to 95 cents"}
+    if span <= 0:
+        return {"filled": False, "reason": "late"}
     best = None
     for side in sides:
-        filled = paper_edges.vwap_through(prints, side["token"], start, REST_SECONDS, side["bid"], STAKE)
+        filled = paper_edges.vwap_through(prints, side["token"], start, span, side["bid"], STAKE)
         if filled is None:
             continue
         rank = (filled["t"], side["rank"])
@@ -435,7 +439,7 @@ def _anchor(goal: dict):
     return None
 
 
-def _cancelled(goal: dict, others: list) -> bool:
+def _cancelled(goal: dict, others: list, pbp=None) -> bool:
     moment = _anchor(goal)
     if moment is None:
         return False
@@ -448,6 +452,8 @@ def _cancelled(goal: dict, others: list) -> bool:
         if other_moment is None:
             continue
         if 0 < other_moment - moment <= GOAL_GAP:
+            if pbp is not None and not paper_edges._feed_goal(pbp, other.get("event_id")):
+                continue
             return True
     return False
 
@@ -756,7 +762,7 @@ def _one(log, game, goals, probability, now, books, tapes) -> None:
                     _finish_missing(log, game, goal, decided, "goal not on the play-by-play")
                     continue
                 break
-            if not _finish_goal(log, game, goal, scored, lam, table, decided, detect):
+            if not _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp):
                 break
     return
 
@@ -770,7 +776,7 @@ def _finish_missing(log, game, goal, decided, reason) -> None:
         decided[bucket].append(event)
 
 
-def _finish_goal(log, game, goal, scored, lam, table, decided, detect) -> bool:
+def _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp=None) -> bool:
     """Write the rows. False means try this goal again on the next pass."""
     import alert
 
@@ -782,7 +788,7 @@ def _finish_goal(log, game, goal, scored, lam, table, decided, detect) -> bool:
         item for item in (log.get("goals") or [])
         if str(item.get("game_id")) == str(game["id"]) and alert.regulation(item)
     ]
-    cancelled = _cancelled(goal, others)
+    cancelled = _cancelled(goal, others, pbp)
     final = (game.get("gameState") or "") in alert.FINAL_STATES
     if lam is None or period not in (1, 2, 3) or left is None:
         state = None

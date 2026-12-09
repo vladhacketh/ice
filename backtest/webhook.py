@@ -670,6 +670,113 @@ def tick(log, games, now: float) -> None:
         print(f"webhook tick failed: {failure.__class__.__name__}", flush=True)
 
 
+def report_billing(status, elapsed, steps_ran, runner_id) -> bool:
+    """Whether a finished job should post a billing error.
+
+    A gate that succeeds in a few seconds is normal. A failure always
+    reports. A cancel reports only when the runner never started:
+    under five seconds, no steps, runner id 0.
+    """
+    state = (status or "").lower()
+    if state == "success":
+        return False
+    if state == "failure":
+        return True
+    if state not in ("cancelled", "canceled"):
+        return False
+    try:
+        fast = float(elapsed) < 5
+        bare = (not steps_ran) and int(runner_id or 0) == 0
+    except (TypeError, ValueError):
+        return False
+    return fast and bare
+
+
+def unstarted_messages(jobs) -> list:
+    """Billing notes for jobs whose runner never started."""
+    notes = []
+    for job in jobs or []:
+        steps = job.get("steps") or []
+        if steps:
+            continue
+        conclusion = job.get("conclusion") or ""
+        elapsed = _job_seconds(job)
+        runner = job.get("runner_id") or 0
+        if not report_billing(conclusion, elapsed, False, runner):
+            continue
+        name = job.get("name") or ""
+        notes.append(f"job {name} ended in {elapsed}s with status {conclusion} and runner_id 0")
+    return notes
+
+
+def _job_seconds(job) -> int:
+    start = job.get("started_at") or ""
+    end = job.get("completed_at") or ""
+    if not start or not end:
+        return 0
+    try:
+        opened = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        closed = datetime.fromisoformat(end.replace("Z", "+00:00"))
+    except ValueError:
+        return 0
+    return max(0, int((closed - opened).total_seconds()))
+
+
+def scan_unstarted() -> None:
+    """Post a billing error for the newest other run whose runner never started."""
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    repo = os.environ.get("GITHUB_REPOSITORY") or ""
+    me = os.environ.get("GITHUB_RUN_ID") or ""
+    workflow = os.environ.get("GITHUB_WORKFLOW") or ""
+    if not token or not repo:
+        print("billing scan skipped")
+        return
+    try:
+        listed = _github(
+            f"https://api.github.com/repos/{repo}/actions/runs?per_page=8",
+            token,
+        )
+    except Exception as failure:
+        print(f"billing scan failed: {failure.__class__.__name__}")
+        return
+    chosen = None
+    for run in (listed or {}).get("workflow_runs") or []:
+        if str(run.get("id")) == str(me):
+            continue
+        if workflow and run.get("name") != workflow:
+            continue
+        if run.get("status") != "completed":
+            continue
+        chosen = run
+        break
+    if chosen is None:
+        return
+    try:
+        detail = _github(
+            f"https://api.github.com/repos/{repo}/actions/runs/{chosen['id']}/jobs",
+            token,
+        )
+    except Exception as failure:
+        print(f"billing scan failed: {failure.__class__.__name__}")
+        return
+    for note in unstarted_messages((detail or {}).get("jobs") or []):
+        error("billing", note[:300])
+    flush()
+
+
+def _github(url, token):
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {token}",
+            "User-Agent": "ice-paper",
+        },
+    )
+    with urlopen(request, timeout=TIMEOUT) as response:
+        return json.loads(response.read().decode("utf-8"))
+
+
 def test_event() -> int:
     code = post_now({
         "type": "test",
@@ -689,4 +796,7 @@ def test_event() -> int:
 if __name__ == "__main__":
     if "--test" in sys.argv:
         sys.exit(test_event())
+    if "--billing-scan" in sys.argv:
+        scan_unstarted()
+        sys.exit(0)
     print("webhook idle")

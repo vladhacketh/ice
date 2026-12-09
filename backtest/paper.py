@@ -91,6 +91,7 @@ def should_open(puck: int, now: int, started: bool, already: bool, track_from: d
 # Kept beside the frozen rule. The entry price does not change. A later
 # trade is still not the bet. This only names why a live game has no ticket.
 NO_TRADE_REASON = "No trade at or before 24 hours before puck drop, so the bet was not logged."
+KALSHI_MARK_REASON = "no trade at the 24h mark"
 STARTED_REASON = "The game had already started, so the 24-hour bet was not backfilled."
 
 
@@ -146,7 +147,7 @@ def _schedule_days(today: datetime, extra_dates: list[str] | None = None) -> lis
     games = []
     seen = set()
     days: list[str] = []
-    for shift in (0, 7):
+    for shift in (-1, 0, 7):
         day = (today + timedelta(days=shift)).date().isoformat()
         if day not in days:
             days.append(day)
@@ -417,11 +418,16 @@ def run(now: datetime | None = None) -> dict:
                 if not in_scope:
                     continue
                 if not should_open(puck, now_ts, started, False):
-                    if started and key not in missed_ids and in_scope and now_ts >= puck - ENTRY_SECONDS:
+                    if key not in missed_ids and in_scope and now_ts >= puck - ENTRY_SECONDS and (started or book == "kalshi"):
                         had_entry = _open_bet(
                             game, book, puck, away, home, date, multiplier, announce=False
                         ) is not None
-                        reason = miss_reason(had_entry)
+                        if book == "kalshi" and not had_entry:
+                            reason = KALSHI_MARK_REASON
+                        elif not started:
+                            continue
+                        else:
+                            reason = miss_reason(had_entry)
                         print(f"  missed {book} {away} at {home}: {reason}")
                         log["missed"].append({
                             "id": key,
@@ -435,6 +441,17 @@ def run(now: datetime | None = None) -> dict:
                     continue
                 bet = _open_bet(game, book, puck, away, home, date, multiplier)
                 if bet is None:
+                    if book == "kalshi" and key not in missed_ids and now_ts >= puck - ENTRY_SECONDS:
+                        print(f"  missed {book} {away} at {home}: {KALSHI_MARK_REASON}")
+                        log["missed"].append({
+                            "id": key,
+                            "date": date,
+                            "away": away,
+                            "home": home,
+                            "book": book,
+                            "reason": KALSHI_MARK_REASON,
+                        })
+                        missed_ids.add(key)
                     continue
                 log["bets"].append(bet)
                 opened_rows.append(bet)
