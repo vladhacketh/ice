@@ -130,6 +130,15 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round7_is_not_the_saturday_home_or_the_dip():
+    assert ns.is_thursday("2025-10-09") is True
+    assert ns.is_saturday("2025-10-09") is False
+    assert ns.is_thursday("2025-10-11") is False
+    assert ns.price_rose(0.53, 0.50) is True
+    assert ns.price_dipped(0.53, 0.50) is False
+    assert ns.price_rose(0.51, 0.50) is False
+
+
 def test_round6_bands_sit_outside_the_scored_ones():
     assert ns.pickem_ask(0.45) is True
     assert ns.pickem_ask(0.40) is False
@@ -215,6 +224,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round7_is_not_the_saturday_home_or_the_dip()
     test_round6_bands_sit_outside_the_scored_ones()
     test_round5_bands_do_not_repeat_the_frozen_dog()
     test_eastbound_is_not_a_westbound_trip()
