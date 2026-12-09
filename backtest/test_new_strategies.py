@@ -130,6 +130,18 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_loose_bar_does_not_require_the_band():
+    rows = [
+        {"id": "wide", "bets": 20, "roi": 0.11, "roi_low": -0.02, "mean_clv": -0.01, "clv_coverage": 0.5},
+        {"id": "thin", "bets": 19, "roi": 0.40, "roi_low": 0.10, "mean_clv": 0.02, "clv_coverage": 1},
+        {"id": "loss", "bets": 40, "roi": -0.01, "roi_low": -0.20, "mean_clv": 0.01, "clv_coverage": 1},
+    ]
+    assert ns.nominate_loose(rows) == ["wide"]
+    assert ns.confirm_loose(["wide"], {"wide": {"roi": 0.0}}) == ["wide"]
+    assert ns.confirm_loose(["wide"], {"wide": {"roi": -0.001}}) == []
+    assert ns.passes_strict(rows[0], {"bets": 20, "roi": 0.05, "roi_low": 0.01, "mean_clv": 0.01}) is False
+
+
 def test_bets_needed_grows_when_the_noise_grows():
     quiet = ns.bets_for_ten_percent([0.1] * 30)
     noisy = ns.bets_for_ten_percent([1.0, -1.0] * 15)
@@ -151,5 +163,6 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_loose_bar_does_not_require_the_band()
     test_bets_needed_grows_when_the_noise_grows()
     print("new strategy checks passed")
