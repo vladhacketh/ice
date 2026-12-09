@@ -49,7 +49,10 @@ INTERMISSION = "intermission"
 TRAVEL = "stale travel"
 POWER = "power play"
 ROAD = "road b2b"
-SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404}
+DOG = "home dog"
+DOG_LO = 0.20
+DOG_HI = 0.40
+SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405}
 
 ZONES = {
     "ANA": "America/Los_Angeles", "BOS": "America/New_York", "BUF": "America/New_York",
@@ -108,6 +111,16 @@ ROAD_TEXT = (
     "inside 120 seconds. The fee is the published taker fee. A game that has already "
     "started is not backfilled. One bet a game. A game that is also a stale travel row "
     "is logged under both names, and each row says so."
+)
+
+DOG_TEXT = (
+    "Buy the home team at the 15-minute Kalshi ask when that ask is between 20 and 40 cents "
+    "and the home price has moved 2 cents or less since the 24-hour trade. The ask has to be "
+    "between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than "
+    "15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above "
+    "it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game "
+    "that has already started is not backfilled. One bet a game. A game that is also a stale "
+    "travel row or a road back-to-back is logged under each name, and each row says so."
 )
 
 
@@ -786,6 +799,34 @@ def road_decision(game, now: int):
     return _fill_home(base, ticker, base["puck"], base["action"])
 
 
+def _in_dog_band(ask) -> bool:
+    return ask is not None and DOG_LO - 1e-9 <= float(ask) <= DOG_HI + 1e-9
+
+
+def _apply_dog_band(base):
+    """Drop a fill whose ask is outside 20 to 40 cents. The 2 cent gate stays as it was."""
+    ask = base.get("our_price")
+    if ask is None or _in_dog_band(ask):
+        return base
+    base["filled"] = False
+    base["bet"] = False
+    base["reason"] = "home ask is outside 20 to 40 cents"
+    base.pop("price", None)
+    base.pop("fill_t", None)
+    base["fee"] = 0.0
+    return base
+
+
+def home_dog_decision(game, now: int):
+    """The home dog at 15 minutes, or None outside that window."""
+    base = _pregame_base(game, now, "home-dog", DOG)
+    if base is None:
+        return None
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["home"])
+    _fill_home(base, ticker, base["puck"], base["action"])
+    return _apply_dog_band(base)
+
+
 def _fired(row) -> bool:
     """The schedule and the 2 cent gate held. A thin book is still this rule firing."""
     if not row:
@@ -804,18 +845,50 @@ def _stamp_shared(travel_row, road_row) -> bool:
     return True
 
 
+def _add_also(row, name: str) -> None:
+    current = row.get("also")
+    if not current:
+        row["also"] = name
+        return
+    parts = [part.strip() for part in str(current).split(",")]
+    if name not in parts:
+        row["also"] = f"{current}, {name}"
+
+
+def _stamp_with_dog(travel_row, road_row, dog_row) -> bool:
+    """Name every pregame rule that fired on this game. Do not drop a row."""
+    shared = _stamp_shared(travel_row, road_row)
+    if not _fired(dog_row):
+        return shared
+    others = []
+    if _fired(travel_row):
+        others.append(TRAVEL)
+        _add_also(travel_row, DOG)
+    if _fired(road_row):
+        others.append(ROAD)
+        _add_also(road_row, DOG)
+    if not others:
+        return shared
+    dog_row["also"] = ", ".join(others)
+    return True
+
+
 def travel_on_fade(log, games, now: int) -> int:
-    """Add travel and road back-to-back rows inside the 15-minute window. Does not backfill."""
+    """Add the pregame rows inside the 15-minute window. Does not backfill."""
     travel_rows = log.setdefault("travel", [])
     road_rows = log.setdefault("road_b2b", [])
+    dog_rows = log.setdefault("home_dog", [])
     travel_by = {row.get("id"): row for row in travel_rows}
     road_by = {row.get("id"): row for row in road_rows}
+    dog_by = {row.get("id"): row for row in dog_rows}
     opened = 0
     for game in games or []:
         travel_key = f"{game.get('id')}:travel"
         road_key = f"{game.get('id')}:road-b2b"
+        dog_key = f"{game.get('id')}:home-dog"
         travel_row = travel_by.get(travel_key)
         road_row = road_by.get(road_key)
+        dog_row = dog_by.get(dog_key)
         if travel_row is None:
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
@@ -828,9 +901,16 @@ def travel_on_fade(log, games, now: int) -> int:
                 road_rows.append(road_row)
                 road_by[road_key] = road_row
                 opened += 1
-        _stamp_shared(travel_row, road_row)
+        if dog_row is None:
+            dog_row = home_dog_decision(game, int(now))
+            if dog_row is not None:
+                dog_rows.append(dog_row)
+                dog_by[dog_key] = dog_row
+                opened += 1
+        _stamp_with_dog(travel_row, road_row, dog_row)
     settle_travel(log, games)
     settle_road(log, games)
+    settle_home_dog(log, games)
     return opened
 
 
@@ -910,6 +990,51 @@ def settle_road(log, games) -> int:
     profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
     money = strategies._money(profits, None, SEED[ROAD])
     log["road_b2b_summary"] = {
+        "decisions": len(rows),
+        "bets": len(bets),
+        "fills": sum(1 for row in rows if row.get("filled")),
+        "no_fills": sum(1 for row in rows if not row.get("filled")),
+        "open": sum(1 for row in bets if row.get("status") == "open"),
+        "settled": len(profits),
+        "shared": sum(1 for row in rows if row.get("also")),
+        "roi": money["roi"],
+        "roi_low": money["roi_low"],
+        "roi_high": money["roi_high"],
+    }
+    return graded
+
+
+def settle_home_dog(log, games) -> int:
+    import alert
+
+    by_id = {}
+    for game in games or []:
+        by_id[game.get("id")] = game
+        by_id[str(game.get("id"))] = game
+    graded = 0
+    for row in log.get("home_dog") or []:
+        if row.get("status") != "open" or not row.get("filled") or row.get("price") is None:
+            if row.get("reason") and row.get("status") == "open" and not row.get("filled"):
+                row["status"] = "closed"
+            continue
+        game = by_id.get(row.get("game_id"))
+        if not game or (game.get("gameState") or "") not in alert.FINAL_STATES:
+            continue
+        home = alert._score(game.get("homeTeam"))
+        away = alert._score(game.get("awayTeam"))
+        if home is None or away is None:
+            continue
+        row["won"] = bool(home > away)
+        row["home_goals"] = home
+        row["away_goals"] = away
+        row["profit"] = round(evaluate._bet_profit(row["price"], row["won"]) - float(row.get("fee") or 0.0), 4)
+        row["status"] = "settled"
+        graded += 1
+    rows = [row for row in (log.get("home_dog") or []) if not row.get("replay")]
+    bets = [row for row in rows if row.get("bet")]
+    profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
+    money = strategies._money(profits, None, SEED[DOG])
+    log["home_dog_summary"] = {
         "decisions": len(rows),
         "bets": len(bets),
         "fills": sum(1 for row in rows if row.get("filled")),
@@ -1234,6 +1359,7 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("intermission", [])
     log.setdefault("power_play", [])
     log.setdefault("road_b2b", [])
+    log.setdefault("home_dog", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1265,11 +1391,14 @@ def report(log) -> None:
         _print_summary(TRAVEL, log.get("travel_summary") or {})
     if log.get("road_b2b_summary"):
         _print_summary(ROAD, log.get("road_b2b_summary") or {})
+    if log.get("home_dog_summary"):
+        _print_summary(DOG, log.get("home_dog_summary") or {})
 
 
 def report_travel(log) -> None:
     _print_summary(TRAVEL, log.get("travel_summary") or {})
     _print_summary(ROAD, log.get("road_b2b_summary") or {})
+    _print_summary(DOG, log.get("home_dog_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -1503,6 +1632,8 @@ def self_check() -> None:
         raise RuntimeError("The taker fee moved.")
     if GAP != 0.04 or STALE_MOVE != 0.02 or STAKE != 25 or FILL_WAIT != 120:
         raise RuntimeError("A frozen cutoff moved.")
+    if DOG_LO != 0.20 or DOG_HI != 0.40:
+        raise RuntimeError("The home-dog price band moved.")
 
 
 if __name__ == "__main__":
