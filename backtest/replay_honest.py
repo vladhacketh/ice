@@ -677,6 +677,14 @@ def score_periods(game, goals, books, fees, tapes) -> None:
             if horn is None:
                 continue
             markets = _market_map((table.get("winner") or {}).get(goal["period"]) or (table.get("winner") or {}).get(str(goal["period"])))
+            total_market = (table.get("total") or {}).get(goal["period"]) or (table.get("total") or {}).get(str(goal["period"]))
+            # No listed market means this season has no tape. That is not a
+            # decision the watcher could have traded, so it is not a moment.
+            if name == "period total":
+                if not isinstance(total_market, dict) or not total_market.get("ticker"):
+                    continue
+            elif not markets:
+                continue
             rule = int(act_of(goal))
             # A restarted minute opens at detection. Dropping the open
             # second removes that print; it does not push the minute out.
@@ -697,9 +705,7 @@ def score_periods(game, goals, books, fees, tapes) -> None:
                 if in_home + in_away >= 2:
                     books[name].see(game["date"])
                     continue
-                market = (table.get("total") or {}).get(goal["period"]) or (table.get("total") or {}).get(str(goal["period"]))
-                if not isinstance(market, dict) or not market.get("ticker"):
-                    continue
+                market = total_market
                 over_won = finals[goal["period"]][0] + finals[goal["period"]][1] >= 2
                 if not wave10.agrees(market, over_won):
                     continue
@@ -850,9 +856,10 @@ def score_fast(game, goals, books, fees, tapes) -> None:
                 posted = money_fill(clock[0], clock[1], goal, False)
                 if posted:
                     frozen_money.append(posted)
-        if known_later(goal, goals, paper_wave8.PERIOD_GAP, max(jump, detected), twins=True):
+        period_markets = _market_map((table.get("winner") or {}).get(goal["period"]) or (table.get("winner") or {}).get(str(goal["period"])))
+        if period_markets and known_later(goal, goals, paper_wave8.PERIOD_GAP, max(jump, detected), twins=True):
             books["fast goal period"].see(game["date"])
-        else:
+        elif period_markets:
             books["fast goal period"].see(game["date"])
             clock = bid_clock(jump, detected, paper_fast.FILL_WINDOW, ends.get(goal["period"]), False)
             if clock:
@@ -869,13 +876,13 @@ def score_fast(game, goals, books, fees, tapes) -> None:
                 confirm_money.append(posted)
         else:
             books["fast goal at confirm moneyline"].see(game["date"])
-        if not known_later(goal, goals, paper_wave8.PERIOD_GAP, detected, twins=True):
+        if period_markets and known_later(goal, goals, paper_wave8.PERIOD_GAP, detected, twins=True):
+            books["fast goal at confirm period"].see(game["date"])
+        elif period_markets:
             books["fast goal at confirm period"].see(game["date"])
             posted = period_fill(detected, detected + paper_fast.FILL_WINDOW, goal, True)
             if posted:
                 confirm_period.append(posted)
-        else:
-            books["fast goal at confirm period"].see(game["date"])
 
     for name, fills in (
         ("fast goal moneyline", frozen_money),

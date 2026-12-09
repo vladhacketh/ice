@@ -222,6 +222,43 @@ def test_a_later_game_does_not_change_an_earlier_probability():
     assert together[right["game_id"]] == moved[right["game_id"]]
 
 
+def test_a_missing_period_market_is_not_a_moment():
+    wall = WALL
+    start = "2025-12-13T00:00:00Z"
+    end = "2025-12-13T00:20:00Z"
+    game = {
+        "date": "2025-12-13",
+        "opening": 0.55,
+        "prior": 0.55,
+        "plays": [
+            {"type": {"text": "Period Start"}, "period": {"number": 1}, "wallclock": start},
+            {"type": {"text": "Period End"}, "period": {"number": 1}, "wallclock": end},
+        ],
+        "periods": {"winner": {1: {}}, "total": {1: None}},
+        "game_id": 1,
+        "season": "2025/26",
+        "home_score": 1,
+        "away_score": 0,
+    }
+    goal = {
+        "key": "a",
+        "t": wall,
+        "detected": wall + 40,
+        "period": 1,
+        "elapsed": 19 * 60 + 30,
+        "minutes": 0.5,
+        "code": "1551",
+        "clock": "00:30",
+        "home": 1,
+        "away": 0,
+    }
+    books = replay_honest.new_books()
+    replay_honest.score_periods(game, [goal], books, {}, {})
+    assert books["period winner"].moments == []
+    assert books["period total"].moments == []
+    assert books["Third-period winner after a goal"].moments == []
+
+
 def test_every_audited_rule_is_scored():
     assert len(replay_honest.ORDER) == 20
     assert "fast goal at confirm moneyline" in replay_honest.ORDER
