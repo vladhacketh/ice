@@ -48,10 +48,11 @@ def fetch_json(url: str, source: str = "API"):
                 time.sleep(2 ** attempt)
                 continue
             raise RuntimeError(f"{source} returned HTTP {error.code} for {url}") from error
-        except urllib.error.URLError as error:
+        except (urllib.error.URLError, TimeoutError) as error:
             last_error = error
             if attempt < 4:
                 time.sleep(2 ** attempt)
                 continue
-            raise RuntimeError(f"Could not reach {source} ({url}): {error.reason}") from error
+            reason = getattr(error, "reason", error)
+            raise RuntimeError(f"Could not reach {source} ({url}): {reason}") from error
     raise RuntimeError(f"Could not fetch {url}: {last_error}")

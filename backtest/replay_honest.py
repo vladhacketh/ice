@@ -23,6 +23,7 @@ import random
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -59,6 +60,8 @@ OOS_AFTER = "2026-12-06"
 OUT_MD = ROOT / "studies" / "replay-honest.md"
 OUT_JSON = ROOT / "studies" / "replay-honest.json"
 WORKERS = 6
+_PERIOD_DONE = 0
+_PERIOD_LOCK = threading.Lock()
 
 # Selection sample, written before this replay's results. 2025/26 is
 # in-sample when a study on that tape chose the rule or vetoed a variant.
@@ -1363,6 +1366,12 @@ def period_books(game) -> dict:
     # An incomplete lookup is a rate-limit or a dropped call. Do not keep it.
     if table["complete"]:
         cache.save_json(relative, table, pretty=False)
+    global _PERIOD_DONE
+    with _PERIOD_LOCK:
+        _PERIOD_DONE += 1
+        done = _PERIOD_DONE
+    if done % 100 == 0:
+        print(f"  period books {done}", flush=True)
     return table
 
 
@@ -1696,8 +1705,15 @@ def study() -> dict:
             if not pending_games:
                 break
             time.sleep(10 * attempt)
+        def one_period(game):
+            try:
+                return game["id"], period_books(game)
+            except Exception as error:
+                print(f"  period book {game['id']} failed: {error}", flush=True)
+                return game["id"], {"winner": {}, "total": {}, "complete": False}
+
         with ThreadPoolExecutor(WORKERS) as pool:
-            found = list(pool.map(lambda game: (game["id"], period_books(game)), pending_games))
+            found = list(pool.map(one_period, pending_games))
         for game_id, table in found:
             periods[game_id] = table
     tickers = []
