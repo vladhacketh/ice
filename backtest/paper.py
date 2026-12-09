@@ -384,6 +384,7 @@ def _load() -> dict:
     payload.setdefault("runs", [])
     payload.setdefault("travel", [])
     payload.setdefault("intermission", [])
+    payload.setdefault("power_play", [])
     payload["rules"] = RULES_PLAIN
     payload["frozen_on"] = TRACK_FROM.date().isoformat()
     return payload
@@ -536,12 +537,15 @@ def run(now: datetime | None = None) -> dict:
         "travel_summary": log.get("travel_summary") or {},
         "intermission": log.get("intermission") or [],
         "intermission_summary": log.get("intermission_summary") or {},
+        "power_play": log.get("power_play") or [],
+        "power_play_summary": log.get("power_play_summary") or {},
     }
     try:
         import paper_collect
         saved["collect_rules"] = {
             "intermission": paper_collect.INTERMISSION_TEXT,
             "stale travel": paper_collect.TRAVEL_TEXT,
+            "power play": paper_collect.POWER_TEXT,
         }
     except Exception:
         if log.get("collect_rules"):

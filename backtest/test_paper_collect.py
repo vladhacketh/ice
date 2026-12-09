@@ -48,6 +48,41 @@ def test_one_bet_is_the_earliest_fill():
     check(edges[2]["bet"] is True, "another strategy was cleared")
 
 
+def test_power_play_action_is_the_detection():
+    wall = 1_700_000_300
+    summary = {"plays": [
+        {
+            "type": {"text": "Faceoff"},
+            "period": {"number": 1},
+            "clock": {"displayValue": "0:00"},
+            "wallclock": "2023-11-14T22:13:20Z",
+            "homeScore": 0,
+            "awayScore": 0,
+        },
+        {
+            "type": {"text": "Penalty"},
+            "period": {"number": 1},
+            "clock": {"displayValue": "5:00"},
+            "wallclock": "2023-11-14T22:18:20Z",
+            "homeScore": 0,
+            "awayScore": 0,
+        },
+    ]}
+    # 1551 is even strength. 1451 is a home power play.
+    pbp = {"plays": [
+        {"periodDescriptor": {"number": 1, "periodType": "REG"}, "timeInPeriod": "0:00", "situationCode": "1551"},
+        {"periodDescriptor": {"number": 1, "periodType": "REG"}, "timeInPeriod": "5:00", "situationCode": "1451"},
+    ]}
+    flips = paper_collect.power_flips(summary, pbp)
+    check(len(flips) == 1, "the even-strength sheet was called a power play")
+    check(flips[0]["home_pp"] is True, "1451 was not a home power play")
+    detected = flips[0]["wall"] + 51
+    action = paper_collect.action_for_horn(flips[0]["wall"], detected)
+    check(action is not None and action >= detected and action >= flips[0]["wall"], "the power-play action was earlier than detection")
+    check(paper_collect.action_for_horn(flips[0]["wall"], flips[0]["wall"] - 1) is None, "a future whistle was treated as seen")
+    check(flips[0]["wall"] == wall or flips[0]["wall"] > 0, "the whistle had no wall clock")
+
+
 def test_a_started_game_is_not_backfilled():
     game = {
         "id": 9,
@@ -66,5 +101,6 @@ if __name__ == "__main__":
     test_action_is_the_detection()
     test_fill_does_not_use_the_detection_print()
     test_one_bet_is_the_earliest_fill()
+    test_power_play_action_is_the_detection()
     test_a_started_game_is_not_backfilled()
     print("paper collect checks passed")
