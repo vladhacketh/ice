@@ -88,6 +88,24 @@ def should_open(puck: int, now: int, started: bool, already: bool, track_from: d
     return moment >= track_from
 
 
+# Kept beside the frozen rule. The entry price does not change. A later
+# trade is still not the bet. This only names why a live game has no ticket.
+NO_TRADE_REASON = "No trade at or before 24 hours before puck drop, so the bet was not logged."
+STARTED_REASON = "The game had already started, so the 24-hour bet was not backfilled."
+
+
+def miss_reason(had_entry: bool) -> str:
+    """Why a game that is already live was not given a ticket.
+
+    The 24-hour price is unchanged. If that price was there, the job
+    missed the window and the game is not backfilled. If it was not,
+    the miss is the missing trade, not a late job.
+    """
+    if had_entry:
+        return STARTED_REASON
+    return NO_TRADE_REASON
+
+
 def covered(home_goals: int, away_goals: int, side: str) -> bool:
     """True when the team laying -1.5 won by 2 or more."""
     if side == "home":
@@ -398,13 +416,18 @@ def run(now: datetime | None = None) -> dict:
                     continue
                 if not should_open(puck, now_ts, started, False):
                     if started and key not in missed_ids and in_scope and now_ts >= puck - ENTRY_SECONDS:
+                        had_entry = _open_bet(
+                            game, book, puck, away, home, date, multiplier, announce=False
+                        ) is not None
+                        reason = miss_reason(had_entry)
+                        print(f"  missed {book} {away} at {home}: {reason}")
                         log["missed"].append({
                             "id": key,
                             "date": date,
                             "away": away,
                             "home": home,
                             "book": book,
-                            "reason": "The game had already started, so the 24-hour bet was not backfilled.",
+                            "reason": reason,
                         })
                         missed_ids.add(key)
                     continue
@@ -454,7 +477,7 @@ def run(now: datetime | None = None) -> dict:
     return saved
 
 
-def _open_bet(game, book, puck, away, home, date, multiplier):
+def _open_bet(game, book, puck, away, home, date, multiplier, announce=True):
     window_start = puck - 36 * 3600
     if book == "polymarket":
         event = _poly_event(game)
@@ -504,7 +527,8 @@ def _open_bet(game, book, puck, away, home, date, multiplier):
             return None
         fee = _fee_kalshi(no_price, multiplier)
         question = title
-    print(f"  {book} {away} at {home}: fade {side} -1.5 at {no_price:.3f}")
+    if announce:
+        print(f"  {book} {away} at {home}: fade {side} -1.5 at {no_price:.3f}")
     return {
         "id": f"{game['id']}:{book}",
         "game_id": game["id"],

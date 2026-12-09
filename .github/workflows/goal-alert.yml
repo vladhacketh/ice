@@ -9,8 +9,9 @@
 # the run watches. A game that is hours away does not start the job.
 # If the cron stays silent, an empty commit pushed to watch-kick starts
 # the same check. That branch is not the site. When this window finishes,
-# the job pushes an empty commit to fade-kick so the puck-line log settles.
-# The cron on that workflow is only a backup.
+# the job asks paper-fade to run. A push made with this job's token does
+# not start that workflow, so the kick is a workflow_dispatch. The cron
+# on that workflow is only a backup.
 
 name: Paper goal alerts
 
@@ -177,3 +178,7 @@ jobs:
           git checkout -B fade-kick origin/fade-kick
           git commit --allow-empty -m "Kick the puck-line log."
           git push origin fade-kick
+          # This token's push does not create a workflow run. Dispatch does.
+          gh workflow run paper-fade.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
