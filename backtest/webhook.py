@@ -39,6 +39,7 @@ STRATEGIES = (
     "Period winner after a goal in periods 1-2",
     "Period winner after a goal P1-2 at detection",
     "fast goal",
+    "fast goal at confirm",
 )
 
 _PERIOD_ONLY = {
@@ -500,7 +501,7 @@ def goal_event(log, goal, earlier=None) -> dict:
         if name == "goal alert":
             continue
         entry = _strategy_entry(name, goal, rows)
-        if name == "fast goal" and entry["decision"] == "pending" and not _fast_pending(log, goal) and entry["reason"] == "waiting on the strategy":
+        if name in ("fast goal", "fast goal at confirm") and entry["decision"] == "pending" and not _fast_pending(log, goal) and entry["reason"] == "waiting on the strategy":
             entry = _entry(name, "skip", "no jump confirmed", None, None, None)
         strategies.append(entry)
     return {

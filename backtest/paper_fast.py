@@ -21,6 +21,7 @@ import paper_wave10
 import strategies
 
 NAME = "fast goal"
+CONFIRM_NAME = "fast goal at confirm"
 LIVE_FROM = "2026-12-08"
 SEED = 8871
 
@@ -200,9 +201,10 @@ def _box(log, key) -> dict:
     return found
 
 
-def _have(log, game_id, market: str) -> bool:
+def _have(log, game_id, market: str, strategy: str | None = None) -> bool:
+    strategy = strategy or NAME
     for row in log.get("edges") or []:
-        if str(row.get("game_id")) != str(game_id) or row.get("strategy") != NAME:
+        if str(row.get("game_id")) != str(game_id) or row.get("strategy") != strategy:
             continue
         if row.get("market") != market or not row.get("bet") or row.get("replay"):
             continue
@@ -218,6 +220,28 @@ def _mark(box, stamp, market) -> None:
     token = f"{int(stamp)}:{market}"
     if token not in box["done"]:
         box["done"].append(token)
+
+
+def _confirm_token(stamp, market) -> str:
+    return f"confirm:{int(stamp)}:{market}"
+
+
+def _confirm_done(box, stamp, market) -> bool:
+    return _confirm_token(stamp, market) in box["done"]
+
+
+def _confirm_mark(box, stamp, market) -> None:
+    token = _confirm_token(stamp, market)
+    if token not in box["done"]:
+        box["done"].append(token)
+
+
+def _old_done(box, trigger) -> bool:
+    return _done(box, trigger["t"], "moneyline") and _done(box, trigger["t"], "period")
+
+
+def _confirm_finished(box, trigger) -> bool:
+    return _confirm_done(box, trigger["t"], "moneyline") and _confirm_done(box, trigger["t"], "period")
 
 
 def _goals(log, game_id) -> list:
@@ -330,13 +354,17 @@ def _later(goal, goals, gap: int, pbp=None) -> bool:
     return False
 
 
-def _ready(now, trigger, goal, final: bool, gap: int) -> bool:
+def _ready_at(now, act, goal, final: bool, gap: int) -> bool:
     if final:
         return True
     wall = goal.get("goal_time") or goal.get("detect_time")
-    if wall is None:
+    if wall is None or act is None:
         return False
-    return now >= int(trigger["t"]) + FILL_WINDOW and now >= int(wall) + gap
+    return now >= int(act) + FILL_WINDOW and now >= int(wall) + gap
+
+
+def _ready(now, trigger, goal, final: bool, gap: int) -> bool:
+    return _ready_at(now, int(trigger["t"]), goal, final, gap)
 
 
 def advance(log: dict, games: list, now: float) -> None:
@@ -470,7 +498,7 @@ def _resolve(log, games, now) -> None:
         goals = _goals(log, game["id"])
         still = []
         for trigger in box["pending"]:
-            if _done(box, trigger["t"], "moneyline") and _done(box, trigger["t"], "period"):
+            if _old_done(box, trigger) and _confirm_finished(box, trigger):
                 continue
             goal = confirm_goal(trigger, goals)
             if goal is None:
@@ -479,10 +507,19 @@ def _resolve(log, games, now) -> None:
                     continue
                 if final or now > int(trigger["t"]) + CONFIRM:
                     _drop(log, game, trigger, "no goal on the feed")
+                    _confirm_mark(box, trigger["t"], "moneyline")
+                    _confirm_mark(box, trigger["t"], "period")
                 else:
                     still.append(trigger)
                 continue
-            if not _place(log, game, trigger, goal, goals, now, final):
+            held = False
+            if not _old_done(box, trigger):
+                if not _place(log, game, trigger, goal, goals, now, final):
+                    held = True
+            if not _confirm_finished(box, trigger):
+                if not _place_confirm(log, game, trigger, goal, goals, now, final):
+                    held = True
+            if held:
                 still.append(trigger)
         box["pending"] = still
 
@@ -519,6 +556,38 @@ def _place(log, game, trigger, goal, goals, now, final) -> bool:
     return _done(box, trigger["t"], "moneyline") and _done(box, trigger["t"], "period")
 
 
+def _place_confirm(log, game, trigger, goal, goals, now, final) -> bool:
+    """Same bids as fast goal. The clock is the feed's confirm time."""
+    import alert
+
+    detect = None if goal is None else goal.get("detect_time")
+    if detect is None:
+        return False
+    act = int(detect)
+    info = alert._book(log, game)
+    box = _box(log, str(game["id"]))
+    money_ready = _confirm_done(box, trigger["t"], "moneyline") or _ready_at(
+        now, act, goal, final, paper_edges.GOAL_GAP
+    )
+    period_ready = _confirm_done(box, trigger["t"], "period") or _ready_at(
+        now, act, goal, final, paper_wave8.PERIOD_GAP
+    )
+    if not money_ready and not period_ready:
+        return False
+    pbp = _sheet(game)
+    if money_ready and not _confirm_done(box, trigger["t"], "moneyline"):
+        if not _moneyline(
+            log, game, info, trigger, goal, goals, final, pbp, act=act, strategy=CONFIRM_NAME
+        ):
+            return False
+    if period_ready and not _confirm_done(box, trigger["t"], "period"):
+        if not _period(
+            log, game, info, trigger, goal, goals, final, pbp, act=act, strategy=CONFIRM_NAME
+        ):
+            return False
+    return _confirm_finished(box, trigger)
+
+
 def _sheet(game):
     import nhl
 
@@ -528,39 +597,43 @@ def _sheet(game):
         return None
 
 
-def _moneyline(log, game, info, trigger, goal, goals, final, pbp=None) -> bool:
+def _moneyline(log, game, info, trigger, goal, goals, final, pbp=None, *, act=None, strategy=None) -> bool:
     box = _box(log, str(game["id"]))
+    opened = int(trigger["t"] if act is None else act)
+    strategy = strategy or NAME
+
+    def finish(outcome, bet):
+        _write(log, game, info, trigger, goal, "moneyline", outcome, bet, strategy=strategy, act=opened)
+        if strategy == CONFIRM_NAME:
+            _confirm_mark(box, trigger["t"], "moneyline")
+        else:
+            _mark(box, trigger["t"], "moneyline")
+
     if _later(goal, goals, paper_edges.GOAL_GAP, pbp):
-        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "another goal within 2 minutes"}, False)
-        _mark(box, trigger["t"], "moneyline")
+        finish({"filled": False, "reason": "another goal within 2 minutes"}, False)
         return True
     if info.get("strength") is None:
-        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "no opening price"}, False)
-        _mark(box, trigger["t"], "moneyline")
+        finish({"filled": False, "reason": "no opening price"}, False)
         return True
     model = _model(info, goal, game)
     if model is None:
-        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "no clock"}, False)
-        _mark(box, trigger["t"], "moneyline")
+        finish({"filled": False, "reason": "no clock"}, False)
         return True
     if not info.get("condition") or not info.get("token"):
-        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "no Polymarket moneyline"}, False)
-        _mark(box, trigger["t"], "moneyline")
+        finish({"filled": False, "reason": "no Polymarket moneyline"}, False)
         return True
-    pulled = _money_trades(info, int(trigger["t"]), final)
+    pulled = _money_trades(info, opened, final)
     if pulled is None:
         return False
     trades, complete = pulled
     if not complete:
-        _write(log, game, info, trigger, goal, "moneyline", {"filled": False, "reason": "trade list incomplete"}, False)
-        _mark(box, trigger["t"], "moneyline")
+        finish({"filled": False, "reason": "trade list incomplete"}, False)
         return True
     outcome = paper_wave10.decide_bid(
-        _without_jump(trades, trigger["t"]), model, int(trigger["t"]), None, EDGE, STAKE,
+        _without_jump(trades, opened), model, opened, None, EDGE, STAKE,
     )
-    bet = bool(outcome.get("filled")) and not _have(log, game["id"], "moneyline")
-    _write(log, game, info, trigger, goal, "moneyline", outcome, bet)
-    _mark(box, trigger["t"], "moneyline")
+    bet = bool(outcome.get("filled")) and not _have(log, game["id"], "moneyline", strategy)
+    finish(outcome, bet)
     return True
 
 
@@ -603,10 +676,10 @@ def _model(info, goal, game):
     )
 
 
-def _period(log, game, info, trigger, goal, goals, final, pbp=None) -> bool:
-    import alert
-
+def _period(log, game, info, trigger, goal, goals, final, pbp=None, *, act=None, strategy=None) -> bool:
     box = _box(log, str(game["id"]))
+    opened = int(trigger["t"] if act is None else act)
+    strategy = strategy or NAME
     period = goal.get("period")
     outcome = {"filled": False, "reason": "no clock", "period": period}
     elapsed = live.elapsed_seconds(goal.get("clock") or "")
@@ -619,17 +692,20 @@ def _period(log, game, info, trigger, goal, goals, final, pbp=None) -> bool:
     elif info.get("opening") is None:
         outcome = {"filled": False, "reason": "no opening price", "period": period}
     else:
-        placed = _period_fill(log, game, info, trigger, goal, elapsed, final)
+        placed = _period_fill(log, game, info, trigger, goal, elapsed, final, act=opened)
         if placed is None:
             return False
         outcome = placed
-    bet = bool(outcome.get("filled")) and not _have(log, game["id"], "period")
-    _write(log, game, info, trigger, goal, "period", outcome, bet)
-    _mark(box, trigger["t"], "period")
+    bet = bool(outcome.get("filled")) and not _have(log, game["id"], "period", strategy)
+    _write(log, game, info, trigger, goal, "period", outcome, bet, strategy=strategy, act=opened)
+    if strategy == CONFIRM_NAME:
+        _confirm_mark(box, trigger["t"], "period")
+    else:
+        _mark(box, trigger["t"], "period")
     return True
 
 
-def _period_fill(log, game, info, trigger, goal, elapsed, final):
+def _period_fill(log, game, info, trigger, goal, elapsed, final, act=None):
     import alert
     import nhl
 
@@ -656,15 +732,16 @@ def _period_fill(log, game, info, trigger, goal, elapsed, final):
     state = paper_periods.period_state(home_rate, away_rate, int(period), elapsed, home_goals, away_goals)
     sides = paper_periods.winner_sides(state, tickers)
     probe = sides or [{"ticker": ticker} for ticker in tickers.values() if ticker]
-    loaded, complete = paper_wave8._load(probe, int(trigger["t"]), horn)
+    opened = int(trigger["t"] if act is None else act)
+    loaded, complete = paper_wave8._load(probe, opened, horn)
     if loaded is None or not complete:
         if final:
             return {"filled": False, "reason": "trade list incomplete", "period": period}
         return None
-    span = paper_wave8._window(int(trigger["t"]), horn)
+    span = paper_wave8._window(opened, horn)
     if span is None or span <= 0:
         return {"filled": False, "reason": "late", "period": period}
-    outcome = paper_periods.decide(_without_jump(loaded, trigger["t"]), sides, int(trigger["t"]), span)
+    outcome = paper_periods.decide(_without_jump(loaded, opened), sides, opened, span)
     outcome["period"] = period
     return outcome
 
@@ -685,7 +762,8 @@ def _horn(info, period):
     return ends.get(period)
 
 
-def _write(log, game, info, trigger, goal, market, outcome, bet) -> None:
+def _write(log, game, info, trigger, goal, market, outcome, bet, *, strategy=None, act=None) -> None:
+    strategy = strategy or NAME
     date = info.get("date") or (game.get("gameDate") or "")
     replay = bool(date) and date < LIVE_FROM
     detect = None if goal is None else goal.get("detect_time")
@@ -700,10 +778,12 @@ def _write(log, game, info, trigger, goal, market, outcome, bet) -> None:
             fee = _period_fee(log, price)
         else:
             fee = paper_edges._fee(price, float(info.get("fee_rate") or 0.0), bool(info.get("taker_only")), True, 1.0)
-    stamp = int(trigger["t"])
+    stamp = int(trigger["t"] if act is None else act)
+    if strategy == CONFIRM_NAME and (detect is None or stamp < int(detect)):
+        raise RuntimeError("confirm action before detection")
     log["edges"].append({
-        "id": f"{game['id']}:{NAME}:{market}:{stamp}",
-        "strategy": NAME,
+        "id": f"{game['id']}:{strategy}:{market}:{stamp}",
+        "strategy": strategy,
         "market": market,
         "game_id": game["id"],
         "away": info.get("away") or game.get("awayTeam", {}).get("abbrev"),
@@ -760,7 +840,7 @@ def settle(log: dict, games: list) -> int:
     graded = 0
     books = {}
     for row in log.get("edges") or []:
-        if row.get("strategy") != NAME or row.get("status") != "open" or not row.get("bet"):
+        if row.get("strategy") not in (NAME, CONFIRM_NAME) or row.get("status") != "open" or not row.get("bet"):
             continue
         if row.get("replay"):
             continue
@@ -807,16 +887,16 @@ def settle(log: dict, games: list) -> int:
     return graded
 
 
-def tally(log: dict) -> None:
+def _summary(log: dict, strategy: str) -> dict:
     rows = [
         row for row in (log.get("edges") or [])
-        if row.get("strategy") == NAME and not row.get("replay")
+        if row.get("strategy") == strategy and not row.get("replay")
     ]
     bets = [row for row in rows if row.get("bet")]
     profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
     money = strategies._money(profits, None, SEED)
     leads = [row["lead_seconds"] for row in rows if row.get("lead_seconds") is not None]
-    log["fast_summary"] = {
+    return {
         "decisions": len(rows),
         "bets": len(bets),
         "no_fills": sum(1 for row in rows if not row.get("filled")),
@@ -829,18 +909,83 @@ def tally(log: dict) -> None:
     }
 
 
-def report(log: dict) -> None:
-    row = log.get("fast_summary") or {}
+def tally(log: dict) -> None:
+    log["fast_summary"] = _summary(log, NAME)
+    log["confirm_summary"] = _summary(log, CONFIRM_NAME)
+
+
+def _report_one(name: str, row: dict) -> None:
     roi = row.get("roi")
     roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
     lead = row.get("lead_median")
     lead_text = "no confirmed jump yet" if lead is None else f"median lead {lead}s"
     print(
-        f"{NAME}: {row.get('bets') or 0} bets, {row.get('no_fills') or 0} no-fills, {roi_text}, {lead_text}",
+        f"{name}: {row.get('bets') or 0} bets, {row.get('no_fills') or 0} no-fills, {roi_text}, {lead_text}",
         flush=True,
     )
+
+
+def report(log: dict) -> None:
+    _report_one(NAME, log.get("fast_summary") or {})
+    _report_one(CONFIRM_NAME, log.get("confirm_summary") or {})
     if log.get("fast_error"):
         print(f"Fast goal hit an error: {log['fast_error']}", flush=True)
+
+
+def prove_confirm() -> list:
+    """Rows for the confirm rule. Action time is the detection time."""
+    import paper_wave10
+
+    log = {"edges": []}
+    cases = ((980, 1000), (1000, 1000), (900, 1020), (1100, 1150))
+    for jump, detect in cases:
+        trigger = {"t": jump, "move": 0.08}
+        goal = {"detect_time": detect, "goal_time": detect - 4, "period": 1}
+        game = {"id": f"g{jump}", "gameDate": "2026-12-10"}
+        info = {"away": "DET", "home": "NJD", "date": "2026-12-10"}
+        for market in ("moneyline", "period"):
+            _write(
+                log, game, info, trigger, goal, market,
+                {"filled": False, "reason": "dry"}, False,
+                strategy=CONFIRM_NAME, act=detect,
+            )
+    # A print on the detection second does not fill. The next second can.
+    model = 0.50
+    on_second = [
+        {"t": 990, "token": "home", "p": 0.40, "s": 10},
+        {"t": 1000, "token": "home", "p": 0.40, "s": 200},
+    ]
+    later = on_second + [{"t": 1001, "token": "home", "p": 0.40, "s": 200}]
+    blocked = paper_wave10.decide_bid(_without_jump(on_second, 1000), model, 1000, None, EDGE, STAKE)
+    filled = paper_wave10.decide_bid(_without_jump(later, 1000), model, 1000, None, EDGE, STAKE)
+    if blocked.get("filled"):
+        raise RuntimeError("a print on the detection second filled the confirm bid")
+    if not filled.get("filled") or int(filled.get("fill_at")) < 1000:
+        raise RuntimeError("the confirm bid did not fill after detection")
+    trigger = {"t": 980, "move": 0.08}
+    goal = {"detect_time": 1000, "goal_time": 996, "period": 1}
+    game = {"id": "fill", "gameDate": "2026-12-10"}
+    info = {"away": "DET", "home": "NJD", "date": "2026-12-10", "fee_rate": 0.0}
+    _write(
+        log, game, info, trigger, goal, "moneyline", filled, True,
+        strategy=CONFIRM_NAME, act=1000,
+    )
+    bad = []
+    for row in log["edges"]:
+        if row.get("strategy") != CONFIRM_NAME:
+            continue
+        action = paper_edges.unix_of(row["action_at"])
+        detect = paper_edges.unix_of(row["detect_at"])
+        print(
+            f"{row['id']} action {row['action_at']} detect {row['detect_at']} "
+            f"fill {row.get('fill_at')}",
+            flush=True,
+        )
+        if detect is None or action is None or action < detect:
+            bad.append(row["id"])
+    if bad:
+        raise RuntimeError(f"confirm action before detection: {bad}")
+    return log["edges"]
 
 
 def _median(values):
