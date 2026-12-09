@@ -3,8 +3,9 @@
 # never to main, and never under web/. One job stays under six hours.
 # If games are still on, it starts the next job. This does not deploy the site.
 #
-# Crons are every ten minutes from 22:07 through 07:57 UTC, off :00 and :30
-# because GitHub drops those. If a watcher is already running, the extra
+# Crons are every ten minutes from 16:07 through 07:57 UTC, off :00 and :30
+# because GitHub drops those. 16:00–21:00 UTC is a backup in case the night
+# window stays quiet. If a watcher is already running, the extra
 # run stops. If none is, and a game is live or drops within ten minutes,
 # the run watches. A game that is hours away does not start the job.
 # If the cron stays silent, an empty commit pushed to watch-kick starts
@@ -17,7 +18,7 @@ name: Paper goal alerts
 
 on:
   schedule:
-    - cron: "7,17,27,37,47,57 22,23,0,1,2,3,4,5,6,7 * * *"
+    - cron: "7,17,27,37,47,57 16,17,18,19,20,21,22,23,0,1,2,3,4,5,6,7 * * *"
   workflow_dispatch:
     inputs:
       chain:
@@ -50,7 +51,11 @@ jobs:
     outputs:
       start: ${{ steps.decide.outputs.start }}
     steps:
+      - name: Remember when the job started
+        run: date +%s > /tmp/job-start
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: Webhook delivery test
         if: github.event_name == 'push' && contains(github.event.head_commit.message, 'webhook probe')
         env:
@@ -78,8 +83,8 @@ jobs:
           me="${{ github.run_id }}"
           if ! ids="$(gh run list --repo "$GH_REPO" --workflow goal-alert.yml --limit 40 --json databaseId,status \
             --jq '.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting" or .status=="requested" or .status=="pending") | "\(.databaseId)"')"; then
-            echo "Could not list runs. This run stops. The next cron will try."
-            echo "start=no" >> "$GITHUB_OUTPUT"
+            echo "Could not list runs. Starting anyway."
+            echo "start=yes" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           busy=0
@@ -89,8 +94,9 @@ jobs:
             fi
             if ! hit="$(gh api "repos/${GH_REPO}/actions/runs/${id}/jobs" \
               --jq '[.jobs[] | select(.name=="watch" and (.status=="in_progress" or .status=="queued"))] | length')"; then
-              echo "Could not read run ${id}."
-              continue
+              echo "Could not read run ${id}. Treating it as busy."
+              busy=1
+              break
             fi
             if [ "$hit" != "0" ]; then
               echo "Run ${id} is already watching."
@@ -111,17 +117,78 @@ jobs:
             echo "No game is live or within 10 minutes. This run stops."
             echo "start=no" >> "$GITHUB_OUTPUT"
           fi
+      - name: Note a short or failed job
+        if: always()
+        env:
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+          JOB_STATUS: ${{ job.status }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set +e
+          start=$(cat /tmp/job-start 2>/dev/null || date +%s)
+          elapsed=$(( $(date +%s) - start ))
+          echo "job ${JOB_STATUS} after ${elapsed}s"
+          if [ "$JOB_STATUS" = "success" ] && printf '%s' "$COMMIT_MESSAGE" | grep -q "webhook probe"; then
+            echo "Probe finished. No billing note."
+            exit 0
+          fi
+          if [ "$JOB_STATUS" = "success" ] && [ "$elapsed" -ge 5 ]; then
+            exit 0
+          fi
+          export ELAPSED="$elapsed"
+          python3 - << 'PY'
+          import json, os, urllib.error, urllib.request
+          url = os.environ.get("ICE_WEBHOOK_URL") or ""
+          secret = os.environ.get("ICE_WEBHOOK_SECRET") or ""
+          if not url or not secret:
+              print("webhook billing note skipped")
+              raise SystemExit(0)
+          body = json.dumps({
+              "type": "error",
+              "run_id": os.environ.get("GITHUB_RUN_ID") or "",
+              "sha": os.environ.get("GITHUB_SHA") or "",
+              "where": "billing",
+              "message": "job %s ended in %ss with status %s" % (
+                  os.environ.get("GITHUB_JOB") or "",
+                  os.environ.get("ELAPSED") or "",
+                  os.environ.get("JOB_STATUS") or "",
+              ),
+          }).encode()
+          request = urllib.request.Request(
+              url,
+              data=body,
+              headers={
+                  "Content-Type": "application/json",
+                  "Authorization": "Bearer " + secret,
+                  "User-Agent": "ice-paper",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=5) as response:
+                  print("webhook error HTTP %s" % response.status)
+          except urllib.error.HTTPError as error:
+              print("webhook HTTP %s" % error.code)
+          except Exception as error:
+              print("webhook failed: %s" % error.__class__.__name__)
+          PY
+          exit 0
 
   watch:
     needs: gate
     if: needs.gate.outputs.start == 'yes'
+    timeout-minutes: 350
     concurrency:
       group: goal-alert
       cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
+      - name: Remember when the job started
+        run: date +%s > /tmp/job-start
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -143,12 +210,24 @@ jobs:
           ALERT_BUDGET_SECONDS: "18900"
           ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
           ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+      - name: Upload the alert log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: alerts-${{ github.run_id }}
+          path: paper/alerts.json
+          if-no-files-found: ignore
       - name: Commit the log on ice-paper
+        if: always()
         run: |
           set -e
           if [ -f paper/alerts.json ]; then
             cp paper/alerts.json /tmp/alerts.json
             rm -f paper/alerts.json
+          fi
+          if [ ! -f /tmp/alerts.json ]; then
+            echo "No alert log to commit."
+            exit 0
           fi
           git config user.name "ice-paper"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -169,30 +248,131 @@ jobs:
             echo "No change in the alert log."
           else
             git commit -m "Log the goal paper alerts."
-            git pull --rebase origin ice-paper
-            git push origin ice-paper
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase origin ice-paper && git push origin ice-paper; then
+                pushed=1
+                break
+              fi
+              git rebase --abort >/dev/null 2>&1 || true
+              echo "ice-paper push failed, attempt ${attempt}"
+              if [ "$attempt" != 3 ]; then
+                sleep $((attempt * 5))
+              fi
+            done
+            if [ "$pushed" != 1 ]; then
+              exit 1
+            fi
           fi
       - name: Chain the next window if games are still on
+        if: always()
         run: |
           if [ ! -f /tmp/alert-continue ]; then
             echo "No further window."
             exit 0
           fi
           next="$(cat /tmp/alert-continue)"
-          gh workflow run goal-alert.yml --ref main -f chain="$next" -f once=false
+          for attempt in 1 2 3; do
+            if gh workflow run goal-alert.yml --ref main -f chain="$next" -f once=false; then
+              exit 0
+            fi
+            echo "chain dispatch failed, attempt ${attempt}"
+            if [ "$attempt" != 3 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          exit 1
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Kick the puck-line log when the window is finished
+      - name: Ask the puck-line job to run
+        if: always()
         run: |
           if [ -f /tmp/alert-continue ]; then
             echo "Games are still on. The puck-line log waits for the last window."
+            exit 0
+          fi
+          # This token's push does not create a workflow run. Dispatch does.
+          # The dispatch is first so a missing fade-kick cannot block it.
+          for attempt in 1 2 3; do
+            if gh workflow run paper-fade.yml --ref main; then
+              exit 0
+            fi
+            echo "fade dispatch failed, attempt ${attempt}"
+            if [ "$attempt" != 3 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Note the window on fade-kick
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -f /tmp/alert-continue ]; then
+            echo "Games are still on. fade-kick waits for the last window."
             exit 0
           fi
           git fetch origin fade-kick
           git checkout -B fade-kick origin/fade-kick
           git commit --allow-empty -m "Kick the puck-line log."
           git push origin fade-kick
-          # This token's push does not create a workflow run. Dispatch does.
-          gh workflow run paper-fade.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Note a short or failed job
+        if: always()
+        env:
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+          JOB_STATUS: ${{ job.status }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set +e
+          start=$(cat /tmp/job-start 2>/dev/null || date +%s)
+          elapsed=$(( $(date +%s) - start ))
+          echo "job ${JOB_STATUS} after ${elapsed}s"
+          if [ "$JOB_STATUS" = "success" ] && printf '%s' "$COMMIT_MESSAGE" | grep -q "webhook probe"; then
+            echo "Probe finished. No billing note."
+            exit 0
+          fi
+          if [ "$JOB_STATUS" = "success" ] && [ "$elapsed" -ge 5 ]; then
+            exit 0
+          fi
+          export ELAPSED="$elapsed"
+          python3 - << 'PY'
+          import json, os, urllib.error, urllib.request
+          url = os.environ.get("ICE_WEBHOOK_URL") or ""
+          secret = os.environ.get("ICE_WEBHOOK_SECRET") or ""
+          if not url or not secret:
+              print("webhook billing note skipped")
+              raise SystemExit(0)
+          body = json.dumps({
+              "type": "error",
+              "run_id": os.environ.get("GITHUB_RUN_ID") or "",
+              "sha": os.environ.get("GITHUB_SHA") or "",
+              "where": "billing",
+              "message": "job %s ended in %ss with status %s" % (
+                  os.environ.get("GITHUB_JOB") or "",
+                  os.environ.get("ELAPSED") or "",
+                  os.environ.get("JOB_STATUS") or "",
+              ),
+          }).encode()
+          request = urllib.request.Request(
+              url,
+              data=body,
+              headers={
+                  "Content-Type": "application/json",
+                  "Authorization": "Bearer " + secret,
+                  "User-Agent": "ice-paper",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=5) as response:
+                  print("webhook error HTTP %s" % response.status)
+          except urllib.error.HTTPError as error:
+              print("webhook HTTP %s" % error.code)
+          except Exception as error:
+              print("webhook failed: %s" % error.__class__.__name__)
+          PY
+          exit 0
