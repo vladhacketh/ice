@@ -95,6 +95,24 @@ def test_both_rules_are_logged_and_named():
     check("also" not in quiet and "also" not in other, "a one-rule game was marked as both")
 
 
+def test_home_dog_rejects_an_ask_above_40_cents():
+    wide = {"our_price": 0.55, "filled": True, "bet": True, "price": 0.55, "fill_t": 10, "fee": 0.02, "reason": None}
+    paper_collect._apply_dog_band(wide)
+    check(wide["filled"] is False, "a 55 cent ask stayed a home dog")
+    check(wide["reason"] == "home ask is outside 20 to 40 cents", "the band reason was missing")
+    check(paper_collect._fired(wide) is False, "an ask outside the band counted as a fire")
+    dog = {"our_price": 0.33, "filled": True, "bet": True, "reason": None}
+    paper_collect._apply_dog_band(dog)
+    check(dog["filled"] is True, "a 33 cent ask was dropped")
+    travel = {"filled": True, "reason": None}
+    road = {"reason": "not a two-zone trip", "filled": False}
+    home = {"filled": True, "reason": None}
+    check(paper_collect._stamp_with_dog(travel, road, home) is True, "the home dog and travel were not named")
+    check(travel["also"] == "home dog", "the travel row did not name the home dog")
+    check(home["also"] == "stale travel", "the home dog did not name stale travel")
+    check("also" not in road, "a rule that did not fire was named")
+
+
 def test_a_started_game_is_not_backfilled():
     game = {
         "id": 9,
@@ -108,6 +126,7 @@ def test_a_started_game_is_not_backfilled():
     now = 1_765_324_500
     check(paper_collect.travel_decision(game, now) is None, "a started game was backfilled")
     check(paper_collect.road_decision(game, now) is None, "a started road back-to-back was backfilled")
+    check(paper_collect.home_dog_decision(game, now) is None, "a started home dog was backfilled")
 
 
 if __name__ == "__main__":
@@ -116,5 +135,6 @@ if __name__ == "__main__":
     test_one_bet_is_the_earliest_fill()
     test_power_play_action_is_the_detection()
     test_both_rules_are_logged_and_named()
+    test_home_dog_rejects_an_ask_above_40_cents()
     test_a_started_game_is_not_backfilled()
     print("paper collect checks passed")
