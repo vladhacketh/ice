@@ -130,3 +130,21 @@ No visitor in these two seasons played three games in the previous four days, so
 Buy the home team at the 15-minute Kalshi ask when that ask is between 20 and 40 cents and the home price has moved 2 cents or less since the 24-hour trade.
 
 Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+## Round 5
+
+Appended on 9 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The bands were chosen because the quote is common, not because a return looked good. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when that ask is between 50 and 70 cents and the home price has moved 2 cents or less since the 24-hour trade. | 267 / 1.60 | 142-125 | -12.5% | -21.8% to -4.1% | +0.0c | 126 / 1.83 | 75-51 | -1.4% | -14.4% to +10.7% | -0.1c | 202 |  |
+| Buy the home team at the 15-minute Kalshi ask when neither team played yesterday and the home price has moved 2 cents or less since the 24-hour trade. | 303 / 1.81 | 156-147 | -7.6% | -16.5% to +1.8% | -0.1c | 147 / 2.13 | 78-69 | -8.2% | -21.1% to +4.5% | -0.1c | 251 |  |
+| Buy the home team at the 15-minute Kalshi ask when both announced starters are their usual starters and the home price has moved 2 cents or less since the 24-hour trade. | 134 / 0.80 | 64-70 | -15.6% | -28.9% to -0.1% | -0.1c | 59 / 0.86 | 33-26 | -5.3% | -26.4% to +14.7% | -0.0c | 243 |  |
+| Fifteen minutes before faceoff, buy the Kalshi over (6.5 when that market is listed, otherwise 5.5) when that ask is between 40 and 60 cents. | 141 / 0.84 | 73-68 | -2.3% | -15.4% to +11.6% | -0.3c | 124 / 1.80 | 63-61 | -4.9% | -19.8% to +9.1% | -0.2c | 267 |  |
+| Ten minutes into the second period, plus the detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip it when a goal was scored in the previous two minutes. | 67 / 0.40 | 44-23 | -4.1% | -19.6% to +10.8% | +2.1c | 27 / 0.39 | 16-11 | -17.9% | -41.6% to +6.4% | +0.7c | 159 |  |
+
+## What to freeze after round 5
+
+No round-5 rule cleared the looser bar. Nothing further should be frozen from this round.
