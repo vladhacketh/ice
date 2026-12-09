@@ -148,3 +148,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 5
 
 No round-5 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 6
+
+Appended on 9 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The road-dog band stops at 50 cents, below the visitor band already scored at 55 to 70. The home band is above 40 cents and below 50, so it does not sit on the frozen 20-to-40 dog or the 50-to-70 favorite. The under is the no side of the total. The 3 cent dip is a fall, not the 2 cent stale gate. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the visitor at the 15-minute Kalshi ask when that ask is between 30 and 50 cents and the home price has moved 2 cents or less since the 24-hour trade. | 200 / 1.20 | 87-113 | -3.6% | -16.8% to +10.1% | -0.0c | 93 / 1.35 | 37-56 | -13.4% | -33.8% to +4.4% | +0.0c | 367 |  |
+| Buy the home team at the 15-minute Kalshi ask when that ask is above 40 cents and below 50 cents and the home price has moved 2 cents or less since the 24-hour trade. | 89 / 0.53 | 49-40 | +15.0% | -4.2% to +34.4% | -0.1c | 40 / 0.58 | 14-26 | -27.7% | -54.1% to +0.2% | -0.1c | 319 |  |
+| Fifteen minutes before faceoff, buy the Kalshi under (the no side of 6.5 when that market is listed, otherwise 5.5) when that no-side ask is between 40 and 60 cents. | 109 / 0.65 | 49-60 | -18.7% | -33.0% to -3.9% | -0.7c | 73 / 1.06 | 32-41 | -19.8% | -37.6% to -1.8% | -0.7c | 245 |  |
+| Buy the home team at the 15-minute Kalshi ask when the home price is at least 3 cents lower than the 24-hour trade. | 172 / 1.03 | 91-81 | +1.3% | -10.8% to +13.5% | -0.1c | 53 / 0.77 | 27-26 | -8.6% | -30.5% to +12.7% | -0.1c | 285 |  |
+| On Saturday, buy the home team at the 15-minute Kalshi ask. | 158 / 0.95 | 70-88 | -22.7% | -34.2% to -10.3% | -0.1c | 83 / 1.20 | 50-33 | +2.3% | -14.3% to +18.8% | -0.0c | 236 |  |
+
+## What to freeze after round 6
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the home team at the 15-minute Kalshi ask when that ask is above 40 cents and below 50 cents and the home price has moved 2 cents or less since the 24-hour trade.; Buy the home team at the 15-minute Kalshi ask when the home price is at least 3 cents lower than the 24-hour trade.
+
+No round-6 rule cleared the looser bar. Nothing further should be frozen from this round.
