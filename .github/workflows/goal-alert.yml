@@ -203,8 +203,13 @@ jobs:
       - name: Start from the ice-paper alert log
         run: |
           mkdir -p paper
-          if git fetch origin ice-paper && git cat-file -e origin/ice-paper:paper/alerts.json; then
-            git show origin/ice-paper:paper/alerts.json > paper/alerts.json
+          if git fetch origin ice-paper; then
+            if git cat-file -e origin/ice-paper:paper/alerts.json; then
+              git show origin/ice-paper:paper/alerts.json > paper/alerts.json
+            fi
+            if git cat-file -e origin/ice-paper:paper/log.json; then
+              git show origin/ice-paper:paper/log.json > paper/log.json
+            fi
           fi
       - name: Watch the slate
         run: python3 backtest/alert.py
@@ -231,7 +236,11 @@ jobs:
             cp paper/alerts.json /tmp/alerts.json
             rm -f paper/alerts.json
           fi
-          if [ ! -f /tmp/alerts.json ]; then
+          if [ -f paper/log.json ]; then
+            cp paper/log.json /tmp/log.json
+            rm -f paper/log.json
+          fi
+          if [ ! -f /tmp/alerts.json ] && [ ! -f /tmp/log.json ]; then
             echo "No alert log to commit."
             exit 0
           fi
@@ -248,8 +257,14 @@ jobs:
             exit 1
           fi
           mkdir -p paper
-          cp /tmp/alerts.json paper/alerts.json
-          git add paper/alerts.json
+          if [ -f /tmp/alerts.json ]; then
+            cp /tmp/alerts.json paper/alerts.json
+            git add paper/alerts.json
+          fi
+          if [ -f /tmp/log.json ]; then
+            cp /tmp/log.json paper/log.json
+            git add paper/log.json
+          fi
           if git diff --cached --quiet; then
             echo "No change in the alert log."
           else

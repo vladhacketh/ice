@@ -40,6 +40,8 @@ STRATEGIES = (
     "Period winner after a goal P1-2 at detection",
     "fast goal",
     "fast goal at confirm",
+    "intermission",
+    "stale travel",
 )
 
 _PERIOD_ONLY = {
@@ -49,6 +51,8 @@ _PERIOD_ONLY = {
     "Period winner after a goal P1-2 at detection": (1, 2),
 }
 _JUMPS = {"price jump", "price jump 4c"}
+# These are not decided on a goal. The goal event does not wait on them.
+_NOT_ON_GOAL = {"intermission", "stale travel"}
 
 _queue = None
 _thread = None
@@ -408,6 +412,8 @@ def _goal_alert_entry(goal, alerts) -> dict:
 
 
 def _strategy_entry(name, goal, rows) -> dict:
+    if name in _NOT_ON_GOAL:
+        return _entry(name, "not-applicable", None, None, None, None)
     period = _period(goal)
     allowed = _PERIOD_ONLY.get(name)
     if allowed is not None and period not in allowed:
