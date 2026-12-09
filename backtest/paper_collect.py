@@ -1,4 +1,4 @@
-"""Two paper rows frozen on 9 December 2026, before that night's games.
+"""Paper rows frozen on 9 December 2026, before that night's games.
 
 These are not claims that the backtest was proven. They collect live
 paper fills. Nothing is sent and no order is placed.
@@ -17,7 +17,7 @@ scheduled puck drop. A game that has already started is not backfilled.
 
 import math
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import cache
@@ -45,7 +45,8 @@ LATE_HORN = FILL_WAIT
 LIVE_FROM = "2026-12-09"
 INTERMISSION = "intermission"
 TRAVEL = "stale travel"
-SEED = {INTERMISSION: 9401, TRAVEL: 9402}
+POWER = "power play"
+SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403}
 
 ZONES = {
     "ANA": "America/Los_Angeles", "BOS": "America/New_York", "BUF": "America/New_York",
@@ -81,6 +82,18 @@ TRAVEL_TEXT = (
     "15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not "
     "above it, with $25 trading there inside 120 seconds. The fee is the published taker "
     "fee. A game that has already started is not backfilled. One bet a game."
+)
+
+POWER_TEXT = (
+    "When a power play starts, plus the detection delay, buy that team's Kalshi moneyline "
+    "if the power-play rates add at least 4 cents and the ask is within 2 cents of the "
+    "pre-whistle trade. Skip it when a goal was scored in the previous two minutes. The "
+    "action time is the second this watcher first sees that whistle, and it is never earlier "
+    "than that second. A print at or before it does not count. The ask has to be between "
+    "5 and 95 cents and no more than 6 cents above the last trade. A quote older than "
+    "3 minutes is skipped. The fill is a later taker buy within a cent of that ask, not "
+    "above it, with $25 trading there inside 120 seconds. The fee is the published taker "
+    "fee. One filled bet a game, the earliest one."
 )
 
 
@@ -790,6 +803,295 @@ def settle_travel(log, games) -> int:
     return graded
 
 
+def _situation_timeline(pbp: dict) -> dict:
+    by_period = {}
+    for play in (pbp or {}).get("plays") or []:
+        desc = play.get("periodDescriptor") or {}
+        if desc.get("periodType") not in (None, "REG"):
+            continue
+        period = desc.get("number")
+        elapsed = live.elapsed_seconds(play.get("timeInPeriod") or "")
+        if period is None or elapsed is None:
+            continue
+        by_period.setdefault(int(period), []).append((elapsed, str(play.get("situationCode") or "")))
+    for rows in by_period.values():
+        rows.sort()
+    return by_period
+
+
+def _code_at(timeline: dict, period: int, elapsed: int):
+    code = None
+    for stamp, item in timeline.get(period) or []:
+        if stamp <= elapsed:
+            code = item
+        else:
+            break
+    return code
+
+
+def _sheet_plays(summary: dict):
+    """ESPN plays with a wall clock. The clock on the sheet is elapsed."""
+    rows = []
+    goals = []
+    for play in (summary or {}).get("plays") or []:
+        period = (play.get("period") or {}).get("number")
+        wall = play.get("wallclock")
+        elapsed = live.elapsed_seconds((play.get("clock") or {}).get("displayValue") or "")
+        if not wall or period is None or elapsed is None:
+            continue
+        try:
+            stamp = live._unix(wall)
+            period = int(period)
+            home = int(play.get("homeScore") or 0)
+            away = int(play.get("awayScore") or 0)
+        except (TypeError, ValueError):
+            continue
+        if period < 1 or period > 3:
+            continue
+        rows.append({
+            "period": period,
+            "elapsed": elapsed,
+            "wall": stamp,
+            "home": home,
+            "away": away,
+        })
+        if play.get("scoringPlay"):
+            goals.append(stamp)
+    return rows, goals
+
+
+def power_flips(summary: dict, pbp: dict) -> list[dict]:
+    """Even strength to a power play, on the first sheet play that shows it."""
+    timeline = _situation_timeline(pbp)
+    plays, goals = _sheet_plays(summary)
+    previous = (1.0, 1.0)
+    flips = []
+    for play in plays:
+        mult = live.situation_multipliers(_code_at(timeline, play["period"], play["elapsed"]))
+        if previous == (1.0, 1.0) and (mult[0] == live.PP_RATE or mult[1] == live.PP_RATE):
+            flips.append({
+                "period": play["period"],
+                "elapsed": play["elapsed"],
+                "wall": play["wall"],
+                "home": play["home"],
+                "away": play["away"],
+                "home_pp": mult[0] == live.PP_RATE,
+                "mult": mult,
+                "goal": _near_goal(goals, play["wall"] - 120, play["wall"]),
+            })
+        previous = mult
+    return flips
+
+
+def _pbp(game_id, use_cache: bool):
+    relative = f"nhl/pbp/{game_id}.json"
+    if use_cache:
+        cached = cache.load_json(relative)
+        if isinstance(cached, dict) and cached.get("plays"):
+            return cached
+    import nhl
+    payload = fetch.fetch_json(f"{nhl.NHL_WEB}/v1/gamecenter/{game_id}/play-by-play", "NHL")
+    if use_cache and isinstance(payload, dict) and payload.get("plays"):
+        cache.save_json(relative, payload, pretty=False)
+    return payload
+
+
+def advance_power(log, games, now: float) -> None:
+    """See a power-play whistle and write the row once the fill window can be read."""
+    import alert
+
+    now = int(now)
+    box = log.setdefault("collect_power", {})
+    edges = log.setdefault("edges", [])
+    for game in games or []:
+        state = game.get("gameState") or ""
+        if state not in alert.LIVE_STATES and state not in alert.FINAL_STATES:
+            continue
+        info = alert._book(log, game)
+        event_id = info.get("espn_id")
+        if not event_id:
+            continue
+        final = state in alert.FINAL_STATES
+        try:
+            summary = _espn(event_id, final)
+            pbp = _pbp(game.get("id"), final)
+        except (RuntimeError, TimeoutError, OSError):
+            continue
+        for flip in power_flips(summary, pbp):
+            key = f"{game.get('id')}:{flip['wall']}"
+            record = box.get(key)
+            if record is None:
+                if now < flip["wall"]:
+                    continue
+                record = {"wall": flip["wall"], "detected": now, "done": False}
+                box[key] = record
+            if record.get("done"):
+                continue
+            detected = int(record["detected"])
+            wall = int(record["wall"])
+            action = action_for_horn(wall, detected)
+            if action is None or action < detected:
+                record["done"] = True
+                continue
+            if now < action + FILL_WAIT and not final:
+                continue
+            record["done"] = True
+            extra = {
+                "period": flip["period"],
+                "elapsed": flip["elapsed"],
+                "wall": wall,
+                "detected": detected,
+                "home_score": flip["home"],
+                "away_score": flip["away"],
+                "side": "home" if flip["home_pp"] else "away",
+            }
+            if detected - wall > LATE_HORN:
+                extra["reason"] = "whistle seen after the fill window"
+                edges.append(_row(POWER, game, action, extra))
+                continue
+            if flip["goal"]:
+                extra["reason"] = "goal in the previous two minutes"
+                edges.append(_row(POWER, game, action, extra))
+                continue
+            _finish_power(edges, game, flip, action, extra)
+    _mark_one_bet(edges, POWER)
+    tally_power(log)
+
+
+def _finish_power(edges, game, flip, action, extra) -> None:
+    date = game.get("gameDate") or (game.get("startTimeUTC") or "")[:10]
+    away = (game.get("awayTeam") or {}).get("abbrev")
+    home = (game.get("homeTeam") or {}).get("abbrev")
+    try:
+        puck = int(datetime.fromisoformat(str(game.get("startTimeUTC")).replace("Z", "+00:00")).timestamp())
+    except (TypeError, ValueError):
+        extra["reason"] = "no puck time"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    minutes = live.minutes_left(flip["period"], flip["elapsed"], "REG")
+    if minutes is None or minutes < 1:
+        extra["reason"] = "under a minute left"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    home_ticker = kalshi.ticker(date, away, home, home)
+    away_ticker = kalshi.ticker(date, away, home, away)
+    bet_home = bool(flip["home_pp"])
+    ticker = home_ticker if bet_home else away_ticker
+    try:
+        rows = pull_candles(ticker, puck - 26 * 3600, puck + 4 * 3600)
+        home_rows = pull_candles(home_ticker, puck - 26 * 3600, puck + 4 * 3600)
+    except (RuntimeError, TimeoutError, OSError):
+        extra["reason"] = "Kalshi candles unavailable"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    candles = _candles(rows)
+    close = trade_at(_candles(home_rows), puck, REF_FRESH)
+    if close is None or not PRICE_LO < close < PRICE_HI:
+        extra["reason"] = "no pregame Kalshi price"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    strength = live.strength_for(close)
+    home_rate = live.BASE_PER_MINUTE * math.exp(strength)
+    away_rate = live.BASE_PER_MINUTE * math.exp(-strength)
+    base = live.win_probability(
+        flip["home"], flip["away"], home_rate, away_rate, minutes, 1.0, 1.0, "reg",
+    )
+    home_mult, away_mult = flip["mult"]
+    boosted = live.win_probability(
+        flip["home"], flip["away"], home_rate, away_rate, minutes, home_mult, away_mult, "reg",
+    )
+    delta = (boosted - base) if bet_home else ((1.0 - boosted) - (1.0 - base))
+    extra["fair_delta"] = round(delta, 4)
+    if delta < GAP:
+        extra["reason"] = "power-play rates add less than 4 cents"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    pre = trade_at(candles, flip["wall"] - 1, LIVE_FRESH)
+    quote = quote_at(candles, action, LIVE_FRESH)
+    if pre is None or quote is None:
+        extra["reason"] = "no pre-whistle trade or no ask"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    if abs(quote["ask"] - pre) > STALE_MOVE + 1e-9:
+        extra["reason"] = "ask moved more than 2 cents from the pre-whistle trade"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    try:
+        trades = pull_trades(ticker, action, action + FILL_WAIT)
+    except (RuntimeError, TimeoutError, OSError):
+        extra["reason"] = "trade list unavailable"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    fill = taker_fill(trades, action, action + FILL_WAIT, quote["ask"])
+    extra["our_price"] = quote["ask"]
+    extra["ticker"] = ticker
+    if fill is None:
+        extra["reason"] = "less than $25 traded at the ask"
+        edges.append(_row(POWER, game, action, extra))
+        return
+    price = fill["price"]
+    extra.update({
+        "filled": True,
+        "price": round(price, 4),
+        "fill_t": fill["t"],
+        "fee": _fee(price),
+        "reason": None,
+    })
+    edges.append(_row(POWER, game, action, extra))
+
+
+def settle_power(log, games) -> int:
+    import alert
+
+    by_id = {}
+    for game in games or []:
+        by_id[game.get("id")] = game
+        by_id[str(game.get("id"))] = game
+    graded = 0
+    for row in log.get("edges") or []:
+        if row.get("strategy") != POWER or row.get("status") != "open":
+            continue
+        if not row.get("filled") or row.get("price") is None or not row.get("side"):
+            if row.get("reason"):
+                row["status"] = "closed"
+            continue
+        game = by_id.get(row.get("game_id"))
+        if not game or (game.get("gameState") or "") not in alert.FINAL_STATES:
+            continue
+        home = alert._score(game.get("homeTeam"))
+        away = alert._score(game.get("awayTeam"))
+        if home is None or away is None:
+            continue
+        won = home > away if row["side"] == "home" else away > home
+        row["won"] = bool(won)
+        row["home_goals"] = home
+        row["away_goals"] = away
+        row["profit"] = round(evaluate._bet_profit(row["price"], won) - float(row.get("fee") or 0.0), 4)
+        row["status"] = "settled"
+        graded += 1
+    tally_power(log)
+    return graded
+
+
+def tally_power(log) -> None:
+    rows = [row for row in (log.get("edges") or []) if row.get("strategy") == POWER and not row.get("replay")]
+    bets = [row for row in rows if row.get("bet")]
+    profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
+    money = strategies._money(profits, None, SEED[POWER])
+    summary = log.setdefault("collect_summary", {})
+    summary[POWER] = {
+        "decisions": len(rows),
+        "bets": len(bets),
+        "fills": sum(1 for row in rows if row.get("filled")),
+        "no_fills": sum(1 for row in rows if not row.get("filled")),
+        "open": sum(1 for row in bets if row.get("status") == "open"),
+        "settled": len(profits),
+        "roi": money["roi"],
+        "roi_low": money["roi_low"],
+        "roi_high": money["roi_high"],
+    }
+
+
 def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> None:
     """Write the fade log while the watcher is awake before puck drop.
 
@@ -809,12 +1111,17 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("missed", [])
     log.setdefault("runs", [])
     log.setdefault("intermission", [])
+    log.setdefault("power_play", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
             row for row in (alert_log.get("edges") or []) if row.get("strategy") == INTERMISSION
         ]
         log["intermission_summary"] = (alert_log.get("collect_summary") or {}).get(INTERMISSION) or {}
+        log["power_play"] = [
+            row for row in (alert_log.get("edges") or []) if row.get("strategy") == POWER
+        ]
+        log["power_play_summary"] = (alert_log.get("collect_summary") or {}).get(POWER) or {}
     path.write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
 
 
@@ -824,6 +1131,13 @@ def report(log) -> None:
     roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
     print(
         f"{INTERMISSION}: {summary.get('bets') or 0} bets, {summary.get('no_fills') or 0} no-fills, {roi_text}",
+        flush=True,
+    )
+    power = (log.get("collect_summary") or {}).get(POWER) or {}
+    roi = power.get("roi")
+    roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
+    print(
+        f"{POWER}: {power.get('bets') or 0} bets, {power.get('no_fills') or 0} no-fills, {roi_text}",
         flush=True,
     )
     travel = log.get("travel_summary") or {}
@@ -895,6 +1209,69 @@ def dry_run(now: datetime | None = None) -> int:
     return failures
 
 
+def dry_run_power() -> int:
+    """Every cached power-play whistle. Action time is at or after detection."""
+    espn_dir = cache.RAW_DIR / "espn" / "summary"
+    pbp_dir = cache.RAW_DIR / "nhl" / "pbp"
+    if not espn_dir.exists() or not pbp_dir.exists():
+        raise SystemExit("Cached games are not on disk.")
+    sheets = {}
+    for path in espn_dir.glob("*.json"):
+        summary = cache.load_json(f"espn/summary/{path.name}")
+        if not isinstance(summary, dict):
+            continue
+        comp = ((summary.get("header") or {}).get("competitions") or [{}])[0]
+        teams = {}
+        for side in comp.get("competitors") or []:
+            abbrev = live._canon(((side.get("team") or {}).get("abbreviation")) or "")
+            teams[side.get("homeAway")] = abbrev
+        when = (comp.get("date") or "")[:10]
+        if teams.get("away") and teams.get("home") and when:
+            sheets[(when, teams["away"], teams["home"])] = summary
+    checked = 0
+    failures = 0
+    games = 0
+    for path in sorted(pbp_dir.glob("*.json")):
+        pbp = cache.load_json(f"nhl/pbp/{path.name}")
+        if not isinstance(pbp, dict) or not pbp.get("plays"):
+            continue
+        away = live._canon((pbp.get("awayTeam") or {}).get("abbrev") or "")
+        home = live._canon((pbp.get("homeTeam") or {}).get("abbrev") or "")
+        date = pbp.get("gameDate") or ""
+        summary = sheets.get((date, away, home))
+        if summary is None and date:
+            # The ESPN date is UTC. A late game can fall on the next UTC date.
+            year, month, day = (int(part) for part in date.split("-"))
+            nxt = (datetime(year, month, day, tzinfo=timezone.utc) + timedelta(days=1)).date().isoformat()
+            summary = sheets.get((nxt, away, home))
+        if summary is None:
+            continue
+        games += 1
+        for flip in power_flips(summary, pbp):
+            wall = flip["wall"]
+            detected = wall + 51
+            action = action_for_horn(wall, detected)
+            early = action_for_horn(wall, wall - 1)
+            ok = action is not None and action >= detected and action >= wall and early is None
+            checked += 1
+            if not ok:
+                failures += 1
+                print(
+                    f"FAILED {away} at {home} {date} wall {wall} action {action} detection {detected}",
+                    flush=True,
+                )
+    print(
+        f"Power play dry run: {checked} whistles in {games} cached games, "
+        f"action time at or after detection on {checked - failures}",
+        flush=True,
+    )
+    if not checked:
+        raise SystemExit("No cached power-play whistles were found.")
+    if failures:
+        raise SystemExit("A power-play action time was earlier than detection.")
+    return failures
+
+
 def self_check() -> None:
     if action_for_horn(1_000, 1_051) != 1_051:
         raise RuntimeError("The horn action was not the detection second.")
@@ -916,7 +1293,9 @@ def self_check() -> None:
 if __name__ == "__main__":
     import sys
     self_check()
-    if "--dry-run" in sys.argv:
+    if "--dry-run-power" in sys.argv:
+        dry_run_power()
+    elif "--dry-run" in sys.argv:
         dry_run()
     else:
         print("paper collect checks passed")

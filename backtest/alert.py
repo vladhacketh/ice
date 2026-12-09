@@ -1155,6 +1155,9 @@ def run() -> dict:
                     paper_collect.advance_intermission(log, games, now)
                     if paper_collect.settle_intermission(log, games):
                         mark_finished()
+                    paper_collect.advance_power(log, games, now)
+                    if paper_collect.settle_power(log, games):
+                        mark_finished()
                     paper_collect.travel_from_watcher(games, now, log)
                 except Exception as error:
                     # A failure here must not stop the goal alert.
