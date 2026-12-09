@@ -3,8 +3,10 @@
 # The log is committed to ice-paper, never to main, and never under web/.
 # This job does not deploy the site.
 # If the cron stays silent, an empty commit pushed to fade-kick runs this
-# same job. The goal-alert window pushes that commit when its games are
-# done. The crons below are only a backup. This branch is not the site.
+# same job. A push from the goal-alert job does not, because that job's
+# token cannot start another workflow. The goal-alert window dispatches
+# this workflow instead. The crons below are only a backup. This branch
+# is not the site.
 
 name: Paper puck-line fade
 
