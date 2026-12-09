@@ -170,7 +170,13 @@ def test_one_bet_is_the_earliest_fill():
 
 def test_verdicts():
     assert replay_honest.judge(0, [], None, None, None) == "not enough data"
-    assert replay_honest.judge(4, [], None, None, None) == "disproven"
+    # No season fill rate, so an empty slice is not a failed rule.
+    assert replay_honest.judge(4, [], None, None, None) == "not enough data"
+    assert replay_honest.judge(10000, [], None, None, None, 10000, 0) == "not enough data"
+    # 28 fills in 3038 moments expects 10 bets only after 1085 moments.
+    assert replay_honest.moments_for_fills(3038, 28) == 1085
+    assert replay_honest.judge(100, [], None, None, None, 3038, 28) == "not enough data"
+    assert replay_honest.judge(1085, [], None, None, None, 3038, 28) == "disproven"
     assert replay_honest.judge(4, [1], -0.2, -0.01, 10) == "disproven"
     assert replay_honest.judge(4, [1, 2], 0.01, 0.04, 2) == "disproven"
     assert replay_honest.judge(4, [1, 2], 0.02, 0.20, 2) == "proven"

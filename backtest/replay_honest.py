@@ -228,19 +228,37 @@ def needed_bets(profits: list[float]):
     return int(math.ceil((Z_SUM * sigma / EDGE_10) ** 2))
 
 
-def judge(moments: int, bets: list, low, high, needed) -> str:
+def moments_for_fills(season_moments: int, season_bets: int, fills: int = 10):
+    """Moments the season fill rate needs before an empty slice is a result.
+
+    None when the season never filled, so there is no rate that predicts
+    `fills` bets.
+    """
+    if season_bets <= 0 or season_moments <= 0:
+        return None
+    return int(math.ceil(fills * season_moments / season_bets))
+
+
+def judge(moments: int, bets: list, low, high, needed, season_moments: int | None = None, season_bets: int | None = None) -> str:
     """proven, disproven, or not enough data.
 
     A band is the 90% redraw of the mean. Proven needs that band above 0
     and at least as many bets as the +10% test. Disproven is a band
-    entirely below 0, a band that stays under +10% once the test has
-    enough bets, or a rule that was shown the tape and never filled.
+    entirely below 0, or a band that stays under +10% once the test has
+    enough bets. Zero fills are disproven only when this slice has at
+    least as many moments as the season needs to expect 10 bets at its
+    fill rate. A shorter empty slice is not enough data.
     """
     count = len(bets)
     if moments <= 0 and count == 0:
         return "not enough data"
     if count == 0:
-        return "disproven"
+        ref_moments = moments if season_moments is None else season_moments
+        ref_bets = 0 if season_bets is None else season_bets
+        bar = moments_for_fills(ref_moments, ref_bets)
+        if bar is not None and moments >= bar:
+            return "disproven"
+        return "not enough data"
     enough = needed is not None and count >= needed
     if high is not None and high < 0:
         return "disproven"
@@ -956,7 +974,7 @@ def score_game(game, books, delays, fees, tapes, multiplier) -> None:
     score_fades(game, books, multiplier)
 
 
-def cell_of(bets, moments, seed: int) -> dict:
+def cell_of(bets, moments, seed: int, season_moments: int | None = None, season_bets: int | None = None) -> dict:
     profits = [row["profit"] for row in bets]
     clvs = [row["clv"] for row in bets if row.get("clv") is not None]
     aligned = clvs if len(clvs) == len(profits) and clvs else None
@@ -986,7 +1004,7 @@ def cell_of(bets, moments, seed: int) -> dict:
         "clv_low": money.get("clv_low"),
         "clv_high": money.get("clv_high"),
         "needed": needed,
-        "verdict": judge(moments, bets, low, high, needed),
+        "verdict": judge(moments, bets, low, high, needed, season_moments, season_bets),
     }
 
 
@@ -1028,8 +1046,14 @@ def bets_for(tally: Tally, season: str | None, after: str | None) -> list:
     return rows
 
 
-def report_cell(tally: Tally, season, after, seed: int) -> dict:
-    return cell_of(bets_for(tally, season, after), moments_for(tally, season, after), seed)
+def report_cell(tally: Tally, season, after, seed: int, season_moments: int, season_bets: int) -> dict:
+    return cell_of(
+        bets_for(tally, season, after),
+        moments_for(tally, season, after),
+        seed,
+        season_moments,
+        season_bets,
+    )
 
 
 def attach_seasons(books, game_seasons: dict) -> None:
@@ -1046,13 +1070,19 @@ def build_report(books, meta) -> dict:
     for index, name in enumerate(ORDER):
         tally = books[name]
         seed = 9101 + index
+        moments_2025 = moments_for(tally, "2025/26", None)
+        bets_2025 = len(bets_for(tally, "2025/26", None))
+        moments_2026 = moments_for(tally, "2026/27", None)
+        bets_2026 = len(bets_for(tally, "2026/27", None))
+        moments_all = moments_for(tally, None, None)
+        bets_all = len(bets_for(tally, None, None))
         rows.append({
             "strategy": name,
             "selection": SELECTION[name],
-            "season_2025": report_cell(tally, "2025/26", None, seed),
-            "season_2026": report_cell(tally, "2026/27", None, seed + 100),
-            "combined": report_cell(tally, None, None, seed + 200),
-            "oos": report_cell(tally, "2026/27", OOS_AFTER, seed + 300),
+            "season_2025": report_cell(tally, "2025/26", None, seed, moments_2025, bets_2025),
+            "season_2026": report_cell(tally, "2026/27", None, seed + 100, moments_2026, bets_2026),
+            "combined": report_cell(tally, None, None, seed + 200, moments_all, bets_all),
+            "oos": report_cell(tally, "2026/27", OOS_AFTER, seed + 300, moments_2026, bets_2026),
         })
     return {"meta": meta, "rows": rows}
 
@@ -1151,8 +1181,9 @@ def render(report: dict) -> str:
         "Bets for +10% is the sample size of a two-sided 5% test with 80% power against a 10 point ROI, using the observed standard deviation of profit.",
         "",
         "Proven: the band is above 0 and the bet count reaches that +10% test. "
-        "Disproven: the band is below 0, or the band stays under +10% once the test has enough bets, or the rule saw the tape and never filled. "
-        "Otherwise not enough data. A season with no tape is not enough data, not a failed fill.",
+        "Disproven: the band is below 0, or the band stays under +10% once the test has enough bets, "
+        "or the slice filled nothing and had at least as many moments as the season needs to expect 10 bets at its fill rate. "
+        "A shorter empty slice is not enough data. A season with no tape is not enough data, not a failed fill.",
         "",
         "2025/26 is in-sample for any rule whose selection note names that season. "
         "A proven line there does not confirm the rule. Games after 6 December 2026 are the out-of-sample slice for the rules frozen on 6 December.",

@@ -20,7 +20,7 @@ Fades are the frozen 24-hour No on the home -1.5, or the away -1.5 when the home
 
 ROI is profit per $1 after the published fee. The 90% band is 1,000 redraws of that mean. Under 20 bets the band is blank. CLV is the price 5 minutes after the fill, or at the horn, minus the fill. For a fade it is the 24-hour yes price minus the last yes price before puck drop, the same sign the live log uses. Bets for +10% is the sample size of a two-sided 5% test with 80% power against a 10 point ROI, using the observed standard deviation of profit.
 
-Proven: the band is above 0 and the bet count reaches that +10% test. Disproven: the band is below 0, or the band stays under +10% once the test has enough bets, or the rule saw the tape and never filled. Otherwise not enough data. A season with no tape is not enough data, not a failed fill.
+Proven: the band is above 0 and the bet count reaches that +10% test. Disproven: the band is below 0, or the band stays under +10% once the test has enough bets, or the slice filled nothing and had at least as many moments as the season needs to expect 10 bets at its fill rate. A shorter empty slice is not enough data. A season with no tape is not enough data, not a failed fill.
 
 2025/26 is in-sample for any rule whose selection note names that season. A proven line there does not confirm the rule. Games after 6 December 2026 are the out-of-sample slice for the rules frozen on 6 December.
 
@@ -107,24 +107,24 @@ Out of sample for the rules frozen on 6 December. Earlier games in 2026/27 were 
 
 | Rule | Moments | Bets | Record | ROI | 90% band | CLV | Bets for +10% | Verdict |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
-| goal alert | 101 | 0 | 0-0 |  |  |  |  | disproven |
-| resting bid | 100 | 0 | 0-0 |  |  |  |  | disproven |
-| price jump | 99 | 0 | 0-0 |  |  |  |  | disproven |
+| goal alert | 101 | 0 | 0-0 |  |  |  |  | not enough data |
+| resting bid | 100 | 0 | 0-0 |  |  |  |  | not enough data |
+| price jump | 99 | 0 | 0-0 |  |  |  |  | not enough data |
 | period winner | 101 | 2 | 2-0 | +67.7% |  | +16.0c | 3 | not enough data |
 | period total | 101 | 1 | 0-1 | -100.0% |  |  |  | not enough data |
-| kalshi moneyline | 100 | 0 | 0-0 |  |  |  |  | disproven |
+| kalshi moneyline | 100 | 0 | 0-0 |  |  |  |  | not enough data |
 | puck line | 99 | 1 | 0-1 | -100.0% |  | -2.5c |  | not enough data |
 | polymarket fade | 14 | 14 | 9-5 | -11.0% |  | -0.1c | 399 | not enough data |
 | kalshi fade | 9 | 9 | 4-5 | -36.5% |  | +0.7c | 504 | not enough data |
-| fast goal moneyline | 64 | 0 | 0-0 |  |  |  |  | disproven |
-| fast goal period | 64 | 0 | 0-0 |  |  |  |  | disproven |
-| resting bid 6c | 100 | 0 | 0-0 |  |  |  |  | disproven |
-| Period 1 total at the start | 14 | 0 | 0-0 |  |  |  |  | disproven |
+| fast goal moneyline | 64 | 0 | 0-0 |  |  |  |  | not enough data |
+| fast goal period | 64 | 0 | 0-0 |  |  |  |  | not enough data |
+| resting bid 6c | 100 | 0 | 0-0 |  |  |  |  | not enough data |
+| Period 1 total at the start | 14 | 0 | 0-0 |  |  |  |  | not enough data |
 | Third-period winner after a goal | 33 | 1 | 0-1 | -100.0% |  |  |  | not enough data |
-| Period winner after a goal in periods 1-2 | 68 | 0 | 0-0 |  |  |  |  | disproven |
-| price jump 4c | 99 | 0 | 0-0 |  |  |  |  | disproven |
-| goal alert 6c | 101 | 0 | 0-0 |  |  |  |  | disproven |
-| fast goal at confirm moneyline | 64 | 0 | 0-0 |  |  |  |  | disproven |
+| Period winner after a goal in periods 1-2 | 68 | 0 | 0-0 |  |  |  |  | not enough data |
+| price jump 4c | 99 | 0 | 0-0 |  |  |  |  | not enough data |
+| goal alert 6c | 101 | 0 | 0-0 |  |  |  |  | not enough data |
+| fast goal at confirm moneyline | 64 | 0 | 0-0 |  |  |  |  | not enough data |
 | fast goal at confirm period | 64 | 2 | 2-0 | +174.2% |  | +6.0c | 1910 | not enough data |
 | Period winner after a goal P1-2 at detection | 68 | 1 | 1-0 | +63.9% |  | +16.0c |  | not enough data |
 
