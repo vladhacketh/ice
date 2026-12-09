@@ -110,3 +110,7 @@ Frozen on 6 December 2026, after the wave 10 audit and before this name had a li
 Same bid as the period winner after a goal in periods 1 and 2: 8 cents under the model, $50, 60 seconds. Home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it. One bet per game. A moment that does not fill does not block a later moment.
 
 The bid opens when this watcher detects the goal. A print on that second does not count. The study that put this name on the list opened the same bid 50 seconds after the goal and counted 33 bets, up 33 percent, with a range from up 11.3 percent to up 54.4 percent. The live row uses the detection time this watcher actually logged. It does not use a fixed 50 second delay. The live tally starts at zero. A game that is already over when the row is written, and any game dated before 7 December 2026, is a replay and stays out of that tally.
+
+## Live webhook
+
+The watcher and the puck-line job post small JSON events when `ICE_WEBHOOK_SECRET` is set. The address is `ICE_WEBHOOK_URL`. The header is `Authorization: Bearer` plus that secret. A post waits at most 5 seconds. A failure is written in the job log and the watcher keeps going. If the secret is missing, nothing is posted. The events are watcher start, watcher stop, a goal about 120 seconds after the NHL feed sees it, a paper bet, an error, and the fade run's opened and settled counts. The paper rules are unchanged. Nothing is ordered.

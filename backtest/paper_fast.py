@@ -391,6 +391,8 @@ def _pull(info, start, end):
                 lambda row: alert._strip_poly(row, info["token"], info.get("away_token") or ""),
             )
             ok = True
+            for row in rows or []:
+                row["venue"] = "polymarket"
             trades.extend(rows or [])
         except RuntimeError:
             pass
@@ -404,6 +406,8 @@ def _pull(info, start, end):
                 alert._strip_kalshi,
             )
             ok = True
+            for row in rows or []:
+                row["venue"] = "kalshi"
             trades.extend(rows or [])
         except RuntimeError:
             pass
@@ -416,11 +420,14 @@ def _scan(log, game, now, pulled) -> None:
     if pulled is None:
         return
     box = _box(log, str(game["id"]))
-    seen = {(row["t"], row.get("token"), round(float(row["p"]), 4)) for row in box["tape"]}
+    seen = {
+        (row["t"], row.get("token"), round(float(row["p"]), 4), row.get("venue"))
+        for row in box["tape"]
+    }
     for trade in pulled:
         if trade.get("t") is None or trade.get("p") is None:
             continue
-        key = (int(trade["t"]), trade.get("token"), round(float(trade["p"]), 4))
+        key = (int(trade["t"]), trade.get("token"), round(float(trade["p"]), 4), trade.get("venue"))
         if key in seen:
             continue
         seen.add(key)
