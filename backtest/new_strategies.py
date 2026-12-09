@@ -1,0 +1,1894 @@
+"""New paper rules for a live watcher. Thresholds stay fixed.
+
+2025/26 picks the rules. 2026/27 is scored once and does not move a
+threshold. In-game action is the ESPN clock plus a draw from the goal
+delays on the ice-paper log. A fill is a later taker print at the ask.
+"""
+
+import argparse
+import json
+import math
+import random
+import subprocess
+import time
+import urllib.parse
+from collections import defaultdict, deque
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import cache
+import download
+import evaluate
+import fetch
+import kalshi
+import lines
+import live
+import nhl
+import polymarket
+import timing
+
+# Frozen before any 2026/27 profit was read. Do not retune these.
+STAKE = 25.0
+GAP = 0.04
+STALE_MOVE = 0.02
+GOALIE_MOVE = 0.01
+DRIFT_FLOOR = 0.01
+DRIFT_PRIOR = 80
+ASK_BAND = 0.01
+ASK_THROUGH = 0.06
+FILL_WAIT = 120
+PRE_FRESH = 15 * 60
+LIVE_FRESH = 180
+TOTAL_FRESH = 300
+REF_FRESH = 6 * 3600
+OT_EXTRA = 0.25
+MIN_SELECT = 40
+MIN_BAND = 20
+MIN_HOLDOUT = 20
+PRICE_LO = 0.05
+PRICE_HI = 0.95
+LOCK_COST = 0.99
+CLV_AFTER = 300
+WORKERS = 6
+SEASONS = (20252026, 20262027)
+PRIOR_SEASON = 20242025
+
+OUT_MD = cache.REPO_ROOT / "studies" / "new-strategies.md"
+OUT_JSON = cache.REPO_ROOT / "studies" / "new-strategies.json"
+
+ZONES = {
+    "ANA": "America/Los_Angeles", "BOS": "America/New_York", "BUF": "America/New_York",
+    "CAR": "America/New_York", "CBJ": "America/New_York", "CGY": "America/Edmonton",
+    "CHI": "America/Chicago", "COL": "America/Denver", "DAL": "America/Chicago",
+    "DET": "America/Detroit", "EDM": "America/Edmonton", "FLA": "America/New_York",
+    "LAK": "America/Los_Angeles", "MIN": "America/Chicago", "MTL": "America/Toronto",
+    "NJD": "America/New_York", "NSH": "America/Chicago", "NYI": "America/New_York",
+    "NYR": "America/New_York", "OTT": "America/Toronto", "PHI": "America/New_York",
+    "PIT": "America/New_York", "SEA": "America/Los_Angeles", "SJS": "America/Los_Angeles",
+    "STL": "America/Chicago", "TBL": "America/New_York", "TOR": "America/Toronto",
+    "UTA": "America/Denver", "VAN": "America/Vancouver", "VGK": "America/Los_Angeles",
+    "WPG": "America/Winnipeg", "WSH": "America/New_York",
+}
+
+SLUG_SHORT = {
+    "WSH": ("wsh", "was"), "TBL": ("tb", "tbl"), "LAK": ("la", "lak"),
+    "NJD": ("nj", "njd"), "SJS": ("sj", "sjs"), "VGK": ("vgk", "veg", "las"),
+    "UTA": ("utah", "uta"),
+}
+
+RULES = (
+    ("venue_gap", "Fifteen minutes before the opening faceoff, buy the Kalshi moneyline whose ask plus the published taker fee is at least 4 cents under that same side's last Polymarket trade plus that market's fee. The away trade is the away token, not one minus the home token. Pay that ask only when a later taker buy prints within a cent of it and $25 trades there inside 120 seconds."),
+    ("cross_lock", "At that same minute, buy one Kalshi side at its ask and the other side on Polymarket when that ask plus the other side's own last Polymarket trade, with both published fees, is 99 cents or less. Both legs need $25 of later taker buys inside 120 seconds, and the Polymarket prints have to stay at or under the price that keeps the pair under 99 cents. A fill on only one book is not a bet."),
+    ("stale_b2b", "When exactly one team played yesterday, buy the other team at the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less since the 24-hour trade."),
+    ("stale_travel", "Buy the home team at the 15-minute Kalshi ask when the visitor's previous rink was at least two time zones away, that game was one or two days earlier, and the home price has moved 2 cents or less since the 24-hour trade."),
+    ("stale_goalie", "Fifteen minutes before faceoff, if exactly one announced starter is not that team's usual starter from earlier games, buy the opponent, and only when the home price has moved 1 cent or less since three hours out."),
+    ("open_drift", "Twenty-four hours out, buy the side the close has been drifting toward. The drift is the mean move from the 24-hour trade to the last trade before faceoff on games that had already ended, and only after 80 such games. Bet only when that mean is at least 1 cent and its 90 percent band does not touch zero."),
+    ("empty_net", "In the last five minutes, when a team trails by one or two and pulls the goalie, buy the Kalshi over (6.5 when that market is listed, otherwise 5.5) if the empty-net rates add at least 4 cents to the over and the ask is within 2 cents of the pre-pull trade. Act at the ESPN clock plus a draw from the goal-delay distribution."),
+    ("intermission", "At the end of the first or second period, plus that same detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip the horn when a goal was scored in the last 90 seconds of the period."),
+    ("period_revert", "At that same horn, when the period that just ended had no goals or at least four, buy the total side the memoryless Poisson price beats by 4 cents. The mean is the pregame total price, not a number fit to the scores."),
+    ("power_play", "When a power play starts, plus the detection delay, buy that team's Kalshi moneyline if the two-minute power-play rates add at least 4 cents and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes."),
+)
+
+SEEDS = {rule_id: 9101 + index for index, (rule_id, _text) in enumerate(RULES)}
+SHARED = (
+    "Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. "
+    "A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes "
+    "(5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. "
+    "In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. "
+    "A print at or before that second does not count. "
+    "On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). "
+    "That print counts only when its price is within a cent of the ask and not above it."
+)
+
+
+def taker_fee(price: float, fee_type: str) -> float:
+    """Published taker fee on $1 spent. Zero when the series does not use the quadratic schedule."""
+    if not fee_type or not str(fee_type).startswith("quadratic"):
+        return 0.0
+    return kalshi.taker_fee_on_stake(price, 1.0)
+
+
+def maker_fee(price: float, fee_type: str) -> float:
+    """Published maker fee on $1. The game series charges a quarter of the taker rate. Totals do not."""
+    if not fee_type or "maker" not in str(fee_type):
+        return 0.0
+    return kalshi.ceil_cent(0.0175 * (1.0 - price))
+
+
+def contract_fee(price: float, fee_type: str) -> float:
+    if not fee_type or not str(fee_type).startswith("quadratic"):
+        return 0.0
+    return kalshi.taker_fee_per_contract(price, 1.0)
+
+
+def poly_contract_fee(price: float, rate: float) -> float:
+    if not rate:
+        return 0.0
+    return rate * price * (1.0 - price)
+
+
+def bets_for_ten_percent(profits: list[float]):
+    """How many bets a true +10 percent return needs before the 90 percent band clears zero."""
+    count = len(profits)
+    if count < 2:
+        return None
+    mean = sum(profits) / count
+    variance = sum((profit - mean) ** 2 for profit in profits) / (count - 1)
+    scale = math.sqrt(variance)
+    if scale < 1e-12:
+        return 1
+    return math.ceil((1.645 * scale / 0.10) ** 2)
+
+
+def action_time(wall: int, delays: list[int], game_id, key: str) -> int:
+    rng = random.Random()
+    rng.seed(f"9200:{game_id}:{key}")
+    return int(wall) + int(delays[rng.randrange(len(delays))])
+
+
+def usual_starter(history) -> str | None:
+    """The starter a watcher could name from earlier games. Tonight is not in the list."""
+    recent = [str(item) for item in list(history)[-15:]]
+    if len(recent) < 5:
+        return None
+    counts = {}
+    latest = {}
+    for index, goalie in enumerate(recent):
+        counts[goalie] = counts.get(goalie, 0) + 1
+        latest[goalie] = index
+    return max(counts, key=lambda goalie: (counts[goalie], latest[goalie]))
+
+
+def quote_at(candles: list[dict], action: int, stale: int):
+    """Last completed minute at or before `action`. A later minute is not visible yet."""
+    chosen = None
+    for row in sorted(candles, key=lambda item: item["end"]):
+        if row["end"] <= action:
+            chosen = row
+        else:
+            break
+    if not chosen or chosen.get("ask") is None or chosen.get("close") is None:
+        return None
+    if action - chosen["end"] > stale:
+        return None
+    return {
+        "ask": float(chosen["ask"]),
+        "bid": None if chosen.get("bid") is None else float(chosen["bid"]),
+        "trade": float(chosen["close"]),
+        "end": int(chosen["end"]),
+    }
+
+
+def tradable(quote) -> bool:
+    if not quote:
+        return False
+    ask = quote["ask"]
+    if ask < PRICE_LO or ask > PRICE_HI:
+        return False
+    return ask <= quote["trade"] + ASK_THROUGH + 1e-9
+
+
+def taker_fill(trades: list[dict], action: int, deadline: int, limit: float, stake: float, side: str, band: float = ASK_BAND):
+    """Buy `side` at the posted ask. Later prints within `band` of that ask, and not above it, count."""
+    if deadline <= action or stake <= 0:
+        return None
+    spent = 0.0
+    contracts = 0.0
+    last_t = None
+    floor = limit - band
+    for trade in sorted(trades, key=lambda item: item["t"]):
+        if trade.get("side") != side:
+            continue
+        stamp = trade["t"]
+        if stamp <= action or stamp > deadline:
+            continue
+        price = float(trade["p"])
+        if price < floor - 1e-9 or price > limit + 1e-9:
+            continue
+        room = stake - spent
+        if room <= 1e-9:
+            break
+        take = min(float(trade["s"]), room / price)
+        if take <= 0:
+            continue
+        spent += take * price
+        contracts += take
+        last_t = stamp
+        if spent >= stake - 1e-6:
+            break
+    if contracts <= 0 or spent < stake - 1e-6:
+        return None
+    price = spent / contracts
+    if price < PRICE_LO or price > PRICE_HI:
+        return None
+    return {"price": price, "t": last_t, "dollars": spent}
+
+
+def _over_from_means(home: int, away: int, mu_home: float, mu_away: float, line: float) -> float:
+    home_probs = live.poisson_pmf(max(0.0, mu_home))
+    away_probs = live.poisson_pmf(max(0.0, mu_away))
+    over = 0.0
+    for home_goals, home_weight in enumerate(home_probs):
+        if not home_weight:
+            continue
+        for away_goals, away_weight in enumerate(away_probs):
+            if not away_weight:
+                continue
+            total = home + home_goals + away + away_goals
+            if home + home_goals == away + away_goals:
+                total += 1
+            if total > line:
+                over += home_weight * away_weight
+    return min(1.0, over)
+
+
+def total_over(home: int, away: int, lam: float, share: float, minutes: float, line: float) -> float:
+    """Chance the final total beats `line`. Overtime adds one goal when regulation ends tied."""
+    reg = max(0.5, lam - OT_EXTRA)
+    scale = max(0.0, minutes) / 60.0
+    return _over_from_means(
+        home, away, reg * share * scale, reg * (1.0 - share) * scale, line,
+    )
+
+
+def implied_total(price: float, line: float, share: float) -> float:
+    low, high = 2.0, 14.0
+    for _step in range(28):
+        mid = (low + high) / 2.0
+        fair = total_over(0, 0, mid, share, 60.0, line)
+        if fair < price:
+            low = mid
+        else:
+            high = mid
+    return (low + high) / 2.0
+
+
+def empty_over(home: int, away: int, lam: float, share: float, minutes: float, line: float, home_pulled: bool) -> float:
+    reg = max(0.5, lam - OT_EXTRA)
+    per_home = reg * share / 60.0
+    per_away = reg * (1.0 - share) / 60.0
+    boost = min(2.0, max(0.0, minutes))
+    rest = max(0.0, minutes - boost)
+    if home_pulled:
+        home_boost, away_boost = live.EMPTY_FOR, live.EMPTY_AGAINST
+    else:
+        home_boost, away_boost = live.EMPTY_AGAINST, live.EMPTY_FOR
+    mu_home = per_home * home_boost * boost + per_home * rest
+    mu_away = per_away * away_boost * boost + per_away * rest
+    return _over_from_means(home, away, mu_home, mu_away, line)
+
+
+def select_candidates(rows: list[dict]) -> list[str]:
+    """2025/26 only. At most three. A negative close, or a thin close, stays off."""
+    eligible = []
+    for row in rows:
+        coverage = row.get("clv_coverage")
+        if coverage is None or coverage < 0.8:
+            continue
+        if (row.get("bets") or 0) < MIN_SELECT:
+            continue
+        if row.get("roi_low") is None or row["roi_low"] <= 0:
+            continue
+        if row.get("mean_clv") is None or row["mean_clv"] <= 0:
+            continue
+        eligible.append(row)
+    eligible.sort(key=lambda row: row["roi_low"], reverse=True)
+    return [row["id"] for row in eligible[:3]]
+
+
+def confirm_holdout(chosen: list[str], oos: dict) -> list[str]:
+    """A frozen rule needs the later season to clear the same bar, on at least 20 bets."""
+    kept = []
+    for rule_id in chosen:
+        row = oos.get(rule_id) or {}
+        if (row.get("bets") or 0) < MIN_HOLDOUT:
+            continue
+        if row.get("roi") is None or row["roi"] <= 0:
+            continue
+        if row.get("roi_low") is None or row["roi_low"] <= 0:
+            continue
+        if row.get("mean_clv") is None or row["mean_clv"] <= 0:
+            continue
+        kept.append(rule_id)
+    return kept
+
+
+def self_check() -> None:
+    delays = [51]
+    if action_time(1000, delays, 1, "a") != 1051:
+        raise RuntimeError("The detection delay did not move the action time.")
+    early = [{"t": 100, "p": 0.40, "s": 100, "side": "yes"}]
+    if taker_fill(early, 120, 200, 0.40, 25, "yes") is not None:
+        raise RuntimeError("A print before the action counted as a fill.")
+    bid = [{"t": 150, "p": 0.30, "s": 200, "side": "yes"}]
+    if taker_fill(bid, 120, 200, 0.40, 25, "yes") is not None:
+        raise RuntimeError("A print well under the ask counted as lifting it.")
+    if usual_starter(["A", "A", "A", "A"]) is not None:
+        raise RuntimeError("Four starts is not enough to name a usual goalie.")
+    if abs(taker_fee(0.50, "quadratic") - 0.04) > 1e-9:
+        raise RuntimeError("The taker fee moved.")
+    if maker_fee(0.50, "quadratic") != 0.0:
+        raise RuntimeError("A taker-only total charged a maker.")
+    picked = select_candidates([
+        {"id": "short", "bets": 10, "roi_low": 0.2, "mean_clv": 0.1, "clv_coverage": 1},
+        {"id": "real", "bets": 40, "roi_low": 0.02, "mean_clv": 0.01, "clv_coverage": 1},
+    ])
+    if picked != ["real"]:
+        raise RuntimeError("Selection kept a short sample or dropped a real one.")
+
+
+def _num(value):
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _candles(raw) -> list[dict]:
+    rows = []
+    for item in raw or []:
+        if isinstance(item, dict) and "end" in item:
+            rows.append(item)
+            continue
+        if not isinstance(item, (list, tuple)) or len(item) < 4:
+            continue
+        rows.append({"end": int(item[0]), "close": item[1], "ask": item[2], "bid": item[3]})
+    rows.sort(key=lambda row: row["end"])
+    return rows
+
+
+def trade_at(candles: list[dict], cutoff: int, stale: int):
+    chosen = None
+    for row in candles:
+        if row.get("close") is None:
+            continue
+        if row["end"] <= cutoff:
+            chosen = row
+        else:
+            break
+    if not chosen or cutoff - chosen["end"] > stale:
+        return None
+    return float(chosen["close"])
+
+
+def point_at(points: list[tuple[int, float]], cutoff: int, stale: int):
+    found = None
+    for stamp, price in points:
+        if stamp <= cutoff:
+            found = (stamp, price)
+        else:
+            break
+    if found is None or cutoff - found[0] > stale:
+        return None
+    return found[1]
+
+
+def parse_trade(row: dict):
+    # Kalshi's book word "bid" means the taker bought yes. The price is still yes_price.
+    side = (row.get("taker_outcome_side") or row.get("taker_side") or "").lower()
+    if side not in ("yes", "no"):
+        return None
+    raw_count = row.get("count_fp")
+    if raw_count is None:
+        raw_count = row.get("count")
+    try:
+        count = float(raw_count)
+        yes = float(row["yes_price_dollars"])
+        no = float(row["no_price_dollars"])
+        moment = datetime.fromisoformat(str(row["created_time"]).replace("Z", "+00:00"))
+    except (TypeError, ValueError, KeyError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    price = yes if side == "yes" else no
+    return {"t": int(moment.timestamp()), "p": price, "s": count, "side": side}
+
+
+def load_delays() -> list[int]:
+    raw = subprocess.check_output(
+        ["git", "show", "origin/ice-paper:paper/alerts.json"],
+        cwd=cache.REPO_ROOT,
+    )
+    goals = json.loads(raw).get("goals") or []
+    delays = []
+    for goal in goals:
+        delay = goal.get("delay_seconds")
+        if isinstance(delay, (int, float)) and 0 < int(delay) < 600:
+            delays.append(int(delay))
+    if len(delays) < 50:
+        raise RuntimeError("The ice-paper goal delays are missing.")
+    return delays
+
+
+def zone_hours(abbrev: str, date: str) -> float:
+    moment = datetime.fromisoformat(date + "T18:00:00").replace(tzinfo=ZoneInfo(ZONES[abbrev]))
+    return moment.utcoffset().total_seconds() / 3600.0
+
+
+def days_between(earlier: str, later: str) -> int:
+    start = datetime.strptime(earlier, "%Y-%m-%d").date()
+    end = datetime.strptime(later, "%Y-%m-%d").date()
+    return (end - start).days
+
+
+def stamp_of(game: dict) -> str:
+    return lines._stamp({"date": game["date"], "away": game["away_abbrev"], "home": game["home_abbrev"]})
+
+
+def share_of(home_price: float) -> float:
+    strength = live.strength_for(home_price)
+    home = math.exp(strength)
+    away = math.exp(-strength)
+    return home / (home + away)
+
+
+def win_model(home: int, away: int, strength: float, minutes: float, home_mult: float = 1.0, away_mult: float = 1.0) -> float:
+    home_rate = live.BASE_PER_MINUTE * math.exp(strength)
+    away_rate = live.BASE_PER_MINUTE * math.exp(-strength)
+    return live.win_probability(home, away, home_rate, away_rate, minutes, home_mult, away_mult, "reg")
+
+
+def _schedule_games() -> list[dict]:
+    games = []
+    seen = set()
+    for season in (PRIOR_SEASON,) + SEASONS:
+        for team in live_teams():
+            payload = cache.load_json(f"nhl/schedule/{season}/{team}.json") or {}
+            for game in payload.get("games") or []:
+                if not nhl.is_final_regular_season(game, season):
+                    continue
+                if game["id"] in seen:
+                    continue
+                seen.add(game["id"])
+                games.append(download._slim_game(game))
+    games.sort(key=lambda game: (game["date"], game.get("start") or "", game["id"]))
+    return games
+
+
+def live_teams():
+    return [
+        "ANA", "BOS", "BUF", "CAR", "CBJ", "CGY", "CHI", "COL",
+        "DAL", "DET", "EDM", "FLA", "LAK", "MIN", "MTL", "NJD",
+        "NSH", "NYI", "NYR", "OTT", "PHI", "PIT", "SEA", "SJS",
+        "STL", "TBL", "TOR", "UTA", "VAN", "VGK", "WPG", "WSH",
+    ]
+
+
+def download_schedules() -> None:
+    jobs = []
+    for season in (PRIOR_SEASON,) + SEASONS:
+        for team in live_teams():
+            relative = f"nhl/schedule/{season}/{team}.json"
+            if cache.exists(relative):
+                continue
+            url = f"{nhl.NHL_WEB}/v1/club-schedule-season/{team}/{season}"
+            jobs.append((relative, url))
+    print(f"Schedules to fetch: {len(jobs)}", flush=True)
+    _pool(jobs, lambda job: _save_url(job[0], job[1], "NHL"))
+
+
+def _save_url(relative: str, url: str, source: str):
+    if cache.exists(relative):
+        return
+    try:
+        payload = fetch.fetch_json(url, source)
+    except RuntimeError as error:
+        cache.save_json(relative, {"error": str(error)[:180]}, pretty=False)
+        return
+    cache.save_json(relative, payload, pretty=False)
+
+
+def _pool(jobs, fn):
+    if not jobs:
+        return
+    done = 0
+    with ThreadPoolExecutor(WORKERS) as pool:
+        futures = [pool.submit(fn, job) for job in jobs]
+        for future in as_completed(futures):
+            future.result()
+            done += 1
+            if done % 200 == 0 or done == len(jobs):
+                print(f"  {done}/{len(jobs)}", flush=True)
+
+
+def download_events() -> list[dict]:
+    events = []
+    offset = 0
+    while offset <= 8000:
+        relative = f"polymarket/events/series-{polymarket.NHL_SERIES_ID}-{offset}.json"
+        if not cache.exists(relative):
+            _save_url(
+                relative,
+                f"{polymarket.GAMMA}/events?series_id={polymarket.NHL_SERIES_ID}&limit=50&offset={offset}",
+                "Polymarket",
+            )
+        page = cache.load_json(relative)
+        if not isinstance(page, list) or not page:
+            break
+        events.extend(page)
+        print(f"  events offset {offset}: {len(page)}", flush=True)
+        if len(page) < 50:
+            break
+        offset += 50
+    return events
+
+
+def _slug_codes(abbrev: str) -> tuple[str, ...]:
+    return SLUG_SHORT.get(abbrev, (abbrev.lower(),))
+
+
+def match_events(games: list[dict], events: list[dict]) -> dict:
+    by_teams = {}
+    for game in games:
+        if game["season"] not in SEASONS:
+            continue
+        utc_day = (game.get("start") or "")[:10]
+        for day in {game["date"], utc_day}:
+            if day:
+                by_teams[(game["away_abbrev"], game["home_abbrev"], day)] = game["id"]
+    matched = {}
+    for event in events:
+        found = download.SLUG_RE.match(event.get("slug") or "")
+        if not found:
+            continue
+        away = download._abbrev(found.group(1))
+        home = download._abbrev(found.group(2))
+        game_id = by_teams.get((away, home, found.group(3)))
+        event_day = event.get("eventDate") or ""
+        if game_id is None and event_day:
+            game_id = by_teams.get((away, home, event_day))
+        if game_id is None:
+            continue
+        market = polymarket.moneyline(event)
+        if market is None:
+            continue
+        game = next(item for item in games if item["id"] == game_id)
+        title = event.get("title") or ""
+        title_ok = download._name_hit(title, game["away_name"]) and download._name_hit(title, game["home_name"])
+        previous = matched.get(game_id)
+        if previous and previous["title_ok"] and not title_ok:
+            continue
+        matched[game_id] = {
+            "slug": event.get("slug"),
+            "title_ok": title_ok,
+            "market": market,
+            "game_start": market.get("gameStartTime") or event.get("startTime") or game["start"],
+        }
+    return matched
+
+
+def fetch_missing_slugs(games: list[dict], matched: dict) -> None:
+    jobs = []
+    for game in games:
+        if game["season"] not in SEASONS or game["id"] in matched:
+            continue
+        utc_day = (game.get("start") or "")[:10]
+        days = [game["date"]]
+        if utc_day and utc_day not in days:
+            days.append(utc_day)
+        for day in days:
+            for away in _slug_codes(game["away_abbrev"]):
+                for home in _slug_codes(game["home_abbrev"]):
+                    slug = f"nhl-{away}-{home}-{day}"
+                    relative = f"polymarket/slug/{slug}.json"
+                    if cache.exists(relative):
+                        continue
+                    jobs.append((relative, f"{polymarket.GAMMA}/events?slug={urllib.parse.quote(slug)}"))
+    print(f"Slug lookups: {len(jobs)}", flush=True)
+    _pool(jobs, lambda job: _save_url(job[0], job[1], "Polymarket"))
+    for game in games:
+        if game["id"] in matched or game["season"] not in SEASONS:
+            continue
+        utc_day = (game.get("start") or "")[:10]
+        days = [game["date"]] + ([utc_day] if utc_day and utc_day != game["date"] else [])
+        for day in days:
+            for away in _slug_codes(game["away_abbrev"]):
+                for home in _slug_codes(game["home_abbrev"]):
+                    payload = cache.load_json(f"polymarket/slug/nhl-{away}-{home}-{day}.json")
+                    event = payload[0] if isinstance(payload, list) and payload else None
+                    if not event:
+                        continue
+                    market = polymarket.moneyline(event)
+                    if market is None:
+                        continue
+                    matched[game["id"]] = {
+                        "slug": event.get("slug"),
+                        "title_ok": True,
+                        "market": market,
+                        "game_start": market.get("gameStartTime") or event.get("startTime") or game["start"],
+                    }
+                    break
+                if game["id"] in matched:
+                    break
+            if game["id"] in matched:
+                break
+
+
+def tokens_of(market: dict, game: dict):
+    home = download.home_token(market, game["home_name"], game["away_name"])
+    raw_tokens = polymarket.parse_json_list(market.get("clobTokenIds"))
+    away = None
+    for token in raw_tokens:
+        if str(token) != str(home):
+            away = str(token)
+            break
+    condition = market.get("conditionId") or market.get("condition_id")
+    return home, away, condition
+
+
+def puck_of(game: dict, info: dict | None) -> int | None:
+    try:
+        return download._puck_ts(game, info or {"game_start": game.get("start")})
+    except (TypeError, ValueError):
+        text = (game.get("start") or "").replace("Z", "+00:00")
+        if not text:
+            return None
+        moment = datetime.fromisoformat(text)
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        return int(moment.timestamp())
+
+
+def _px(block: dict, name: str):
+    """Read a candle field. Settled 2026 markets say close_dollars instead of close."""
+    if not isinstance(block, dict):
+        return None
+    if block.get(name) is not None:
+        return _num(block.get(name))
+    return _num(block.get(name + "_dollars"))
+
+
+def _candle_rows(payload) -> list:
+    rows = []
+    for candle in (payload or {}).get("candlesticks") or []:
+        try:
+            end = int(candle["end_period_ts"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        rows.append([
+            end,
+            _px(candle.get("price") or {}, "close"),
+            _px(candle.get("yes_ask") or {}, "close"),
+            _px(candle.get("yes_bid") or {}, "close"),
+        ])
+    rows.sort()
+    return rows
+
+
+def ensure_candles(ticker: str, start: int, end: int) -> list:
+    relative = f"kalshi/ns/{ticker}.json"
+    cached = cache.load_json(relative)
+    if cached and cached.get("start") == start and cached.get("end") == end:
+        return cached.get("rows") or []
+    rows = _pull_candles(ticker, start, end)
+    if rows:
+        first, last = rows[0][0], rows[-1][0]
+        if first > start + 180:
+            rows = _merge(rows, _pull_candles(ticker, start, first))
+        if last < end - 180:
+            rows = _merge(rows, _pull_candles(ticker, last, end))
+    cache.save_json(relative, {"start": start, "end": end, "rows": rows}, pretty=False)
+    return rows
+
+
+def _merge(left, right) -> list:
+    by_end = {row[0]: row for row in left}
+    for row in right:
+        by_end[row[0]] = row
+    return [by_end[key] for key in sorted(by_end)]
+
+
+def _pull_candles(ticker: str, start: int, end: int) -> list:
+    query = f"start_ts={start}&end_ts={end}&period_interval=1"
+    series = ticker.split("-")[0]
+    paths = (
+        f"historical/markets/{ticker}/candlesticks?{query}",
+        f"series/{series}/markets/{ticker}/candlesticks?{query}",
+    )
+    payload = None
+    for path in paths:
+        try:
+            payload = kalshi._get(f"{kalshi.BASE}/{path}")
+        except (RuntimeError, TimeoutError, OSError):
+            payload = None
+        if payload and payload.get("candlesticks"):
+            break
+    return _candle_rows(payload)
+
+
+def ensure_poly(token: str, start: int, end: int) -> list:
+    relative = f"polymarket/ns-prices/{token}.json"
+    cached = cache.load_json(relative)
+    if cached and cached.get("start") == start and cached.get("end") == end:
+        return cached.get("rows") or []
+    history = None
+    for attempt in range(3):
+        try:
+            history = polymarket.fetch_price_history(token, start, end, fidelity=2)
+            break
+        except (RuntimeError, TimeoutError, OSError):
+            history = None
+            time.sleep(1.5 * (attempt + 1))
+    if history is None:
+        return []
+    rows = []
+    for item in history or []:
+        if item.get("t") is None or item.get("p") is None:
+            continue
+        rows.append([int(item["t"]), float(item["p"])])
+    rows.sort()
+    cache.save_json(relative, {"start": start, "end": end, "rows": rows}, pretty=False)
+    return rows
+
+
+def ensure_trades(ticker: str, start: int, end: int) -> list:
+    relative = f"kalshi/ns-trades/{ticker}-{start}-{end}.json"
+    cached = cache.load_json(relative)
+    if cached:
+        return cached.get("trades") or []
+    trades = []
+    cursor = ""
+    for _page in range(6):
+        query = f"ticker={urllib.parse.quote(ticker)}&min_ts={start}&max_ts={end}&limit=1000"
+        if cursor:
+            query += "&cursor=" + urllib.parse.quote(cursor, safe="")
+        payload = None
+        last_error = None
+        for root in ("historical/trades", "markets/trades"):
+            try:
+                payload = kalshi._get(f"{kalshi.BASE}/{root}?{query}")
+            except (RuntimeError, TimeoutError, OSError) as error:
+                last_error = error
+                payload = None
+            if payload and payload.get("trades"):
+                break
+        if payload is None and last_error is not None:
+            return []
+        payload = payload or {}
+        for row in payload.get("trades") or []:
+            parsed = parse_trade(row)
+            if parsed:
+                trades.append(parsed)
+        cursor = payload.get("cursor") or ""
+        if not cursor or not payload.get("trades"):
+            break
+    trades.sort(key=lambda item: item["t"])
+    cache.save_json(relative, {"trades": trades}, pretty=False)
+    return trades
+
+
+def index_totals() -> dict:
+    markets = []
+    for root, name in (("historical/markets", "hist"), ("markets", "live")):
+        cursor = ""
+        for page in range(80):
+            relative = f"kalshi/ns-list/{name}-{page}.json"
+            cached = cache.load_json(relative)
+            if cached:
+                batch = cached.get("markets") or []
+                cursor = cached.get("cursor") or ""
+            else:
+                url = f"{kalshi.BASE}/{root}?series_ticker=KXNHLTOTAL&limit=1000"
+                if cursor:
+                    url += "&cursor=" + urllib.parse.quote(cursor, safe="")
+                try:
+                    payload = kalshi._get(url) or {}
+                except RuntimeError:
+                    payload = {}
+                batch = payload.get("markets") or []
+                cursor = payload.get("cursor") or ""
+                cache.save_json(relative, {"markets": batch, "cursor": cursor}, pretty=False)
+            markets.extend(batch)
+            dates = [lines._ticker_date(item.get("ticker") or "") for item in batch]
+            dates = [item for item in dates if item]
+            if not batch or not cursor:
+                break
+            if dates and max(dates) < "2025-10-01":
+                break
+    by_event = defaultdict(list)
+    for market in markets:
+        ticker = market.get("ticker") or ""
+        parts = ticker.split("-")
+        if len(parts) < 3 or not ticker.startswith("KXNHLTOTAL-"):
+            continue
+        try:
+            line = float(market.get("floor_strike"))
+        except (TypeError, ValueError):
+            continue
+        event = "-".join(parts[:2])
+        by_event[event].append({
+            "ticker": ticker,
+            "line": line,
+            "result": (market.get("result") or "").lower(),
+            "volume": _num(market.get("volume_fp")) or 0.0,
+        })
+    return by_event
+
+
+def choose_total(listed: list[dict]):
+    if not listed:
+        return None
+    for line in (6.5, 5.5):
+        hits = [item for item in listed if abs(item["line"] - line) < 0.01]
+        if hits:
+            hits.sort(key=lambda item: item["volume"], reverse=True)
+            return hits[0]
+    listed = sorted(listed, key=lambda item: (abs(item["line"] - 6.5), -item["volume"]))
+    if abs(listed[0]["line"] - 6.5) > 1.5:
+        return None
+    return listed[0]
+
+
+def download_scoreboards(dates: list[str]) -> None:
+    jobs = []
+    for day in dates:
+        relative = f"espn/scoreboard/{day}.json"
+        if cache.exists(relative):
+            continue
+        jobs.append((relative, "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + day.replace("-", "")))
+    print(f"ESPN scoreboards: {len(jobs)}", flush=True)
+    _pool(jobs, lambda job: _save_url(job[0], job[1], "ESPN"))
+
+
+def espn_ids(dates: list[str]) -> dict:
+    found = {}
+    for day in dates:
+        board = cache.load_json(f"espn/scoreboard/{day}.json") or {}
+        for event in board.get("events") or []:
+            competition = (event.get("competitions") or [{}])[0]
+            away = home = None
+            for competitor in competition.get("competitors") or []:
+                abbrev = live._canon((competitor.get("team") or {}).get("abbreviation") or "")
+                if competitor.get("homeAway") == "home":
+                    home = abbrev
+                else:
+                    away = abbrev
+            if away and home and event.get("id"):
+                found[(away, home, day)] = str(event["id"])
+    return found
+
+
+def situation_timeline(pbp: dict) -> dict:
+    by_period = {}
+    for play in (pbp or {}).get("plays") or []:
+        desc = play.get("periodDescriptor") or {}
+        if desc.get("periodType") not in (None, "REG"):
+            continue
+        period = desc.get("number")
+        elapsed = live.elapsed_seconds(play.get("timeInPeriod") or "")
+        if period is None or elapsed is None:
+            continue
+        by_period.setdefault(int(period), []).append((elapsed, str(play.get("situationCode") or "")))
+    for rows in by_period.values():
+        rows.sort()
+    return by_period
+
+
+def code_at(timeline: dict, period: int, elapsed: int):
+    code = None
+    for stamp, item in timeline.get(period) or []:
+        if stamp <= elapsed:
+            code = item
+        else:
+            break
+    return code
+
+
+def starters_of(pbp: dict, game: dict):
+    home_starter = away_starter = None
+    home_id = game.get("home_id")
+    away_id = game.get("away_id")
+    for play in (pbp or {}).get("plays") or []:
+        desc = play.get("periodDescriptor") or {}
+        if desc.get("periodType") == "SO":
+            continue
+        if play.get("typeDescKey") not in ("shot-on-goal", "goal"):
+            continue
+        details = play.get("details") or {}
+        goalie = details.get("goalieInNetId")
+        owner = details.get("eventOwnerTeamId")
+        if not goalie:
+            continue
+        if owner == home_id and away_starter is None:
+            away_starter = str(goalie)
+        if owner == away_id and home_starter is None:
+            home_starter = str(goalie)
+        if home_starter and away_starter:
+            break
+    return home_starter, away_starter
+
+
+def read_espn(summary: dict) -> dict:
+    plays = summary.get("plays") or []
+    goals = []
+    ends = []
+    horn = None
+    sequence = []
+    for play in plays:
+        kind = (play.get("type") or {}).get("text") or ""
+        period = (play.get("period") or {}).get("number")
+        elapsed = live.elapsed_seconds((play.get("clock") or {}).get("displayValue") or "")
+        wall = play.get("wallclock")
+        if not wall or period is None:
+            continue
+        try:
+            stamp = live._unix(wall)
+            home = int(play.get("homeScore") or 0)
+            away = int(play.get("awayScore") or 0)
+        except (TypeError, ValueError):
+            continue
+        if kind == "End of Game":
+            horn = stamp
+        if elapsed is None:
+            continue
+        sequence.append({"kind": kind, "period": int(period), "elapsed": elapsed, "wall": stamp, "home": home, "away": away, "goal": bool(play.get("scoringPlay"))})
+        if play.get("scoringPlay") and int(period) <= 3:
+            goals.append(stamp)
+        if kind == "Period End" and int(period) in (1, 2):
+            ends.append({"period": int(period), "wall": stamp, "home": home, "away": away})
+    if horn is None and sequence:
+        horn = sequence[-1]["wall"]
+    return {"goals": goals, "ends": ends, "horn": horn, "sequence": sequence}
+
+
+def near_goal(goals: list[int], start: int, end: int) -> bool:
+    return any(start <= goal <= end for goal in goals)
+
+
+def build_priors(games: list[dict], starter_map: dict) -> dict:
+    last_date = {}
+    last_venue = {}
+    starters = defaultdict(lambda: deque(maxlen=15))
+    state = {}
+    for game in games:
+        home = game["home_abbrev"]
+        away = game["away_abbrev"]
+        home_days = days_between(last_date[home], game["date"]) if home in last_date else None
+        away_days = days_between(last_date[away], game["date"]) if away in last_date else None
+        venue = last_venue.get(away)
+        zones = None
+        if venue and away_days is not None:
+            zones = abs(zone_hours(venue, game["date"]) - zone_hours(home, game["date"]))
+        actual = starter_map.get(game["id"]) or (None, None)
+        state[game["id"]] = {
+            "home_b2b": home_days == 1,
+            "away_b2b": away_days == 1,
+            "away_days": away_days,
+            "zones": zones,
+            "home_usual": usual_starter(starters[home]),
+            "away_usual": usual_starter(starters[away]),
+            "home_starter": actual[0],
+            "away_starter": actual[1],
+        }
+        last_date[home] = game["date"]
+        last_date[away] = game["date"]
+        last_venue[home] = home
+        last_venue[away] = home
+        if actual[0]:
+            starters[home].append(actual[0])
+        if actual[1]:
+            starters[away].append(actual[1])
+    return state
+
+
+def _intent(game, rule_id, action, deadline, ticker, side, limit, grade, closes, clv_side, fee_type=None, clv_until=None, clv_follow=False):
+    return {
+        "id": rule_id,
+        "game_id": game["id"],
+        "season": game["season"],
+        "date": game["date"],
+        "action": int(action),
+        "deadline": int(deadline),
+        "ticker": ticker,
+        "side": side,
+        "limit": float(limit),
+        "grade": grade,
+        "closes": closes,
+        "clv_side": clv_side,
+        "fee_type": fee_type or game["fee_type"],
+        "clv_until": game["puck"] if clv_until is None else int(clv_until),
+        "clv_follow": clv_follow,
+    }
+
+
+def _ml_grade(game, bet_home: bool):
+    return {"kind": "home" if bet_home else "away", "home_win": 1 if game["home_score"] > game["away_score"] else 0}
+
+
+def consider_pregame(game, books, out: list) -> None:
+    puck = game["puck"]
+    action = puck - 15 * 60
+    home_c = _candles(books["home"])
+    away_c = _candles(books["away"])
+    home_points = [(int(row[0]), float(row[1])) for row in books["poly"]]
+    away_points = [(int(row[0]), float(row[1])) for row in books.get("poly_away") or []]
+    home_now = trade_at(home_c, action, PRE_FRESH)
+    home_day = trade_at(home_c, puck - 24 * 3600, REF_FRESH)
+    home_3h = trade_at(home_c, puck - 3 * 3600, REF_FRESH)
+    poly_home = point_at(home_points, action, PRE_FRESH)
+    poly_away = point_at(away_points, action, PRE_FRESH)
+    quote_h = quote_at(home_c, action, PRE_FRESH)
+    quote_a = quote_at(away_c, action, PRE_FRESH)
+    deadline = action + FILL_WAIT
+    fee_type = game["fee_type"]
+    rate = game["poly_rate"]
+
+    if poly_home is not None or poly_away is not None:
+        gaps = []
+        for bet_home, quote, poly_price in (
+            (True, quote_h, poly_home),
+            (False, quote_a, poly_away),
+        ):
+            if poly_price is None:
+                continue
+            if not tradable(quote):
+                continue
+            kalshi_cost = quote["ask"] + contract_fee(quote["ask"], fee_type)
+            poly_cost = poly_price + poly_contract_fee(poly_price, rate)
+            gap = poly_cost - kalshi_cost
+            if gap >= GAP:
+                gaps.append((gap, bet_home, quote))
+        if gaps:
+            gaps.sort(reverse=True)
+            _gap, bet_home, quote = gaps[0]
+            ticker = game["home_ticker"] if bet_home else game["away_ticker"]
+            closes = books["home"] if bet_home else books["away"]
+            out.append(_intent(game, "venue_gap", action, deadline, ticker, "yes", quote["ask"], _ml_grade(game, bet_home), closes, "yes"))
+
+        locks = []
+        for bet_home, quote, poly_side, poly_price, poly_rows in (
+            (True, quote_h, "away", poly_away, books.get("poly_away") or []),
+            (False, quote_a, "home", poly_home, books["poly"]),
+        ):
+            if poly_price is None or not tradable(quote):
+                continue
+            other = poly_price + poly_contract_fee(max(PRICE_LO, min(PRICE_HI, poly_price)), rate)
+            ours = quote["ask"] + contract_fee(quote["ask"], fee_type)
+            if ours + other <= LOCK_COST + 0.01:
+                locks.append((ours + other, bet_home, quote, poly_side, poly_rows))
+        if locks:
+            locks.sort()
+            _cost, bet_home, quote, poly_side, poly_rows = locks[0]
+            ticker = game["home_ticker"] if bet_home else game["away_ticker"]
+            out.append({
+                "id": "cross_lock",
+                "lock": True,
+                "game_id": game["id"],
+                "season": game["season"],
+                "date": game["date"],
+                "action": action,
+                "deadline": deadline,
+                "ticker": ticker,
+                "k_limit": quote["ask"],
+                "poly_side": poly_side,
+                "fee_type": fee_type,
+                "poly_rate": rate,
+                "closes": books["home"] if bet_home else books["away"],
+                "poly": poly_rows,
+            })
+
+    prior = game["prior"]
+    if home_now is not None and home_day is not None and abs(home_now - home_day) <= STALE_MOVE:
+        home_b2b = prior["home_b2b"]
+        away_b2b = prior["away_b2b"]
+        if home_b2b != away_b2b:
+            bet_home = away_b2b and not home_b2b
+            quote = quote_h if bet_home else quote_a
+            if tradable(quote):
+                ticker = game["home_ticker"] if bet_home else game["away_ticker"]
+                closes = books["home"] if bet_home else books["away"]
+                out.append(_intent(game, "stale_b2b", action, deadline, ticker, "yes", quote["ask"], _ml_grade(game, bet_home), closes, "yes"))
+        zones = prior["zones"]
+        away_days = prior["away_days"]
+        if zones is not None and zones >= 2 and away_days in (1, 2) and tradable(quote_h):
+            out.append(_intent(game, "stale_travel", action, deadline, game["home_ticker"], "yes", quote_h["ask"], _ml_grade(game, True), books["home"], "yes"))
+
+    if home_now is not None and home_3h is not None and abs(home_now - home_3h) <= GOALIE_MOVE:
+        home_changed = _changed(prior["home_usual"], prior["home_starter"])
+        away_changed = _changed(prior["away_usual"], prior["away_starter"])
+        if home_changed != away_changed:
+            bet_home = away_changed and not home_changed
+            quote = quote_h if bet_home else quote_a
+            if tradable(quote):
+                ticker = game["home_ticker"] if bet_home else game["away_ticker"]
+                closes = books["home"] if bet_home else books["away"]
+                out.append(_intent(game, "stale_goalie", action, deadline, ticker, "yes", quote["ask"], _ml_grade(game, bet_home), closes, "yes"))
+
+
+def _changed(usual, actual) -> bool:
+    return bool(usual and actual and str(usual) != str(actual))
+
+
+def consider_drift(game, books, moves: list[tuple[int, float]], out: list) -> None:
+    action = game["puck"] - 24 * 3600
+    sample = [move for ready, move in moves if ready < action]
+    if len(sample) < DRIFT_PRIOR:
+        return
+    mean = sum(sample) / len(sample)
+    variance = sum((move - mean) ** 2 for move in sample) / (len(sample) - 1)
+    band = 1.645 * math.sqrt(variance / len(sample))
+    if mean - band > DRIFT_FLOOR:
+        bet_home = True
+    elif mean + band < -DRIFT_FLOOR:
+        bet_home = False
+    else:
+        return
+    candles = _candles(books["home"] if bet_home else books["away"])
+    quote = quote_at(candles, action, PRE_FRESH)
+    if not tradable(quote):
+        return
+    ticker = game["home_ticker"] if bet_home else game["away_ticker"]
+    out.append(_intent(
+        game, "open_drift", action, action + FILL_WAIT, ticker, "yes", quote["ask"],
+        _ml_grade(game, bet_home), books["home"] if bet_home else books["away"], "yes",
+    ))
+
+
+def consider_live(game, books, feed, delays, out: list) -> None:
+    if not feed or feed.get("horn") is None or game.get("strength") is None:
+        return
+    horn = feed["horn"]
+    goals = feed["goals"]
+    home_price = game["home_close"]
+    total = game.get("total")
+    total_c = _candles(books["total"]) if total else []
+    home_c = _candles(books["home"])
+    away_c = _candles(books["away"])
+    timeline = feed["timeline"]
+    lam = game.get("lam")
+    share = game.get("share")
+
+    for end in feed["ends"]:
+        if near_goal(goals, end["wall"] - 90, end["wall"]):
+            continue
+        action = action_time(end["wall"], delays, game["id"], f"end-{end['period']}")
+        if action >= horn:
+            continue
+        minutes = 40.0 if end["period"] == 1 else 20.0
+        model = win_model(end["home"], end["away"], game["strength"], minutes)
+        choices = []
+        for bet_home, candles in ((True, home_c), (False, away_c)):
+            quote = quote_at(candles, action, LIVE_FRESH)
+            if not tradable(quote):
+                continue
+            fair = model if bet_home else 1.0 - model
+            if fair - quote["ask"] >= GAP:
+                choices.append((fair - quote["ask"], bet_home, quote, candles))
+        if choices:
+            choices.sort(reverse=True)
+            _gap, bet_home, quote, candles = choices[0]
+            ticker = game["home_ticker"] if bet_home else game["away_ticker"]
+            out.append(_intent(
+                game, "intermission", action, min(horn, action + FILL_WAIT), ticker, "yes", quote["ask"],
+                _ml_grade(game, bet_home), books["home"] if bet_home else books["away"], "yes",
+                clv_until=horn, clv_follow=True,
+            ))
+        if total and lam is not None and share is not None:
+            period_goals = _period_goals(feed, end)
+            if period_goals in (0,) or (period_goals is not None and period_goals >= 4):
+                _consider_total(game, books, total_c, end, action, horn, lam, share, out)
+
+    previous = (1.0, 1.0)
+    seen_empty = False
+    for play in feed["sequence"]:
+        if play["period"] not in (1, 2, 3):
+            continue
+        mult = live.situation_multipliers(code_at(timeline, play["period"], play["elapsed"]))
+        if previous == (1.0, 1.0) and (mult[0] == live.PP_RATE or mult[1] == live.PP_RATE):
+            if not near_goal(goals, play["wall"] - 120, play["wall"]):
+                _consider_pp(game, books, home_c, away_c, play, mult, delays, horn, home_price, out)
+        empty = mult[0] in (live.EMPTY_FOR, live.EMPTY_AGAINST)
+        if not seen_empty and play["period"] == 3 and play["elapsed"] >= 15 * 60 and empty:
+            seen_empty = True
+            if total and lam is not None and not near_goal(goals, play["wall"] - 120, play["wall"]):
+                _consider_empty(game, books, total_c, play, mult, delays, horn, lam, share, out)
+        previous = mult
+
+
+def _period_goals(feed, end):
+    start_total = None
+    for play in feed["sequence"]:
+        if play["kind"] == "Period Start" and play["period"] == end["period"]:
+            start_total = play["home"] + play["away"]
+            break
+    if start_total is None:
+        return None
+    return (end["home"] + end["away"]) - start_total
+
+
+def _consider_total(game, books, candles, end, action, horn, lam, share, out) -> None:
+    line = game["total"]["line"]
+    goals = end["home"] + end["away"]
+    if goals > line:
+        return
+    minutes = 40.0 if end["period"] == 1 else 20.0
+    fair = total_over(end["home"], end["away"], lam, share, minutes, line)
+    quote = quote_at(candles, action, TOTAL_FRESH)
+    if not tradable(quote):
+        return
+    over_gap = fair - quote["ask"]
+    under_gap = None
+    if quote.get("bid") is not None:
+        no_ask = 1.0 - quote["bid"]
+        if PRICE_LO <= no_ask <= PRICE_HI:
+            under_gap = (1.0 - fair) - no_ask
+    choice = None
+    if over_gap >= GAP:
+        choice = ("yes", quote["ask"], over_gap, "over")
+    if under_gap is not None and under_gap >= GAP and (choice is None or under_gap > choice[2]):
+        choice = ("no", 1.0 - quote["bid"], under_gap, "under")
+    if choice is None:
+        return
+    side, limit, _gap, kind = choice
+    result = game["total"].get("result") or ""
+    out.append(_intent(
+        game, "period_revert", action, min(horn, action + FILL_WAIT), game["total"]["ticker"], side, limit,
+        {"kind": kind, "result": result, "line": line, "nhl_over": (game["home_score"] + game["away_score"]) > line},
+        books["total"], "yes" if side == "yes" else "no",
+        fee_type=game["total_fee"], clv_until=horn, clv_follow=True,
+    ))
+
+
+def _consider_pp(game, books, home_c, away_c, play, mult, delays, horn, home_price, out) -> None:
+    action = action_time(play["wall"], delays, game["id"], f"pp-{play['wall']}")
+    if action >= horn:
+        return
+    minutes = live.minutes_left(play["period"], play["elapsed"], "REG")
+    if minutes is None or minutes < 1:
+        return
+    base = win_model(play["home"], play["away"], game["strength"], minutes)
+    boosted = win_model(play["home"], play["away"], game["strength"], minutes, mult[0], mult[1])
+    home_pp = mult[0] == live.PP_RATE
+    delta = (boosted - base) if home_pp else ((1.0 - boosted) - (1.0 - base))
+    if delta < GAP:
+        return
+    candles = home_c if home_pp else away_c
+    pre = trade_at(candles, play["wall"] - 1, LIVE_FRESH)
+    quote = quote_at(candles, action, LIVE_FRESH)
+    if pre is None or not tradable(quote):
+        return
+    if abs(quote["ask"] - pre) > STALE_MOVE:
+        return
+    ticker = game["home_ticker"] if home_pp else game["away_ticker"]
+    book = books["home"] if home_pp else books["away"]
+    out.append(_intent(
+        game, "power_play", action, min(horn, action + FILL_WAIT), ticker, "yes", quote["ask"],
+        _ml_grade(game, home_pp), book, "yes",
+        clv_until=horn, clv_follow=True,
+    ))
+
+
+def _consider_empty(game, books, candles, play, mult, delays, horn, lam, share, out) -> None:
+    home_pulled = mult[0] == live.EMPTY_FOR
+    margin = (play["away"] - play["home"]) if home_pulled else (play["home"] - play["away"])
+    if margin not in (1, 2):
+        return
+    if play["home"] + play["away"] > game["total"]["line"]:
+        return
+    action = action_time(play["wall"], delays, game["id"], f"empty-{play['wall']}")
+    if action >= horn:
+        return
+    minutes = max(0.0, (20 * 60 - play["elapsed"]) / 60.0)
+    if minutes < 0.5:
+        return
+    line = game["total"]["line"]
+    base = total_over(play["home"], play["away"], lam, share, minutes, line)
+    boosted = empty_over(play["home"], play["away"], lam, share, minutes, line, home_pulled)
+    if boosted - base < GAP:
+        return
+    pre = trade_at(candles, play["wall"] - 1, TOTAL_FRESH)
+    quote = quote_at(candles, action, TOTAL_FRESH)
+    if pre is None or not tradable(quote):
+        return
+    if abs(quote["ask"] - pre) > STALE_MOVE:
+        return
+    out.append(_intent(
+        game, "empty_net", action, min(horn, action + FILL_WAIT), game["total"]["ticker"], "yes", quote["ask"],
+        {"kind": "over", "result": game["total"].get("result") or "", "line": line, "nhl_over": (game["home_score"] + game["away_score"]) > line},
+        books["total"], "yes",
+        fee_type=game["total_fee"], clv_until=horn, clv_follow=True,
+    ))
+
+
+def clv_of(closes, fill_t: int, until: int, side: str, price: float, follow: bool = False):
+    target = min(fill_t + CLV_AFTER, until) if follow else until
+    last = None
+    for row in _candles(closes):
+        if row.get("close") is None or row["end"] > target:
+            if row["end"] > target:
+                break
+            continue
+        last = float(row["close"])
+    if last is None:
+        return None
+    close = last if side == "yes" else 1.0 - last
+    return close - price
+
+
+def won_of(grade: dict):
+    kind = grade["kind"]
+    if kind == "home":
+        return grade["home_win"] == 1
+    if kind == "away":
+        return grade["home_win"] == 0
+    exchange = grade.get("result")
+    nhl_over = grade.get("nhl_over")
+    if exchange in ("yes", "no"):
+        exchange_over = exchange == "yes"
+        if nhl_over is not None and exchange_over != bool(nhl_over):
+            return "drop"
+        over = exchange_over
+    elif nhl_over is None:
+        return None
+    else:
+        over = bool(nhl_over)
+    if kind == "over":
+        return over
+    if kind == "under":
+        return not over
+    return None
+
+
+def settle_intent(intent, trades: list[dict]):
+    if intent.get("lock"):
+        return None
+    fill = taker_fill(trades, intent["action"], intent["deadline"], intent["limit"], STAKE, intent["side"])
+    if fill is None:
+        return None
+    won = won_of(intent["grade"])
+    if won == "drop":
+        return {"drop": True}
+    if won is None:
+        return None
+    fee = taker_fee(fill["price"], intent["fee_type"])
+    profit = evaluate._bet_profit(fill["price"], won) - fee
+    clv = clv_of(intent["closes"], fill["t"], intent["clv_until"], intent["clv_side"], fill["price"], intent.get("clv_follow", False))
+    return _bet(intent, fill["price"], fill["t"], won, profit, fee, clv)
+
+
+def _bet(intent, price, stamp, won, profit, fee, clv) -> dict:
+    return {
+        "id": intent["id"],
+        "game_id": intent["game_id"],
+        "season": intent["season"],
+        "date": intent["date"],
+        "price": round(price, 4),
+        "t": stamp,
+        "won": bool(won),
+        "profit": profit,
+        "fee": fee,
+        "clv": None if clv is None else clv,
+    }
+
+
+def poly_trades(game, side: str, start: int, end: int) -> list[dict]:
+    token = game["home_token"] if side == "home" else game["away_token"]
+    condition = game.get("condition")
+    if not condition or not token:
+        return []
+    relative = f"polymarket/ns-trades/{condition}-{side}-{start}-{end}.json"
+    cached = cache.load_json(relative)
+    if cached:
+        return cached.get("trades") or []
+    other = game["away_token"] if side == "home" else game["home_token"]
+    try:
+        trades, _complete = __import__("alert")._trades(
+            f"https://data-api.polymarket.com/v2/trades?condition={condition}&limit=1000",
+            "Polymarket",
+            start,
+            end,
+            lambda row: __import__("alert")._strip_poly(row, token, other or ""),
+        )
+    except RuntimeError:
+        trades = []
+    normalized = []
+    for trade in trades:
+        if trade.get("token") != "home" or trade.get("side") != "BUY":
+            continue
+        normalized.append({"t": trade["t"], "p": trade["p"], "s": trade["s"], "side": "yes"})
+    cache.save_json(relative, {"trades": normalized}, pretty=False)
+    return normalized
+
+
+def settle_lock(intent, game, k_trades, p_trades):
+    kalshi_fill = taker_fill(k_trades, intent["action"], intent["deadline"], intent["k_limit"], STAKE, "yes")
+    if kalshi_fill is None:
+        return None
+    room = LOCK_COST - (kalshi_fill["price"] + contract_fee(kalshi_fill["price"], intent["fee_type"]))
+    # The Polymarket price still has to leave the pair under 99 cents after its own fee.
+    limit = room
+    if intent["poly_rate"]:
+        limit = room / (1.0 + intent["poly_rate"])
+    if limit < PRICE_LO:
+        return None
+    poly_fill = taker_fill(p_trades, intent["action"], intent["deadline"], min(limit, PRICE_HI), STAKE, "yes", band=1.0)
+    if poly_fill is None:
+        return None
+    cost = (
+        kalshi_fill["price"] + contract_fee(kalshi_fill["price"], intent["fee_type"])
+        + poly_fill["price"] + poly_contract_fee(poly_fill["price"], intent["poly_rate"])
+    )
+    if cost >= LOCK_COST or cost < PRICE_LO:
+        return None
+    profit = evaluate._bet_profit(cost, True)
+    close_k = trade_at(_candles(intent["closes"]), game["puck"], PRE_FRESH)
+    close_p = point_at([(int(row[0]), float(row[1])) for row in intent["poly"]], game["puck"], PRE_FRESH)
+    clv = None
+    if close_k is not None and close_p is not None:
+        close_cost = close_k + contract_fee(close_k, intent["fee_type"]) + close_p + poly_contract_fee(close_p, intent["poly_rate"])
+        clv = close_cost - cost
+    return _bet(intent, cost, max(kalshi_fill["t"], poly_fill["t"]), True, profit, 0.0, clv)
+
+
+def earliest(bets: list[dict]) -> list[dict]:
+    kept = {}
+    for bet in bets:
+        key = (bet["id"], bet["game_id"])
+        current = kept.get(key)
+        if current is None or bet["t"] < current["t"]:
+            kept[key] = bet
+    return list(kept.values())
+
+
+def summarize(bets: list[dict], seed: int) -> dict:
+    if not bets:
+        return {
+            "bets": 0, "wins": 0, "losses": 0, "roi": None, "roi_low": None, "roi_high": None,
+            "mean_clv": None, "clv_low": None, "clv_high": None, "clv_coverage": 0, "needed": None,
+        }
+    profits = [bet["profit"] for bet in bets]
+    clvs = [bet["clv"] for bet in bets if bet["clv"] is not None]
+    roi_band = timing._bootstrap(profits, seed)
+    clv_band = timing._bootstrap(clvs, seed + 1) if len(clvs) >= MIN_BAND else None
+    wins = sum(1 for bet in bets if bet["won"])
+    return {
+        "bets": len(bets),
+        "wins": wins,
+        "losses": len(bets) - wins,
+        "roi": sum(profits) / len(profits),
+        "roi_low": None if roi_band is None else roi_band["low"],
+        "roi_high": None if roi_band is None else roi_band["high"],
+        "mean_clv": None if not clvs else sum(clvs) / len(clvs),
+        "clv_low": None if clv_band is None else clv_band["low"],
+        "clv_high": None if clv_band is None else clv_band["high"],
+        "clv_coverage": len(clvs) / len(bets),
+        "needed": bets_for_ten_percent(profits),
+    }
+
+
+def _pct(value) -> str:
+    if value is None:
+        return ""
+    return f"{value * 100:+.1f}%"
+
+
+def _cents(value) -> str:
+    if value is None:
+        return ""
+    return f"{value * 100:+.1f}c"
+
+
+def _band(low, high, cents=False) -> str:
+    if low is None or high is None:
+        return ""
+    if cents:
+        return f"{low * 100:+.1f}c to {high * 100:+.1f}c"
+    return f"{low * 100:+.1f}% to {high * 100:+.1f}%"
+
+
+def render(report: dict) -> str:
+    delays = report["delays"]
+    lines_out = []
+    lines_out.append("# New paper rules")
+    lines_out.append("")
+    lines_out.append(
+        "Written as a study only. The ten rules below were fixed before the 2026/27 column was used to keep or drop one. "
+        "2025/26 is the season that can put a rule on the short list. 2026/27 is scored once. "
+        "A short list needs at least 40 bets, a 90 percent return band above zero, and a positive close, with a close on at least 80 percent of the bets. "
+        "At most three rules, the ones with the highest lower bound. A rule is recommended for the live paper log only when 2026/27 then has at least 20 bets and clears that same bar. "
+        "Nothing in this file changes a frozen live rule."
+    )
+    lines_out.append("")
+    lines_out.append(SHARED)
+    lines_out.append("")
+    lines_out.append(
+        f"The delay draws are the {delays['n']} goal delays on `paper/alerts.json` in `ice-paper` between 1 and 599 seconds. "
+        f"The median is {delays['median']} seconds and the mean is {delays['mean']}."
+    )
+    lines_out.append("")
+    lines_out.append(
+        f"Coverage: {report['games']['bet_seasons']} finished regular-season games in the two seasons, "
+        f"{report['games']['matched']} with a Polymarket moneyline, {report['games']['kalshi']} with a Kalshi home candle, "
+        f"{report['games']['espn']} with an ESPN wall clock, {report['games']['totals']} with a Kalshi total. "
+        f"{report['games']['disagreements']} total bets were dropped because the exchange and the NHL score disagreed."
+    )
+    lines_out.append("")
+    lines_out.append(
+        "Already retired, and not in this table: the goal-alert taker after a goal, the price jump after a goal, "
+        "the in-game -1.5 puck line, market making, and an EPL book. "
+        "The unconditional back-to-back, the road-trip moneyline, and the in-game two-book pair that summed to 92 cents were already noise. "
+        "The back-to-back and the trip here are the stale-line versions, and the two-book bet is a pregame lock that needs both tapes."
+    )
+    lines_out.append("")
+    lines_out.append("## Results")
+    lines_out.append("")
+    lines_out.append(
+        "In-sample is 2025/26. Out-of-sample is 2026/27. Return is after the published fee, on a $1 stake. "
+        "The close is the trade five minutes after an in-game fill, or the last trade before faceoff for a pregame fill, minus the price we paid. "
+        "Bets per night divides by the number of dates with a finished game. "
+        "Bets for a +10 percent test is how many bets the in-sample noise would need before a true +10 percent return had its 90 percent band above zero. "
+        "Under 20 bets, the band is blank."
+    )
+    lines_out.append("")
+    header = "| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% |"
+    lines_out.append(header)
+    lines_out.append("| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |")
+    texts = dict(RULES)
+    for rule_id, text in RULES:
+        inn = report["in"][rule_id]
+        out = report["out"][rule_id]
+        lines_out.append(
+            "| {rule} | {inn_night} | {inn_rec} | {inn_roi} | {inn_band} | {inn_clv} | {out_night} | {out_rec} | {out_roi} | {out_band} | {out_clv} | {needed} |".format(
+                rule=text,
+                inn_night=_night(inn, report["nights"]["20252026"]),
+                inn_rec=_record(inn),
+                inn_roi=_pct(inn["roi"]),
+                inn_band=_band(inn["roi_low"], inn["roi_high"]),
+                inn_clv=_cents(inn["mean_clv"]),
+                out_night=_night(out, report["nights"]["20262027"]),
+                out_rec=_record(out),
+                out_roi=_pct(out["roi"]),
+                out_band=_band(out["roi_low"], out["roi_high"]),
+                out_clv=_cents(out["mean_clv"]),
+                needed="" if inn["needed"] is None else str(inn["needed"]),
+            )
+        )
+    lines_out.append("")
+    notes = report.get("notes") or {}
+    if notes:
+        lines_out.append("## What the tape did")
+        lines_out.append("")
+        lines_out.append(
+            f"The 4 cent venue gap never showed up. Across {notes['gap_quoted']} quoted sides the widest Kalshi discount, after both fees, was {notes['gap_best'] * 100:.1f} cents. "
+            f"The pooled move from the 24-hour trade to the last trade before faceoff was {notes['drift_mean'] * 100:+.2f} cents on {notes['drift_n']} games, and the walk-forward mean never cleared the 1 cent floor. "
+            f"Kalshi listed a 6.5 or 5.5 total for {report['games']['totals']} of the {report['games']['bet_seasons']} games. The settled total history on the public API begins 22 October 2025."
+        )
+        lines_out.append("")
+    lines_out.append("## What to freeze")
+    lines_out.append("")
+    if not report["chosen"]:
+        lines_out.append("2025/26 did not put any rule on the short list. Nothing here should be frozen.")
+    elif not report["frozen"]:
+        named = ", ".join(texts[rule_id] for rule_id in report["chosen"])
+        lines_out.append(
+            f"2025/26 short-listed {len(report['chosen'])} rule(s). 2026/27 did not clear the same bar, so none should be frozen. "
+            f"The short list was: {named}"
+        )
+    else:
+        lines_out.append(f"{len(report['frozen'])} rule(s) cleared both seasons. Freeze only these, and only as paper rows.")
+        for rule_id in report["frozen"]:
+            lines_out.append("")
+            lines_out.append(texts[rule_id])
+            lines_out.append("")
+            lines_out.append(SHARED)
+    lines_out.append("")
+    lines_out.append(
+        "A parallel honest-replay harness was not on this branch, so the delay, the fill, the fee, and the as-of prices are applied in `backtest/new_strategies.py`."
+    )
+    lines_out.append("")
+    return "\n".join(lines_out)
+
+
+def _record(row: dict) -> str:
+    if not row["bets"]:
+        return "0-0"
+    return f"{row['wins']}-{row['losses']}"
+
+
+def _night(row: dict, nights: int) -> str:
+    if not nights:
+        return ""
+    per = row["bets"] / nights
+    return f"{row['bets']} / {per:.2f}"
+
+
+def _cell(summary: dict, nights: int) -> dict:
+    item = dict(summary)
+    item["per_night"] = None if not nights else summary["bets"] / nights
+    return item
+
+
+def run(limit: int = 0) -> dict:
+    self_check()
+    delays = load_delays()
+    ordered = sorted(delays)
+    delay_info = {
+        "n": len(delays),
+        "median": ordered[len(ordered) // 2],
+        "mean": round(sum(delays) / len(delays), 1),
+    }
+    print(f"Delays: {delay_info}", flush=True)
+    download_schedules()
+    games = _schedule_games()
+    bet_games = [game for game in games if game["season"] in SEASONS]
+    if limit:
+        bet_games = bet_games[:limit]
+        keep = {game["id"] for game in bet_games}
+        games = [game for game in games if game["season"] == PRIOR_SEASON or game["id"] in keep]
+    print(f"Games: {len(bet_games)} to score, {len(games)} in the prior walk", flush=True)
+    events = download_events()
+    matched = match_events(games, events)
+    fetch_missing_slugs(games, matched)
+    print(f"Matched moneylines: {len(matched)}", flush=True)
+
+    game_fee = lines._series_fee("KXNHLGAME")
+    total_fee = lines._series_fee("KXNHLTOTAL")
+    fee_type = game_fee.get("fee_type") or ""
+    total_type = total_fee.get("fee_type") or ""
+    totals = index_totals()
+    dates = sorted({game["date"] for game in bet_games})
+    download_scoreboards(dates)
+    ids = espn_ids(dates)
+
+    jobs = []
+    prepared = []
+    for game in bet_games:
+        info = matched.get(game["id"])
+        puck = puck_of(game, info)
+        if puck is None:
+            continue
+        if game.get("home_score") is None or game.get("away_score") is None:
+            continue
+        game = dict(game)
+        game["puck"] = puck
+        game["fee_type"] = fee_type
+        game["total_fee"] = total_type
+        game["home_ticker"] = kalshi.ticker(game["date"], game["away_abbrev"], game["home_abbrev"], game["home_abbrev"])
+        game["away_ticker"] = kalshi.ticker(game["date"], game["away_abbrev"], game["home_abbrev"], game["away_abbrev"])
+        start = puck - 26 * 3600
+        end = puck + 4 * 3600
+        jobs.append((game["home_ticker"], start, end))
+        jobs.append((game["away_ticker"], start, end))
+        listed = choose_total(totals.get(f"KXNHLTOTAL-{stamp_of(game)}") or [])
+        if listed:
+            game["total"] = listed
+            jobs.append((listed["ticker"], start, end))
+        if info:
+            home_token, away_token, condition = tokens_of(info["market"], game)
+            game["home_token"] = home_token
+            game["away_token"] = away_token
+            game["condition"] = condition
+            game["poly_rate"] = lines._fee_rate(info["market"])
+            window = (puck - 4 * 86400, puck + 60)
+            if home_token:
+                jobs.append(("poly", home_token, window[0], window[1]))
+            if away_token:
+                jobs.append(("poly", away_token, window[0], window[1]))
+        else:
+            game["poly_rate"] = 0.0
+        espn = ids.get((game["away_abbrev"], game["home_abbrev"], game["date"]))
+        game["espn_id"] = espn
+        prepared.append(game)
+
+    candle_jobs = [job for job in jobs if job[0] != "poly"]
+    poly_jobs = [job for job in jobs if job[0] == "poly"]
+    print(f"Candles: {len(candle_jobs)}  Polymarket prices: {len(poly_jobs)}", flush=True)
+    _pool(candle_jobs, lambda job: ensure_candles(job[0], job[1], job[2]))
+    _pool(poly_jobs, lambda job: ensure_poly(job[1], job[2], job[3]))
+
+    espn_jobs = []
+    pbp_jobs = []
+    for game in prepared:
+        if game.get("espn_id"):
+            relative = f"espn/summary/{game['espn_id']}.json"
+            if not cache.exists(relative):
+                espn_jobs.append((relative, "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + game["espn_id"]))
+        relative = f"nhl/pbp/{game['id']}.json"
+        if not cache.exists(relative):
+            pbp_jobs.append((relative, f"{nhl.NHL_WEB}/v1/gamecenter/{game['id']}/play-by-play"))
+    print(f"ESPN summaries: {len(espn_jobs)}  play-by-play: {len(pbp_jobs)}", flush=True)
+    _pool(espn_jobs, lambda job: _save_url(job[0], job[1], "ESPN"))
+    _pool(pbp_jobs, lambda job: _save_url(job[0], job[1], "NHL"))
+
+    starter_map = {}
+    for game in games:
+        if game["season"] == PRIOR_SEASON:
+            continue
+        pbp = cache.load_json(f"nhl/pbp/{game['id']}.json")
+        if not pbp or pbp.get("error"):
+            continue
+        starter_map[game["id"]] = starters_of(pbp, game)
+    priors = build_priors(games, starter_map)
+
+    moves = []
+    books_by_id = {}
+    for game in prepared:
+        game["prior"] = priors.get(game["id"]) or {}
+        home_rows = cache.load_json(f"kalshi/ns/{game['home_ticker']}.json") or {}
+        away_rows = cache.load_json(f"kalshi/ns/{game['away_ticker']}.json") or {}
+        poly_rows = []
+        poly_away = []
+        if game.get("home_token"):
+            poly_rows = (cache.load_json(f"polymarket/ns-prices/{game['home_token']}.json") or {}).get("rows") or []
+        if game.get("away_token"):
+            poly_away = (cache.load_json(f"polymarket/ns-prices/{game['away_token']}.json") or {}).get("rows") or []
+        total_rows = []
+        if game.get("total"):
+            total_rows = (cache.load_json(f"kalshi/ns/{game['total']['ticker']}.json") or {}).get("rows") or []
+        books_by_id[game["id"]] = {
+            "home": home_rows.get("rows") or [],
+            "away": away_rows.get("rows") or [],
+            "poly": poly_rows,
+            "poly_away": poly_away,
+            "total": total_rows,
+        }
+        home_c = _candles(books_by_id[game["id"]]["home"])
+        h24 = trade_at(home_c, game["puck"] - 24 * 3600, REF_FRESH)
+        close = trade_at(home_c, game["puck"], REF_FRESH)
+        game["home_close"] = close
+        if h24 is not None and close is not None:
+            moves.append((game["puck"] + 4 * 3600, close - h24))
+        if close is not None:
+            game["strength"] = live.strength_for(close)
+            game["share"] = math.exp(game["strength"]) / (math.exp(game["strength"]) + math.exp(-game["strength"]))
+        if close is not None and game.get("total") and game.get("share") is not None:
+            over_price = trade_at(_candles(total_rows), game["puck"], REF_FRESH)
+            if over_price is not None and PRICE_LO < over_price < PRICE_HI:
+                game["lam"] = implied_total(over_price, game["total"]["line"], game["share"])
+
+    intents = []
+    disagreements = 0
+    for game in prepared:
+        books = books_by_id[game["id"]]
+        consider_pregame(game, books, intents)
+        consider_drift(game, books, moves, intents)
+        summary = cache.load_json(f"espn/summary/{game['espn_id']}.json") if game.get("espn_id") else None
+        pbp = cache.load_json(f"nhl/pbp/{game['id']}.json")
+        feed = None
+        if summary and not summary.get("error"):
+            feed = read_espn(summary)
+            feed["timeline"] = situation_timeline(pbp) if pbp and not pbp.get("error") else {}
+        if feed:
+            consider_live(game, books, feed, delays, intents)
+
+    print(f"Intents: {len(intents)}", flush=True)
+    trade_jobs = sorted({(item["ticker"], item["action"], item["deadline"]) for item in intents})
+    print(f"Trade windows: {len(trade_jobs)}", flush=True)
+    _pool(trade_jobs, lambda job: ensure_trades(job[0], job[1], job[2]))
+
+    bets = []
+    for intent in intents:
+        if intent.get("lock"):
+            game = next(item for item in prepared if item["id"] == intent["game_id"])
+            k_trades = ensure_trades(intent["ticker"], intent["action"], intent["deadline"])
+            p_trades = poly_trades(game, intent["poly_side"], intent["action"], intent["deadline"])
+            bet = settle_lock(intent, game, k_trades, p_trades)
+        else:
+            trades = ensure_trades(intent["ticker"], intent["action"], intent["deadline"])
+            bet = settle_intent(intent, trades)
+        if bet and bet.get("drop"):
+            disagreements += 1
+            continue
+        if bet:
+            bets.append(bet)
+    bets = earliest(bets)
+    print(f"Bets: {len(bets)}", flush=True)
+    notes = _notes(prepared, books_by_id, moves)
+
+    nights = {}
+    for season in SEASONS:
+        nights[str(season)] = len({game["date"] for game in prepared if game["season"] == season})
+    inn = {}
+    out = {}
+    for rule_id, _text in RULES:
+        inn_bets = [bet for bet in bets if bet["id"] == rule_id and bet["season"] == 20252026]
+        out_bets = [bet for bet in bets if bet["id"] == rule_id and bet["season"] == 20262027]
+        inn[rule_id] = summarize(inn_bets, SEEDS[rule_id])
+        out[rule_id] = summarize(out_bets, SEEDS[rule_id] + 100)
+    chosen = select_candidates([{"id": rule_id, **inn[rule_id]} for rule_id, _text in RULES])
+    frozen = confirm_holdout(chosen, out)
+    kalshi_games = 0
+    espn_games = 0
+    total_games = 0
+    for game in prepared:
+        home_rows = books_by_id[game["id"]]["home"]
+        if home_rows:
+            kalshi_games += 1
+        if game.get("espn_id") and cache.exists(f"espn/summary/{game['espn_id']}.json"):
+            espn_games += 1
+        if game.get("total"):
+            total_games += 1
+    return {
+        "delays": delay_info,
+        "games": {
+            "bet_seasons": len(prepared),
+            "matched": sum(1 for game in prepared if game.get("home_token")),
+            "kalshi": kalshi_games,
+            "espn": espn_games,
+            "totals": total_games,
+            "disagreements": disagreements,
+        },
+        "nights": nights,
+        "in": inn,
+        "out": out,
+        "chosen": chosen,
+        "frozen": frozen,
+        "bets": bets,
+        "fees": {"game": game_fee, "total": total_fee},
+        "notes": notes,
+        "limited": bool(limit),
+    }
+
+
+def _notes(prepared, books_by_id, moves) -> dict:
+    """Facts about the tape. Not an input to selection."""
+    best = 0.0
+    quoted = 0
+    for game in prepared:
+        books = books_by_id[game["id"]]
+        action = game["puck"] - 15 * 60
+        home_points = [(int(row[0]), float(row[1])) for row in books["poly"]]
+        away_points = [(int(row[0]), float(row[1])) for row in books.get("poly_away") or []]
+        prices = (
+            (quote_at(_candles(books["home"]), action, PRE_FRESH), point_at(home_points, action, PRE_FRESH)),
+            (quote_at(_candles(books["away"]), action, PRE_FRESH), point_at(away_points, action, PRE_FRESH)),
+        )
+        for quote, poly in prices:
+            if poly is None or not tradable(quote):
+                continue
+            quoted += 1
+            gap = (poly + poly_contract_fee(poly, game["poly_rate"])) - (quote["ask"] + contract_fee(quote["ask"], game["fee_type"]))
+            if gap > best:
+                best = gap
+    sample = [move for _ready, move in moves]
+    mean = 0.0 if not sample else sum(sample) / len(sample)
+    return {"gap_quoted": quoted, "gap_best": best, "drift_n": len(sample), "drift_mean": mean}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--limit", type=int, default=0)
+    args = parser.parse_args()
+    report = run(args.limit)
+    text = render(report)
+    if args.limit:
+        path = cache.REPO_ROOT / "studies" / "new-strategies-smoke.md"
+        path.write_text(text, encoding="utf-8")
+        print(path)
+        return
+    slim = dict(report)
+    slim["bets"] = [
+        {key: bet[key] for key in ("id", "game_id", "season", "date", "price", "won", "profit", "fee", "clv")}
+        for bet in report["bets"]
+    ]
+    OUT_JSON.write_text(json.dumps(slim, indent=2), encoding="utf-8")
+    OUT_MD.write_text(text, encoding="utf-8")
+    print(OUT_MD)
+
+
+if __name__ == "__main__":
+    main()
