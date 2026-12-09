@@ -130,6 +130,16 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_one_zone_does_not_include_the_frozen_trip():
+    assert ns.one_zone(1) is True
+    assert ns.one_zone(1.5) is True
+    assert ns.one_zone(2) is False
+    assert ns.one_zone(0) is False
+    assert ns.five_skater_side("1351") is True
+    assert ns.five_skater_side("1531") is False
+    assert ns.five_skater_side("1451") is None
+
+
 def test_loose_bar_does_not_require_the_band():
     rows = [
         {"id": "wide", "bets": 20, "roi": 0.11, "roi_low": -0.02, "mean_clv": -0.01, "clv_coverage": 0.5},
@@ -163,6 +173,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_one_zone_does_not_include_the_frozen_trip()
     test_loose_bar_does_not_require_the_band()
     test_bets_needed_grows_when_the_noise_grows()
     print("new strategy checks passed")

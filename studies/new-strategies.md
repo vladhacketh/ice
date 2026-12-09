@@ -76,3 +76,31 @@ From round 1. 2025/26 return +9.9%. It would not have cleared the old bar.
 When a power play starts, plus the detection delay, buy that team's Kalshi moneyline if the two-minute power-play rates add at least 4 cents and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes.
 
 Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+## Round 3
+
+Appended on 9 December 2026. These seven rules were fixed before this 2026/27 column was used. They sit next to the rows that cleared the looser bar: rest and travel, special teams, and the intermission on Polymarket. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule is nominated from 2025/26 when it has at least 20 bets and a positive return after fees. It is kept when 2026/27 was scored and that return is positive or zero. At most five are recommended, the highest 2025/26 returns. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Bars |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| When the visitor played yesterday and the home team did not, buy the home team at the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less since the 24-hour trade. | 52 / 0.31 | 33-19 | +4.9% | -13.3% to +24.3% | +0.2c | 25 / 0.36 | 16-9 | +1.8% | -23.9% to +28.1% | -0.2c | 193 | new |
+| Buy the home team at the 15-minute Kalshi ask when its previous rink was at least two time zones away, that game was one or two days earlier, and the home price has moved 2 cents or less since the 24-hour trade. | 16 / 0.10 | 9-7 | +7.9% |  | -0.2c | 7 / 0.10 | 3-4 | -20.7% |  | -0.1c | 302 |  |
+| Buy the home team at the 15-minute Kalshi ask when the visitor's previous rink was at least one time zone away and less than two, that game was one or two days earlier, and the home price has moved 2 cents or less since the 24-hour trade. | 74 / 0.44 | 35-39 | -18.7% | -35.1% to -0.8% | -0.1c | 28 / 0.41 | 18-10 | +19.9% | -10.1% to +50.0% | -0.3c | 234 |  |
+| When a penalty starts, plus the detection delay, buy the killing team if the penalty-kill model is at least 4 cents above that team's ask and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes. | 53 / 0.32 | 37-16 | +7.3% | -9.8% to +24.7% | +2.8c | 27 / 0.39 | 17-10 | -15.4% | -37.8% to +5.0% | +3.5c | 167 |  |
+| When the manpower becomes five skaters against three, plus the detection delay, buy the five-skater team if the power-play rates add at least 4 cents and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes. | 0 / 0.00 | 0-0 |  |  |  | 0 / 0.00 | 0-0 |  |  |  |  |  |
+| At the end of the first or second period, plus the detection delay, buy the team that is on the power play if the even-strength live win model is at least 4 cents above its ask. Skip the horn when a goal was scored in the last 90 seconds. | 3 / 0.02 | 2-1 | -16.8% |  | +1.4c | 1 / 0.01 | 0-1 | -102.0% |  | +0.0c | 159 |  |
+| At the end of the first or second period, plus the detection delay, buy the Polymarket moneyline when the live win model is at least 4 cents above that side's last trade. Skip the horn when a goal was scored in the last 90 seconds. The fill is later buy prints within a cent of that trade, not above it. Polymarket has no posted ask in this history. | 0 / 0.00 | 0-0 |  |  |  | 0 / 0.00 | 0-0 |  |  |  |  |  |
+
+## What to freeze after round 3
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: When a penalty starts, plus the detection delay, buy the killing team if the penalty-kill model is at least 4 cents above that team's ask and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes.
+
+1 round-3 rule(s) cleared the looser bar. They are paper rows, not a claim the backtest was proven.
+
+2025/26 return +4.9%. It would not have cleared the old bar.
+
+When the visitor played yesterday and the home team did not, buy the home team at the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less since the 24-hour trade.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
