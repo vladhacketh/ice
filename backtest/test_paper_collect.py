@@ -83,6 +83,18 @@ def test_power_play_action_is_the_detection():
     check(flips[0]["wall"] == wall or flips[0]["wall"] > 0, "the whistle had no wall clock")
 
 
+def test_both_rules_are_logged_and_named():
+    travel = {"filled": True, "reason": None}
+    road = {"filled": False, "reason": "less than $25 traded at the ask"}
+    check(paper_collect._stamp_shared(travel, road) is True, "both fires were not named")
+    check(travel["also"] == "road b2b", "the travel row did not name the road back-to-back")
+    check(road["also"] == "stale travel", "the road row did not name stale travel")
+    quiet = {"reason": "not a two-zone trip", "filled": False}
+    other = {"filled": True, "reason": None}
+    check(paper_collect._stamp_shared(quiet, other) is False, "a trip that did not qualify was marked as shared")
+    check("also" not in quiet and "also" not in other, "a one-rule game was marked as both")
+
+
 def test_a_started_game_is_not_backfilled():
     game = {
         "id": 9,
@@ -95,6 +107,7 @@ def test_a_started_game_is_not_backfilled():
     # 15 minutes before puck is 2026-12-09 23:45 UTC. A live game is already started.
     now = 1_765_324_500
     check(paper_collect.travel_decision(game, now) is None, "a started game was backfilled")
+    check(paper_collect.road_decision(game, now) is None, "a started road back-to-back was backfilled")
 
 
 if __name__ == "__main__":
@@ -102,5 +115,6 @@ if __name__ == "__main__":
     test_fill_does_not_use_the_detection_print()
     test_one_bet_is_the_earliest_fill()
     test_power_play_action_is_the_detection()
+    test_both_rules_are_logged_and_named()
     test_a_started_game_is_not_backfilled()
     print("paper collect checks passed")

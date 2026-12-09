@@ -11,8 +11,10 @@ sees the end of period 1 or period 2. That second is the action time.
 A horn whose wall clock is still in the future is not a detection, and
 a print at or before the detection second does not count.
 
-Travel is decided by the pre-game fade job, at 15 minutes before the
-scheduled puck drop. A game that has already started is not backfilled.
+Travel and the road back-to-back are decided by the pre-game fade job,
+at 15 minutes before the scheduled puck drop. A game that has already
+started is not backfilled. When both rules fire on one game, both rows
+are logged and each row names the other.
 """
 
 import math
@@ -46,7 +48,8 @@ LIVE_FROM = "2026-12-09"
 INTERMISSION = "intermission"
 TRAVEL = "stale travel"
 POWER = "power play"
-SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403}
+ROAD = "road b2b"
+SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404}
 
 ZONES = {
     "ANA": "America/Los_Angeles", "BOS": "America/New_York", "BUF": "America/New_York",
@@ -94,6 +97,17 @@ POWER_TEXT = (
     "3 minutes is skipped. The fill is a later taker buy within a cent of that ask, not "
     "above it, with $25 trading there inside 120 seconds. The fee is the published taker "
     "fee. One filled bet a game, the earliest one."
+)
+
+ROAD_TEXT = (
+    "When the visitor played yesterday and the home team did not, buy the home team at "
+    "the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less "
+    "since the 24-hour trade. The ask has to be between 5 and 95 cents and no more than "
+    "6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is "
+    "a later taker buy within a cent of that ask, not above it, with $25 trading there "
+    "inside 120 seconds. The fee is the published taker fee. A game that has already "
+    "started is not backfilled. One bet a game. A game that is also a stale travel row "
+    "is logged under both names, and each row says so."
 )
 
 
@@ -648,8 +662,8 @@ def _prior_trip(abbrev: str, date: str, game_id):
     return previous
 
 
-def travel_decision(game, now: int):
-    """The travel row, or None when it is not 15 minutes before this puck drop yet."""
+def _pregame_base(game, now: int, suffix: str, strategy: str):
+    """The shared 15-minute window. None once the game has started or the window is shut."""
     start = game.get("startTimeUTC") or ""
     if not start:
         return None
@@ -663,15 +677,13 @@ def travel_decision(game, now: int):
     if started or now >= puck or now < action:
         return None
     date = game.get("gameDate") or start[:10]
-    away = (game.get("awayTeam") or {}).get("abbrev")
-    home = (game.get("homeTeam") or {}).get("abbrev")
-    base = {
-        "id": f"{game.get('id')}:travel",
-        "strategy": TRAVEL,
+    return {
+        "id": f"{game.get('id')}:{suffix}",
+        "strategy": strategy,
         "game_id": game.get("id"),
         "date": date,
-        "away": away,
-        "home": home,
+        "away": (game.get("awayTeam") or {}).get("abbrev"),
+        "home": (game.get("homeTeam") or {}).get("abbrev"),
         "puck": puck,
         "action": action,
         "action_at": _iso(action),
@@ -682,23 +694,10 @@ def travel_decision(game, now: int):
         "status": "open",
         "fee": 0.0,
     }
-    prior = _prior_trip(away, date, game.get("id"))
-    if not prior:
-        base["reason"] = "no previous game"
-        return base
-    days = _days(prior["date"], date)
-    away_zone = _zone_hours(prior["venue"], date)
-    home_zone = _zone_hours(home, date)
-    if away_zone is None or home_zone is None:
-        base["reason"] = "no rink zone"
-        return base
-    zones = abs(away_zone - home_zone)
-    base["zones"] = round(zones, 2)
-    base["days"] = days
-    if zones < 2 or days not in (1, 2):
-        base["reason"] = "not a two-zone trip"
-        return base
-    ticker = kalshi.ticker(date, away, home, home)
+
+
+def _fill_home(base, ticker, puck, action):
+    """The stale 2 cent home ask, then the $25 taker fill. Same gate for both pregame rows."""
     base["ticker"] = ticker
     try:
         candles = _candles(pull_candles(ticker, puck - 30 * 3600, puck + 3600))
@@ -740,22 +739,98 @@ def travel_decision(game, now: int):
     return base
 
 
+def _played_yesterday(abbrev: str, date: str, game_id) -> bool:
+    prior = _prior_trip(abbrev, date, game_id)
+    if not prior:
+        return False
+    return _days(prior["date"], date) == 1
+
+
+def travel_decision(game, now: int):
+    """The travel row, or None when it is not 15 minutes before this puck drop yet."""
+    base = _pregame_base(game, now, "travel", TRAVEL)
+    if base is None:
+        return None
+    prior = _prior_trip(base["away"], base["date"], game.get("id"))
+    if not prior:
+        base["reason"] = "no previous game"
+        return base
+    days = _days(prior["date"], base["date"])
+    away_zone = _zone_hours(prior["venue"], base["date"])
+    home_zone = _zone_hours(base["home"], base["date"])
+    if away_zone is None or home_zone is None:
+        base["reason"] = "no rink zone"
+        return base
+    zones = abs(away_zone - home_zone)
+    base["zones"] = round(zones, 2)
+    base["days"] = days
+    if zones < 2 or days not in (1, 2):
+        base["reason"] = "not a two-zone trip"
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["home"])
+    return _fill_home(base, ticker, base["puck"], base["action"])
+
+
+def road_decision(game, now: int):
+    """The home side of a road back-to-back, or None outside the 15-minute window."""
+    base = _pregame_base(game, now, "road-b2b", ROAD)
+    if base is None:
+        return None
+    if not _played_yesterday(base["away"], base["date"], game.get("id")):
+        base["reason"] = "visitor did not play yesterday"
+        return base
+    if _played_yesterday(base["home"], base["date"], game.get("id")):
+        base["reason"] = "home also played yesterday"
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["home"])
+    return _fill_home(base, ticker, base["puck"], base["action"])
+
+
+def _fired(row) -> bool:
+    """The schedule and the 2 cent gate held. A thin book is still this rule firing."""
+    if not row:
+        return False
+    if row.get("filled"):
+        return True
+    return row.get("reason") == "less than $25 traded at the ask"
+
+
+def _stamp_shared(travel_row, road_row) -> bool:
+    """Log both. Name the other rule so the two rows are not added as two bets."""
+    if not _fired(travel_row) or not _fired(road_row):
+        return False
+    travel_row["also"] = ROAD
+    road_row["also"] = TRAVEL
+    return True
+
+
 def travel_on_fade(log, games, now: int) -> int:
-    """Add travel rows for games still inside the 15-minute window. Does not backfill."""
-    rows = log.setdefault("travel", [])
-    known = {row.get("id") for row in rows}
+    """Add travel and road back-to-back rows inside the 15-minute window. Does not backfill."""
+    travel_rows = log.setdefault("travel", [])
+    road_rows = log.setdefault("road_b2b", [])
+    travel_by = {row.get("id"): row for row in travel_rows}
+    road_by = {row.get("id"): row for row in road_rows}
     opened = 0
     for game in games or []:
-        key = f"{game.get('id')}:travel"
-        if key in known:
-            continue
-        row = travel_decision(game, int(now))
-        if row is None:
-            continue
-        rows.append(row)
-        known.add(key)
-        opened += 1
+        travel_key = f"{game.get('id')}:travel"
+        road_key = f"{game.get('id')}:road-b2b"
+        travel_row = travel_by.get(travel_key)
+        road_row = road_by.get(road_key)
+        if travel_row is None:
+            travel_row = travel_decision(game, int(now))
+            if travel_row is not None:
+                travel_rows.append(travel_row)
+                travel_by[travel_key] = travel_row
+                opened += 1
+        if road_row is None:
+            road_row = road_decision(game, int(now))
+            if road_row is not None:
+                road_rows.append(road_row)
+                road_by[road_key] = road_row
+                opened += 1
+        _stamp_shared(travel_row, road_row)
     settle_travel(log, games)
+    settle_road(log, games)
     return opened
 
 
@@ -796,6 +871,52 @@ def settle_travel(log, games) -> int:
         "no_fills": sum(1 for row in rows if not row.get("filled")),
         "open": sum(1 for row in bets if row.get("status") == "open"),
         "settled": len(profits),
+        "shared": sum(1 for row in rows if row.get("also")),
+        "roi": money["roi"],
+        "roi_low": money["roi_low"],
+        "roi_high": money["roi_high"],
+    }
+    return graded
+
+
+def settle_road(log, games) -> int:
+    import alert
+
+    by_id = {}
+    for game in games or []:
+        by_id[game.get("id")] = game
+        by_id[str(game.get("id"))] = game
+    graded = 0
+    for row in log.get("road_b2b") or []:
+        if row.get("status") != "open" or not row.get("filled") or row.get("price") is None:
+            if row.get("reason") and row.get("status") == "open" and not row.get("filled"):
+                row["status"] = "closed"
+            continue
+        game = by_id.get(row.get("game_id"))
+        if not game or (game.get("gameState") or "") not in alert.FINAL_STATES:
+            continue
+        home = alert._score(game.get("homeTeam"))
+        away = alert._score(game.get("awayTeam"))
+        if home is None or away is None:
+            continue
+        row["won"] = bool(home > away)
+        row["home_goals"] = home
+        row["away_goals"] = away
+        row["profit"] = round(evaluate._bet_profit(row["price"], row["won"]) - float(row.get("fee") or 0.0), 4)
+        row["status"] = "settled"
+        graded += 1
+    rows = [row for row in (log.get("road_b2b") or []) if not row.get("replay")]
+    bets = [row for row in rows if row.get("bet")]
+    profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
+    money = strategies._money(profits, None, SEED[ROAD])
+    log["road_b2b_summary"] = {
+        "decisions": len(rows),
+        "bets": len(bets),
+        "fills": sum(1 for row in rows if row.get("filled")),
+        "no_fills": sum(1 for row in rows if not row.get("filled")),
+        "open": sum(1 for row in bets if row.get("status") == "open"),
+        "settled": len(profits),
+        "shared": sum(1 for row in rows if row.get("also")),
         "roi": money["roi"],
         "roi_low": money["roi_low"],
         "roi_high": money["roi_high"],
@@ -1112,6 +1233,7 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("runs", [])
     log.setdefault("intermission", [])
     log.setdefault("power_play", [])
+    log.setdefault("road_b2b", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1125,39 +1247,29 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     path.write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
 
 
-def report(log) -> None:
-    summary = (log.get("collect_summary") or {}).get(INTERMISSION) or {}
+def _print_summary(name: str, summary: dict) -> None:
     roi = summary.get("roi")
     roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
+    shared = summary.get("shared") or 0
+    overlap = f", {shared} also logged on the other pregame rule" if shared else ""
     print(
-        f"{INTERMISSION}: {summary.get('bets') or 0} bets, {summary.get('no_fills') or 0} no-fills, {roi_text}",
+        f"{name}: {summary.get('bets') or 0} bets, {summary.get('no_fills') or 0} no-fills, {roi_text}{overlap}",
         flush=True,
     )
-    power = (log.get("collect_summary") or {}).get(POWER) or {}
-    roi = power.get("roi")
-    roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
-    print(
-        f"{POWER}: {power.get('bets') or 0} bets, {power.get('no_fills') or 0} no-fills, {roi_text}",
-        flush=True,
-    )
-    travel = log.get("travel_summary") or {}
-    if travel:
-        roi = travel.get("roi")
-        roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
-        print(
-            f"{TRAVEL}: {travel.get('bets') or 0} bets, {travel.get('no_fills') or 0} no-fills, {roi_text}",
-            flush=True,
-        )
+
+
+def report(log) -> None:
+    _print_summary(INTERMISSION, (log.get("collect_summary") or {}).get(INTERMISSION) or {})
+    _print_summary(POWER, (log.get("collect_summary") or {}).get(POWER) or {})
+    if log.get("travel_summary"):
+        _print_summary(TRAVEL, log.get("travel_summary") or {})
+    if log.get("road_b2b_summary"):
+        _print_summary(ROAD, log.get("road_b2b_summary") or {})
 
 
 def report_travel(log) -> None:
-    travel = log.get("travel_summary") or {}
-    roi = travel.get("roi")
-    roi_text = "not graded yet" if roi is None else f"roi {roi * 100:+.1f}%"
-    print(
-        f"{TRAVEL}: {travel.get('bets') or 0} bets, {travel.get('no_fills') or 0} no-fills, {roi_text}",
-        flush=True,
-    )
+    _print_summary(TRAVEL, log.get("travel_summary") or {})
+    _print_summary(ROAD, log.get("road_b2b_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -1272,6 +1384,109 @@ def dry_run_power() -> int:
     return failures
 
 
+SLATE = (("DET", "NJD"), ("TOR", "DAL"), ("SJS", "LAK"))
+
+
+def _schedule_view(game) -> dict:
+    start = game.get("startTimeUTC") or ""
+    puck = int(datetime.fromisoformat(start.replace("Z", "+00:00")).timestamp())
+    date = game.get("gameDate") or start[:10]
+    away = (game.get("awayTeam") or {}).get("abbrev")
+    home = (game.get("homeTeam") or {}).get("abbrev")
+    away_prior = _prior_trip(away, date, game.get("id"))
+    home_prior = _prior_trip(home, date, game.get("id"))
+    away_days = _days(away_prior["date"], date) if away_prior else None
+    home_days = _days(home_prior["date"], date) if home_prior else None
+    zones = None
+    if away_prior:
+        away_zone = _zone_hours(away_prior["venue"], date)
+        home_zone = _zone_hours(home, date)
+        if away_zone is not None and home_zone is not None:
+            zones = abs(away_zone - home_zone)
+    return {
+        "away": away,
+        "home": home,
+        "date": date,
+        "puck": puck,
+        "action": puck - PRE_FRESH,
+        "state": game.get("gameState") or "",
+        "away_days": away_days,
+        "home_days": home_days,
+        "zones": None if zones is None else round(zones, 2),
+        "road": away_days == 1 and home_days != 1,
+        "travel": zones is not None and zones >= 2 and away_days in (1, 2),
+    }
+
+
+def dry_run_road(now: datetime | None = None) -> int:
+    """Tonight's named slate. Says which pregame rule would fire, and when both would."""
+    import paper
+
+    now = now or datetime.now(timezone.utc)
+    stamp = int(now.timestamp())
+    found = {}
+    for game in paper._schedule_days(now):
+        away = (game.get("awayTeam") or {}).get("abbrev")
+        home = (game.get("homeTeam") or {}).get("abbrev")
+        if (away, home) in SLATE:
+            found[(away, home)] = game
+    print(f"Road back-to-back dry run at {now.isoformat()}")
+    missing = 0
+    for away, home in SLATE:
+        game = found.get((away, home))
+        if game is None:
+            missing += 1
+            print(f"  {away} at {home}: not on the schedule feed")
+            continue
+        view = _schedule_view(game)
+        ticker = kalshi.ticker(view["date"], away, home, home)
+        try:
+            candles = _candles(pull_candles(ticker, view["puck"] - 30 * 3600, view["puck"] + 3600))
+        except (RuntimeError, TimeoutError, OSError):
+            candles = []
+        day_px = trade_at(candles, view["puck"] - 24 * 3600, REF_FRESH)
+        posted = stamp >= view["action"]
+        cutoff = view["action"] if posted else stamp
+        live_px = trade_at(candles, cutoff, PRE_FRESH)
+        move = None if day_px is None or live_px is None else live_px - day_px
+        stale = move is not None and abs(move) <= STALE_MOVE + 1e-9
+        def _verdict(schedule: bool) -> str:
+            if not schedule:
+                return "would not fire"
+            if not posted and move is None:
+                return "schedule passes, waiting on the 15-minute trade"
+            if not posted and stale:
+                return "would fire if the 15-minute trade is still within 2 cents"
+            if not posted:
+                return "would not fire unless the price is back inside 2 cents at the 15-minute trade"
+            if stale:
+                return "would fire"
+            return "would not fire"
+
+        road_text = _verdict(view["road"])
+        travel_text = _verdict(view["travel"])
+        road_fire = road_text.startswith("would fire")
+        travel_fire = travel_text.startswith("would fire")
+        if posted:
+            clock = "the 15-minute trade"
+        else:
+            clock = "the latest trade; the 15-minute trade is not posted yet"
+        move_text = "no fresh trade" if move is None else f"{move * 100:+.2f} cents versus the 24-hour trade ({clock})"
+        both = ""
+        if road_fire and travel_fire:
+            both = " Both would fire. Log both, and each row names the other."
+        print(
+            f"  {away} at {home} {view['date']} state {view['state']} "
+            f"action {_iso(view['action'])} "
+            f"visitor days {view['away_days']} home days {view['home_days']} zones {view['zones']} "
+            f"move {move_text}"
+        )
+        print(f"    road b2b {road_text}; stale travel {travel_text}.{both}")
+    if missing:
+        raise SystemExit("A named game was missing from the schedule.")
+    return missing
+
+
 def self_check() -> None:
     if action_for_horn(1_000, 1_051) != 1_051:
         raise RuntimeError("The horn action was not the detection second.")
@@ -1295,6 +1510,8 @@ if __name__ == "__main__":
     self_check()
     if "--dry-run-power" in sys.argv:
         dry_run_power()
+    elif "--dry-run-road" in sys.argv:
+        dry_run_road()
     elif "--dry-run" in sys.argv:
         dry_run()
     else:
