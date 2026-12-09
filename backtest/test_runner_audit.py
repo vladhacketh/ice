@@ -69,7 +69,8 @@ def test_goal_alert_workflow():
     check("for attempt in 1 2 3" in ask["run"] and "paper-fade.yml" in ask["run"], "the fade dispatch does not retry")
     billing = [step for step in gate["steps"] + watch["steps"] if step.get("name") == "Note a short or failed job"]
     check(len(billing) == 2, "a short or failed job is not reported")
-    check(all('where": "billing"' in step["run"] for step in billing), "the billing note is not an error event")
+    check(all("report_billing" in step["run"] for step in billing), "the billing note is not an error event")
+    check(all("elapsed\" -ge 5" not in step["run"] and "elapsed\" -lt 5" not in step["run"] for step in billing), "a fast success is still called a billing kill")
 
 
 def test_fade_workflow():
@@ -81,7 +82,7 @@ def test_fade_workflow():
     check("git pull --rebase origin ice-paper" in commit["run"], "the fade log push does not rebase")
     check("for attempt in 1 2 3" in commit["run"], "the fade log push does not retry")
     billing = next(step for step in track["steps"] if step.get("name") == "Note a short or failed job")
-    check(billing.get("if") == "always()" and 'where": "billing"' in billing["run"], "a short fade job is not reported")
+    check(billing.get("if") == "always()" and "report_billing" in billing["run"], "a short fade job is not reported")
 
 
 if __name__ == "__main__":

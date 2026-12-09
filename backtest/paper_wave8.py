@@ -355,7 +355,7 @@ def _third_goals(log, game_id) -> list:
     return rows
 
 
-def _cancelled(goal, others) -> bool:
+def _cancelled(goal, others, pbp=None) -> bool:
     moment = goal.get("goal_time")
     if moment is None:
         return False
@@ -370,6 +370,8 @@ def _cancelled(goal, others) -> bool:
         if gap <= paper_edges.TWIN_SECONDS:
             continue
         if 0 < gap <= PERIOD_GAP:
+            if pbp is not None and not paper_edges._feed_goal(pbp, other.get("event_id")):
+                continue
             return True
     return False
 
@@ -504,7 +506,7 @@ def _finish_goal(log, game, goal, others, now, final, pbp, opening, horn) -> boo
     if event in seen["goals"]:
         return True
     moment = goal.get("goal_time")
-    cancelled = _cancelled(goal, others)
+    cancelled = _cancelled(goal, others, pbp)
     if moment is None:
         if final:
             return _write(log, game, P3_WINNER, event, None, _blank("no wall clock", _final=final), 3, event)

@@ -593,7 +593,7 @@ def _periods(log, game, now, alert) -> None:
         horn = ends.get(period)
         detect = goal.get("detect_time")
         moment = goal.get("goal_time")
-        cancelled = paper_wave8._cancelled(goal, goals)
+        cancelled = paper_wave8._cancelled(goal, goals, pbp)
         if moment is None:
             if final:
                 _write_period(log, game, info, date, event, None, {"filled": False, "reason": "no wall clock", "period": period}, final, detected=detect)
@@ -742,7 +742,7 @@ def _at_detection(log, game, now, alert) -> None:
         horn = ends.get(period)
         detect = goal.get("detect_time")
         moment = goal.get("goal_time")
-        cancelled = paper_wave8._cancelled(goal, goals)
+        cancelled = paper_wave8._cancelled(goal, goals, pbp)
         if moment is None or detect is None:
             if final:
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "no wall clock" if moment is None else "no detection time", "period": period}, final, replay)

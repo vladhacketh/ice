@@ -158,6 +158,9 @@ def vwap_through(trades: list, token: str, start: int, window: int, limit: float
     """Average price of the first `stake` dollars that printed at or below `limit`.
 
     Buys and sells both count. A print above the bid does not.
+    A print before `start` does not count. A print on `start` does.
+    The fast-goal window drops the jump second before it calls this,
+    the same way a period bid opens one second after the goal.
     """
     if window <= 0:
         return None
@@ -459,14 +462,207 @@ def event_key(goal: dict) -> str:
     return str(value)
 
 
-def later_goal(moment: int, others: list) -> bool:
-    """True when another regulation goal lands within 2 minutes after this one."""
+def later_goal(moment: int, others: list, pbp=None, gap: int | None = None) -> bool:
+    """True when a later goal lands inside `gap` seconds.
+
+    A timestamp list keeps the clock test. When `pbp` is the current
+    play-by-play, the later event has to still be a goal there and the
+    score has to move by one. A review that was taken off the sheet
+    does not cancel the goal in front of it.
+    """
+    limit = GOAL_GAP if gap is None else gap
     for other in others:
-        if other == moment:
+        event_id = None
+        if isinstance(other, dict):
+            stamp = other.get("goal_time")
+            event_id = other.get("event_id")
+        else:
+            stamp = other
+        if stamp is None or stamp == moment:
             continue
-        if 0 < other - moment <= GOAL_GAP:
-            return True
+        try:
+            delta = int(stamp) - int(moment)
+        except (TypeError, ValueError):
+            continue
+        if not (0 < delta <= limit):
+            continue
+        if pbp is not None and not _feed_goal(pbp, event_id if event_id is not None else stamp, by_time=event_id is None):
+            continue
+        return True
     return False
+
+
+def _feed_goal(pbp, key, by_time: bool = False) -> bool:
+    """True when this event is still a goal and the score moved by one."""
+    previous = None
+    for play in (pbp or {}).get("plays") or []:
+        if play.get("typeDescKey") != "goal":
+            continue
+        details = play.get("details") or {}
+        home = details.get("homeScore")
+        away = details.get("awayScore")
+        moved = _one_score(home, away, previous)
+        previous = (home, away)
+        if by_time:
+            continue
+        if str(play.get("eventId")) != str(key):
+            continue
+        return moved
+    return False
+
+
+def _one_score(home, away, previous) -> bool:
+    try:
+        home = int(home)
+        away = int(away)
+    except (TypeError, ValueError):
+        return False
+    prev_home, prev_away = (0, 0) if previous is None else previous
+    try:
+        prev_home = int(prev_home or 0)
+        prev_away = int(prev_away or 0)
+    except (TypeError, ValueError):
+        return False
+    return (home - prev_home == 1 and away == prev_away) or (away - prev_away == 1 and home == prev_home)
+
+
+def real_goal_ids(pbp) -> set:
+    """Event ids that are still goals and moved the score by one."""
+    found = set()
+    previous = None
+    for play in (pbp or {}).get("plays") or []:
+        if play.get("typeDescKey") != "goal":
+            continue
+        details = play.get("details") or {}
+        home = details.get("homeScore")
+        away = details.get("awayScore")
+        if _one_score(home, away, previous):
+            found.add(str(play.get("eventId")))
+        previous = (home, away)
+    return found
+
+
+CANCEL_REASONS = (
+    "another goal within 2 minutes",
+    "another goal within 60 seconds",
+    "a goal within 2 minutes",
+)
+
+
+def repair_phantoms(log, game_id, pbp) -> list:
+    """Drop goals the final sheet no longer calls goals, and reopen what they cancelled.
+
+    A cancelled row is removed so the next pass can decide it again.
+    The id lists that remember "already decided" forget those events too.
+    """
+    plays = (pbp or {}).get("plays") or []
+    if not plays:
+        return []
+    real = real_goal_ids(pbp)
+    if not real:
+        return []
+    dropped = []
+    dropped_goals = []
+    kept = []
+    for goal in log.get("goals") or []:
+        if str(goal.get("game_id")) != str(game_id):
+            kept.append(goal)
+            continue
+        if str(goal.get("event_id")) in real:
+            kept.append(goal)
+            continue
+        dropped.append(str(goal.get("event_id")))
+        dropped_goals.append(goal)
+    if not dropped:
+        return []
+    log["goals"] = kept
+    if log.get("pending"):
+        log["pending"] = [
+            goal for goal in log["pending"]
+            if not (str(goal.get("game_id")) == str(game_id) and str(goal.get("event_id")) in set(dropped))
+        ]
+    remaining = [goal for goal in kept if str(goal.get("game_id")) == str(game_id)]
+    reopen_long = set()
+    reopen_short = set()
+    for goal in remaining:
+        moment = goal.get("goal_time")
+        if moment is None:
+            continue
+        event = str(goal.get("event_id"))
+        if not later_goal(int(moment), remaining, pbp, GOAL_GAP):
+            reopen_long.add(event)
+            if goal.get("skip") == "another goal within 2 minutes":
+                goal["skip"] = None
+        if not later_goal(int(moment), remaining, pbp, 60):
+            reopen_short.add(event)
+    dropped_set = set(dropped)
+    by_stamp = {}
+    for goal in remaining + dropped_goals:
+        for key in (goal.get("goal_time"), goal.get("detect_time")):
+            if key is None:
+                continue
+            by_stamp.setdefault(iso(key), str(goal.get("event_id")))
+    erased = set()
+    kept_edges = []
+    for row in log.get("edges") or []:
+        if str(row.get("game_id")) != str(game_id):
+            kept_edges.append(row)
+            continue
+        if row.get("strategy") == "fast goal":
+            event = by_stamp.get(row.get("event_at")) or ""
+        else:
+            event = str(row.get("id") or "").split(":")[-1]
+        reason = row.get("reason")
+        if event in dropped_set:
+            erased.add((row.get("strategy"), event))
+            continue
+        if reason in ("another goal within 2 minutes", "a goal within 2 minutes") and event in reopen_long:
+            erased.add((row.get("strategy"), event))
+            continue
+        if reason == "another goal within 60 seconds" and event in reopen_short:
+            erased.add((row.get("strategy"), event))
+            continue
+        kept_edges.append(row)
+    log["edges"] = kept_edges
+    _forget_decided(log, game_id, erased)
+    return dropped
+
+
+def _forget_decided(log, game_id, erased) -> None:
+    """Let a deleted row be decided again. Other rows for that goal stay put."""
+    buckets = {
+        REST: ("edge_decided", "rest"),
+        JUMP: ("edge_decided", "jump"),
+        "period winner": ("period_decided", "winner"),
+        "period total": ("period_decided", "total"),
+        "kalshi moneyline": ("line_decided", "kalshi moneyline"),
+        "puck line": ("line_decided", "puck line"),
+        "goal alert 6c": ("wave10_decided", "goal"),
+        "resting bid 6c": ("wave10_decided", "rest"),
+        "price jump 4c": ("wave10_decided", "jump"),
+        "Period winner after a goal in periods 1-2": ("wave10_decided", "period"),
+        "Period winner after a goal P1-2 at detection": ("wave10_decided", "detect"),
+        "Third-period winner after a goal": ("wave8_seen", "goals"),
+    }
+    touched = set()
+    for strategy, event in erased:
+        place = buckets.get(strategy)
+        if place is None:
+            continue
+        store_name, field = place
+        store = log.get(store_name) or {}
+        box = store.get(str(game_id))
+        if box is None:
+            box = store.get(game_id)
+        if not isinstance(box, dict):
+            continue
+        values = box.get(field)
+        if isinstance(values, list):
+            box[field] = [item for item in values if str(item) != str(event)]
+        touched.add(store_name)
+        if store_name == "edge_decided":
+            box["closed"] = False
+            box.pop("jumps_closed", None)
 
 
 def _fee(price, rate, taker_only, maker: bool, multiplier: float) -> float:
@@ -579,7 +775,7 @@ def records_for(game: dict, now: float):
             # A later goal must not take the one bet while an earlier one is still open.
             waiting = True
             break
-        if later_goal(moment, goal_times):
+        if later_goal(moment, game.get("pbp_goals") or goal_times, game.get("pbp")):
             model = fair_at(
                 game.get("strength"), goal.get("period"), goal.get("clock"),
                 goal.get("home_score"), goal.get("away_score"), game.get("timeline"),
@@ -603,7 +799,7 @@ def records_for(game: dict, now: float):
             goal.get("situation"),
         )
         act = int(moment) + ACT_DELAY
-        horn = game.get("game_end") if game.get("final") else None
+        horn = game.get("game_end") or game.get("reg_end")
         detect = goal.get("detect_time")
         if detect is not None and not give_up and not __import__("paper_honest").ready(now, detect, horn):
             waiting = True
@@ -694,7 +890,7 @@ def records_for(game: dict, now: float):
             game.get("strength"), play["period"], play["clock"], play["home"], play["away"], game.get("timeline"),
         )
         act = int(stamp) + ACT_DELAY
-        horn = game.get("game_end") if game.get("final") else None
+        horn = game.get("game_end") or game.get("reg_end")
         outcome = decide_taker(trades, model, act, horn)
         book = None if kalshi_trades is None else decide_taker(kalshi_trades, model, act, horn)
         import paper_honest
@@ -823,6 +1019,15 @@ def _one(log, game, now, multiplier, alert) -> bool:
     final = (game.get("gameState") or "") in alert.FINAL_STATES
     if final and not decided.get("final_at"):
         decided["final_at"] = int(now)
+    sheet = None
+    if final:
+        try:
+            import nhl
+            sheet = nhl.fetch_play_by_play(game["id"]) or {}
+        except RuntimeError:
+            sheet = None
+        if sheet:
+            repair_phantoms(log, game["id"], sheet)
     if decided.get("closed"):
         return False
     give_up = bool(final and decided.get("final_at") and now >= decided["final_at"] + GIVE_UP_SECONDS)
@@ -852,11 +1057,20 @@ def _one(log, game, now, multiplier, alert) -> bool:
     plays = []
     timeline = {}
     faceoff = reg_end = game_end = None
-    try:
-        import nhl
-        timeline = live._timeline((nhl.fetch_play_by_play(game["id"]) or {}).get("plays"))
-    except RuntimeError:
-        timeline = {}
+    nhl_pbp = sheet
+    if nhl_pbp is None:
+        try:
+            import nhl
+            nhl_pbp = nhl.fetch_play_by_play(game["id"]) or {}
+        except RuntimeError:
+            nhl_pbp = None
+    if nhl_pbp:
+        timeline = live._timeline(nhl_pbp.get("plays"))
+        if final:
+            goals = [
+                goal for goal in goals
+                if str(goal.get("event_id")) in real_goal_ids(nhl_pbp)
+            ]
     if info.get("espn_id"):
         try:
             payload = alert.fetch.fetch_json(
@@ -936,6 +1150,8 @@ def _one(log, game, now, multiplier, alert) -> bool:
         "goals": goals,
         "open_goals": open_goals,
         "goal_times": times,
+        "pbp": nhl_pbp,
+        "pbp_goals": goals,
         "faceoff": faceoff,
         "reg_end": reg_end,
         "game_end": game_end,
@@ -1084,6 +1300,9 @@ def self_check() -> None:
     filled = vwap_through(mixed, "home", 60, FILL_WINDOW, 0.52, STAKE)
     if filled is None or not 0.50 <= filled["price"] <= 0.52:
         raise RuntimeError("The resting bid should fill on the prints that crossed 0.52, sales included.")
+    on_the_second = [{"t": 60, "p": 0.50, "s": 200, "side": "BUY", "token": "home"}]
+    if vwap_through(on_the_second, "home", 60, FILL_WINDOW, 0.52, STAKE) is None:
+        raise RuntimeError("A print on the opening second no longer fills.")
 
     trades = [
         {"t": 30, "p": 0.50, "s": 10, "side": "BUY", "token": "home"},

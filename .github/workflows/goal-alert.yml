@@ -123,17 +123,15 @@ jobs:
           ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
           ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
           JOB_STATUS: ${{ job.status }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
           elapsed=$(( $(date +%s) - start ))
           echo "job ${JOB_STATUS} after ${elapsed}s"
-          if [ "$JOB_STATUS" = "success" ] && printf '%s' "$COMMIT_MESSAGE" | grep -q "webhook probe"; then
-            echo "Probe finished. No billing note."
-            exit 0
-          fi
-          if [ "$JOB_STATUS" = "success" ] && [ "$elapsed" -ge 5 ]; then
+          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os,sys; sys.path.insert(0,"backtest"); import webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
+            echo "No billing note."
+            python3 backtest/webhook.py --billing-scan
             exit 0
           fi
           export ELAPSED="$elapsed"
@@ -173,6 +171,7 @@ jobs:
           except Exception as error:
               print("webhook failed: %s" % error.__class__.__name__)
           PY
+          python3 backtest/webhook.py --billing-scan
           exit 0
 
   watch:
@@ -331,11 +330,8 @@ jobs:
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
           elapsed=$(( $(date +%s) - start ))
           echo "job ${JOB_STATUS} after ${elapsed}s"
-          if [ "$JOB_STATUS" = "success" ] && printf '%s' "$COMMIT_MESSAGE" | grep -q "webhook probe"; then
-            echo "Probe finished. No billing note."
-            exit 0
-          fi
-          if [ "$JOB_STATUS" = "success" ] && [ "$elapsed" -ge 5 ]; then
+          if ! ELAPSED="$elapsed" JOB_STATUS="$JOB_STATUS" python3 -c 'import os,sys; sys.path.insert(0,"backtest"); import webhook; raise SystemExit(0 if webhook.report_billing(os.environ.get("JOB_STATUS"), os.environ.get("ELAPSED"), True, 1) else 1)'; then
+            echo "No billing note."
             exit 0
           fi
           export ELAPSED="$elapsed"

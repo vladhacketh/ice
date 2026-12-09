@@ -76,6 +76,9 @@ LOG_PATH = cache.REPO_ROOT / os.environ.get("ALERT_LOG", "web/alerts.json")
 CHAIN_FLAG = os.environ.get("ALERT_CHAIN_FLAG", "/tmp/alert-continue")
 
 LIVE_STATES = {"LIVE", "CRIT"}
+# After a game leaves LIVE or CRIT, keep reading the sheet. A buzzer
+# goal can land on the play-by-play a couple of minutes later.
+LINGER_SECONDS = 180
 FINAL_STATES = {"OFF", "FINAL"}
 
 RULES_PLAIN = (
@@ -736,6 +739,42 @@ def _open_alert(log: dict, goal: dict, info: dict, model: float, fill: dict, mul
     return alert
 
 
+def _stamp_goal(log: dict, goal: dict) -> None:
+    """Copy skip and alert_id onto the goals row. Pending is a separate copy after a reload."""
+    for row in log.get("goals") or []:
+        if row.get("game_id") != goal.get("game_id"):
+            continue
+        if str(row.get("event_id")) != str(goal.get("event_id")):
+            continue
+        if goal.get("skip") is not None:
+            row["skip"] = goal.get("skip")
+        if goal.get("alert_id") is not None:
+            row["alert_id"] = goal.get("alert_id")
+        return
+
+
+def _lingering(log: dict, game: dict, now: float) -> bool:
+    """True for a few minutes after a watched game leaves LIVE or CRIT."""
+    key = str(game.get("id"))
+    if key not in (log.get("joined") or {}):
+        return False
+    left = log.setdefault("left_live", {})
+    seen = log.setdefault("saw_live", {})
+    state = game.get("gameState") or ""
+    if state in LIVE_STATES:
+        seen[key] = True
+        left.pop(key, None)
+        return False
+    if not seen.get(key):
+        return False
+    if key not in left:
+        left[key] = now
+    try:
+        return now - float(left[key]) <= LINGER_SECONDS
+    except (TypeError, ValueError):
+        return False
+
+
 def finalize(log: dict, now: float, multiplier: float) -> int:
     """Turn a goal whose size window has closed into an alert, or a skip."""
     opened = 0
@@ -747,19 +786,24 @@ def finalize(log: dict, now: float, multiplier: float) -> int:
         info = log["games"].get(str(goal["game_id"])) or {}
         same_game = [item for item in log["goals"] if item["game_id"] == goal["game_id"]]
         if goal.get("skip"):
+            _stamp_goal(log, goal)
             continue
         if other_goal_in_window(goal, same_game):
             goal["skip"] = "another goal within 2 minutes"
+            _stamp_goal(log, goal)
             continue
         if has_alert(log["alerts"], goal["game_id"]):
             goal["skip"] = "one alert per game"
+            _stamp_goal(log, goal)
             continue
         model = _model_for(info, goal)
         if model is None:
             goal["skip"] = "no opening price" if info.get("strength") is None else "no clock"
+            _stamp_goal(log, goal)
             continue
         if not info.get("condition") or not info.get("token"):
             goal["skip"] = "no Polymarket moneyline"
+            _stamp_goal(log, goal)
             continue
         action = int(action_time(goal["detect_time"]))
         try:
@@ -775,14 +819,17 @@ def finalize(log: dict, now: float, multiplier: float) -> int:
             continue
         if not complete:
             goal["skip"] = "trade list incomplete"
+            _stamp_goal(log, goal)
             continue
         fill = fill_alert(trades, model, action)
         if fill is None:
             goal["skip"] = "no fill at the ask"
+            _stamp_goal(log, goal)
             continue
         alert = _open_alert(log, goal, info, model, fill, multiplier)
         log["alerts"].append(alert)
         goal["alert_id"] = alert["id"]
+        _stamp_goal(log, goal)
         opened += 1
     log["pending"] = still
     return opened
@@ -996,8 +1043,12 @@ def run() -> dict:
             if not announced:
                 print(_note(watched, 0, 0), flush=True)
                 announced = True
-            live_games = [game for game in watched if game.get("gameState") in LIVE_STATES]
+            live_games = [
+                game for game in watched
+                if game.get("gameState") in LIVE_STATES or _lingering(log, game, now)
+            ]
             payloads = _prefetch_pbp(live_games) if len(live_games) > 1 else {}
+            polling = {game.get("id") for game in live_games}
             for game in watched:
                 if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
                     info = _book(log, game)
@@ -1006,7 +1057,7 @@ def run() -> dict:
                         webhook.note_market(log, game, info)
                     except Exception:
                         pass
-                if game.get("gameState") in LIVE_STATES:
+                if game.get("id") in polling:
                     fetched = payloads.get(game["id"])
                     if fetched is not None:
                         watch_game(log, game, now, fetched)

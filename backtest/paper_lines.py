@@ -307,8 +307,8 @@ def _timeline(game_id):
     try:
         payload = nhl.fetch_play_by_play(game_id)
     except RuntimeError:
-        return {}
-    return live._timeline((payload or {}).get("plays"))
+        return {}, None
+    return live._timeline((payload or {}).get("plays")), payload or {}
 
 
 def advance(log: dict, games: list, now: float) -> None:
@@ -352,7 +352,7 @@ def _one(log, game, now, alert) -> None:
     if not info.get("ticker") or info.get("strength") is None:
         info = alert._book(log, game)
     game_end, espn_goals = _clock(alert, info)
-    timeline = _timeline(game["id"])
+    timeline, pbp = _timeline(game["id"])
     fee = _series_fee(log)
     puck = log["line_markets"].get(key)
     if not puck or not puck.get("complete"):
@@ -363,8 +363,8 @@ def _one(log, game, now, alert) -> None:
         if puck.get("complete"):
             log["line_markets"][key] = puck
     moments = paper_edges.goal_clocks(_goal_times(log, game["id"]), espn_goals)
-    _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_up, fee, alert, moments)
-    _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments)
+    _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_up, fee, alert, moments, pbp)
+    _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments, pbp)
 
 
 def _ready(goal, now, give_up) -> str | None:
@@ -380,7 +380,7 @@ def _ready(goal, now, give_up) -> str | None:
     return None
 
 
-def _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_up, fee, alert, moments) -> None:
+def _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_up, fee, alert, moments, pbp=None) -> None:
     for goal in goals:
         event = str(goal.get("event_id"))
         if event in decided[KALSHI]:
@@ -391,7 +391,7 @@ def _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_u
         if state:
             _write(log, game, goal, KALSHI, _blank(state), decided)
             continue
-        if paper_edges.later_goal(int(goal["goal_time"]), moments):
+        if paper_edges.later_goal(int(goal["goal_time"]), goals, pbp):
             _write(log, game, goal, KALSHI, _blank("another goal within 2 minutes"), decided)
             continue
         if info.get("strength") is None:
@@ -429,7 +429,7 @@ def _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_u
         _write(log, game, goal, KALSHI, outcome, decided, cost, extra, honest=honest)
 
 
-def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments) -> None:
+def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments, pbp=None) -> None:
     for goal in goals:
         event = str(goal.get("event_id"))
         if event in decided[PUCK]:
@@ -440,7 +440,7 @@ def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up
         if state:
             _write(log, game, goal, PUCK, _blank(state), decided)
             continue
-        if paper_edges.later_goal(int(goal["goal_time"]), moments):
+        if paper_edges.later_goal(int(goal["goal_time"]), goals, pbp):
             _write(log, game, goal, PUCK, _blank("another goal within 2 minutes"), decided)
             continue
         if not puck or not puck.get("complete"):
