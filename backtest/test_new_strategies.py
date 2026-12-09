@@ -1,0 +1,155 @@
+"""Checks for the new-strategy study. No network and no season scores."""
+
+import new_strategies as ns
+
+
+def test_taker_ignores_prints_before_action():
+    trades = [
+        {"t": 100, "p": 0.40, "s": 100, "side": "yes"},
+        {"t": 130, "p": 0.40, "s": 100, "side": "yes"},
+    ]
+    fill = ns.taker_fill(trades, action=120, deadline=200, limit=0.40, stake=25, side="yes")
+    assert fill is not None
+    assert fill["t"] == 130
+    assert abs(fill["price"] - 0.40) < 1e-9
+
+
+def test_taker_respects_size_and_limit():
+    thin = [{"t": 150, "p": 0.40, "s": 10, "side": "yes"}]
+    assert ns.taker_fill(thin, 120, 200, 0.40, 25, "yes") is None
+    rich = [
+        {"t": 150, "p": 0.50, "s": 100, "side": "yes"},
+        {"t": 160, "p": 0.40, "s": 30, "side": "yes"},
+        {"t": 170, "p": 0.41, "s": 40, "side": "yes"},
+    ]
+    fill = ns.taker_fill(rich, 120, 200, 0.41, 25, "yes")
+    assert fill is not None
+    assert fill["t"] == 170
+    assert fill["price"] <= 0.41 + 1e-9
+    assert fill["dollars"] >= 25 - 1e-6
+
+
+def test_a_print_well_under_the_ask_is_not_a_taker_fill():
+    trades = [{"t": 150, "p": 0.30, "s": 200, "side": "yes"}]
+    assert ns.taker_fill(trades, 120, 200, 0.40, 25, "yes") is None
+
+
+def test_no_side_is_not_a_yes_fill():
+    trades = [{"t": 150, "p": 0.40, "s": 100, "side": "no"}]
+    assert ns.taker_fill(trades, 120, 200, 0.40, 25, "yes") is None
+
+
+def test_quote_does_not_read_a_later_minute():
+    candles = [
+        {"end": 60, "ask": 0.40, "bid": 0.38, "close": 0.39},
+        {"end": 120, "ask": 0.70, "bid": 0.68, "close": 0.69},
+    ]
+    quote = ns.quote_at(candles, action=90, stale=180)
+    assert quote is not None
+    assert abs(quote["ask"] - 0.40) < 1e-9
+
+
+def test_delay_pushes_the_action_past_the_wall():
+    delays = [51, 80, 30]
+    action = ns.action_time(1_000, delays, game_id=7, key="pull")
+    assert action >= 1_000 + min(delays)
+    assert action <= 1_000 + max(delays)
+    assert action == ns.action_time(1_000, delays, game_id=7, key="pull")
+
+
+def test_usual_starter_ignores_tonight():
+    history = ["A", "A", "B", "A", "A"]
+    assert ns.usual_starter(history) == "A"
+    assert ns.usual_starter(["A", "B"]) is None
+
+
+def test_selection_uses_only_the_rows_it_is_given():
+    good = {
+        "id": "stale_b2b",
+        "bets": 50,
+        "roi_low": 0.02,
+        "mean_clv": 0.01,
+        "clv_coverage": 1,
+    }
+    weak = {
+        "id": "open_drift",
+        "bets": 80,
+        "roi_low": 0.01,
+        "mean_clv": 0.02,
+        "clv_coverage": 1,
+    }
+    short = {
+        "id": "venue_gap",
+        "bets": 39,
+        "roi_low": 0.20,
+        "mean_clv": 0.05,
+        "clv_coverage": 1,
+    }
+    negative_clv = {
+        "id": "power_play",
+        "bets": 60,
+        "roi_low": 0.04,
+        "mean_clv": -0.01,
+        "clv_coverage": 1,
+    }
+    chosen = ns.select_candidates([short, negative_clv, good, weak])
+    assert chosen == ["stale_b2b", "open_drift"]
+
+
+def test_holdout_must_clear_before_a_rule_is_frozen():
+    chosen = ["stale_b2b", "open_drift"]
+    oos = {
+        "stale_b2b": {"bets": 30, "roi": 0.04, "roi_low": 0.01, "mean_clv": 0.02},
+        "open_drift": {"bets": 40, "roi": 0.08, "roi_low": -0.01, "mean_clv": 0.03},
+    }
+    assert ns.confirm_holdout(chosen, oos) == ["stale_b2b"]
+
+
+def test_total_price_matches_a_market_it_was_inverted_from():
+    price = 0.52
+    line = 6.5
+    share = 0.54
+    lam = ns.implied_total(price, line, share)
+    fair = ns.total_over(0, 0, lam, share, 60.0, line)
+    assert abs(fair - price) < 0.01
+
+
+def test_candle_reads_the_dollar_field_names():
+    rows = ns._candle_rows({"candlesticks": [{
+        "end_period_ts": 10,
+        "price": {"close_dollars": "0.4500"},
+        "yes_ask": {"close_dollars": "0.4600"},
+        "yes_bid": {"close_dollars": "0.4400"},
+    }]})
+    assert rows == [[10, 0.45, 0.46, 0.44]]
+
+
+def test_fee_matches_the_published_schedule():
+    assert abs(ns.taker_fee(0.50, "quadratic") - 0.04) < 1e-9
+    assert abs(ns.maker_fee(0.50, "quadratic_with_maker_fees") - 0.01) < 1e-9
+    assert ns.maker_fee(0.50, "quadratic") == 0.0
+
+
+def test_bets_needed_grows_when_the_noise_grows():
+    quiet = ns.bets_for_ten_percent([0.1] * 30)
+    noisy = ns.bets_for_ten_percent([1.0, -1.0] * 15)
+    assert quiet is not None and noisy is not None
+    assert noisy > quiet
+
+
+if __name__ == "__main__":
+    test_a_print_well_under_the_ask_is_not_a_taker_fill()
+    test_taker_ignores_prints_before_action()
+    test_taker_respects_size_and_limit()
+    test_taker_does_not_use_the_other_side = test_no_side_is_not_a_yes_fill
+    test_taker_does_not_use_the_other_side()
+    test_quote_does_not_read_a_later_minute()
+    test_delay_pushes_the_action_past_the_wall()
+    test_usual_starter_ignores_tonight()
+    test_selection_uses_only_the_rows_it_is_given()
+    test_holdout_must_clear_before_a_rule_is_frozen()
+    test_total_price_matches_a_market_it_was_inverted_from()
+    test_candle_reads_the_dollar_field_names()
+    test_fee_matches_the_published_schedule()
+    test_bets_needed_grows_when_the_noise_grows()
+    print("new strategy checks passed")
