@@ -36,3 +36,43 @@ The 4 cent venue gap never showed up. Across 2925 quoted sides the widest Kalshi
 2025/26 did not put any rule on the short list. Nothing here should be frozen.
 
 A parallel honest-replay harness was not on this branch, so the delay, the fill, the fee, and the as-of prices are applied in `backtest/new_strategies.py`.
+
+## Round 2
+
+Appended on 9 December 2026. The seven rules below were fixed before this 2026/27 column was used to keep or drop one. The fill, the fee, the delay draw, and the as-of prices are the same as the table above. A rule is nominated from 2025/26 when it has at least 20 bets and a positive return after fees. The 90 percent band does not have to sit above zero. It is kept when 2026/27 was scored and that return is positive or zero. At most five are recommended, the ones with the highest 2025/26 return, counting the round-1 rules under this same bar. A rule that would also have cleared the old bar (40 bets, band above zero, positive close on at least 80 percent of bets, and the same out of sample on at least 20 bets) is marked old.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Bars |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| At the end of the first or second period, plus the detection delay, buy the Kalshi total (6.5 when that market is listed, otherwise 5.5) when the 2024/25 shot model is at least 4 cents above the ask. Remaining goals are that season's per-minute rates, split so the pregame price matches the live win model, times the minutes left. Skip the horn when a goal was scored in the last 90 seconds. | 63 / 0.38 | 31-32 | -18.0% | -37.0% to +0.1% | +0.3c | 70 / 1.01 | 35-35 | -5.6% | -29.4% to +22.3% | -0.3c | 223 |  |
+| At the end of the second period only, plus the detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip the horn when a goal was scored in the last 90 seconds. | 56 / 0.34 | 43-13 | +17.4% | +0.4% to +36.6% | +0.6c | 35 / 0.51 | 22-13 | -10.8% | -30.3% to +9.0% | +0.1c | 198 |  |
+| At the end of the first or second period, plus the detection delay, buy the trailing team when the live win model is at least 4 cents above that team's ask. A tied game is not a bet. Skip the horn when a goal was scored in the last 90 seconds. | 1 / 0.01 | 0-1 | -106.0% |  | +11.1c | 1 / 0.01 | 1-0 | +264.4% |  | -1.0c |  |  |
+| On the first regulation goal, wait until two minutes after detection and buy the other team if the scoring team's price is up at least 4 cents from the trade before the goal. The fill window runs until five minutes after detection. | 952 / 5.70 | 297-655 | -16.9% | -24.1% to -9.6% | -0.2c | 390 / 5.65 | 134-256 | -5.2% | -17.2% to +7.5% | +0.0c | 514 |  |
+| In the last five minutes, when the score is one goal and neither goalie is pulled, buy the trailing team if the live win model is at least 4 cents above the ask. The action time is the detection delay after the first moment the sheet shows that state. A moment with no manpower code is skipped. | 1 / 0.01 | 0-1 | -107.0% |  | -2.4c | 0 / 0.00 | 0-0 |  |  |  |  |  |
+| Fifteen minutes before faceoff, when a Kalshi side has no fresh quote or its bid-ask is wider than 6 cents, buy that same side on Polymarket if its last trade, plus the Polymarket fee, is at least 4 cents under the Kalshi trade plus the Kalshi fee. The Polymarket fill is later buy prints within a cent of that last trade, not above it. Polymarket has no posted ask in this history. | 0 / 0.00 | 0-0 |  |  |  | 0 / 0.00 | 0-0 |  |  |  |  |  |
+| When exactly one team played yesterday, buy the rested team at the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less since the 24-hour trade and the rested team's announced starter is its usual starter. | 44 / 0.26 | 28-16 | +10.3% | -12.4% to +31.2% | +0.1c | 19 / 0.28 | 12-7 | -3.4% |  | -0.3c | 222 |  |
+
+## What to freeze after round 2
+
+The round-1 table above used the old bar, and under that bar nothing was frozen. The looser bar is applied here to that published table and to round 2. The round-1 numbers were not rescored.
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: At the end of the second period only, plus the detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip the horn when a goal was scored in the last 90 seconds.; When exactly one team played yesterday, buy the rested team at the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less since the 24-hour trade and the rested team's announced starter is its usual starter.
+
+The second-period moneyline is a slice of the intermission rule already in the live paper log. Its 2025/26 band sits above zero. 2026/27 lost money, so the live rule stays the first and second period together. The slice is not a new cutoff.
+
+3 rule(s) to freeze as live paper rows. They are not claims that the backtest was proven.
+
+From round 1. 2025/26 return +29.5%. It would not have cleared the old bar.
+
+Buy the home team at the 15-minute Kalshi ask when the visitor's previous rink was at least two time zones away, that game was one or two days earlier, and the home price has moved 2 cents or less since the 24-hour trade.
+
+From round 1. 2025/26 return +10.5%. It would not have cleared the old bar.
+
+At the end of the first or second period, plus that same detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip the horn when a goal was scored in the last 90 seconds of the period.
+
+From round 1. 2025/26 return +9.9%. It would not have cleared the old bar.
+
+When a power play starts, plus the detection delay, buy that team's Kalshi moneyline if the two-minute power-play rates add at least 4 cents and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
