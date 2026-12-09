@@ -39,8 +39,11 @@ jobs:
       contains(github.event.head_commit.added, '.github/workflows/paper-fade.yml')
     runs-on: ubuntu-latest
     steps:
+      - name: Remember when the job started
+        run: date +%s > /tmp/job-start
       - uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
@@ -83,5 +86,71 @@ jobs:
             echo "No change in the paper log."
           else
             git commit -m "Log the daily puck-line paper bets."
-            git push origin ice-paper
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase origin ice-paper && git push origin ice-paper; then
+                pushed=1
+                break
+              fi
+              git rebase --abort >/dev/null 2>&1 || true
+              echo "ice-paper push failed, attempt ${attempt}"
+              if [ "$attempt" != 3 ]; then
+                sleep $((attempt * 5))
+              fi
+            done
+            if [ "$pushed" != 1 ]; then
+              exit 1
+            fi
           fi
+      - name: Note a short or failed job
+        if: always()
+        env:
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set +e
+          start=$(cat /tmp/job-start 2>/dev/null || date +%s)
+          elapsed=$(( $(date +%s) - start ))
+          echo "job ${JOB_STATUS} after ${elapsed}s"
+          if [ "$JOB_STATUS" = "success" ] && [ "$elapsed" -ge 5 ]; then
+            exit 0
+          fi
+          export ELAPSED="$elapsed"
+          python3 - << 'PY'
+          import json, os, urllib.error, urllib.request
+          url = os.environ.get("ICE_WEBHOOK_URL") or ""
+          secret = os.environ.get("ICE_WEBHOOK_SECRET") or ""
+          if not url or not secret:
+              print("webhook billing note skipped")
+              raise SystemExit(0)
+          body = json.dumps({
+              "type": "error",
+              "run_id": os.environ.get("GITHUB_RUN_ID") or "",
+              "sha": os.environ.get("GITHUB_SHA") or "",
+              "where": "billing",
+              "message": "job %s ended in %ss with status %s" % (
+                  os.environ.get("GITHUB_JOB") or "",
+                  os.environ.get("ELAPSED") or "",
+                  os.environ.get("JOB_STATUS") or "",
+              ),
+          }).encode()
+          request = urllib.request.Request(
+              url,
+              data=body,
+              headers={
+                  "Content-Type": "application/json",
+                  "Authorization": "Bearer " + secret,
+                  "User-Agent": "ice-paper",
+              },
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=5) as response:
+                  print("webhook error HTTP %s" % response.status)
+          except urllib.error.HTTPError as error:
+              print("webhook HTTP %s" % error.code)
+          except Exception as error:
+              print("webhook failed: %s" % error.__class__.__name__)
+          PY
+          exit 0
