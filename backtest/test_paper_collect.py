@@ -1,0 +1,70 @@
+"""The two collecting rules keep the frozen cutoffs and the detection clock."""
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+
+import paper_collect
+
+
+def check(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def test_action_is_the_detection():
+    paper_collect.self_check()
+    wall = 1_700_000_000
+    detected = wall + 51
+    action = paper_collect.action_for_horn(wall, detected)
+    check(action == detected, "the action time was not the detection second")
+    check(action >= detected and action >= wall, "the action time was earlier than detection")
+    check(paper_collect.action_for_horn(wall, wall) == wall, "a horn seen on its own second was refused")
+    check(paper_collect.action_for_horn(wall, wall - 1) is None, "a future horn was treated as seen")
+
+
+def test_fill_does_not_use_the_detection_print():
+    on_the_second = [{"t": 200, "p": 0.40, "s": 100, "side": "yes"}]
+    check(paper_collect.taker_fill(on_the_second, 200, 320, 0.40) is None, "the print on the action second counted")
+    later = [{"t": 201, "p": 0.40, "s": 100, "side": "yes"}]
+    fill = paper_collect.taker_fill(later, 200, 320, 0.40)
+    check(fill is not None and fill["t"] == 201, "a later print at the ask did not fill")
+    check(
+        paper_collect.taker_fill([{"t": 250, "p": 0.41, "s": 100, "side": "yes"}], 200, 320, 0.40) is None,
+        "a print above the ask counted",
+    )
+
+
+def test_one_bet_is_the_earliest_fill():
+    edges = [
+        {"strategy": "intermission", "game_id": 1, "filled": True, "replay": False, "fill_t": 300, "bet": False},
+        {"strategy": "intermission", "game_id": 1, "filled": True, "replay": False, "fill_t": 200, "bet": False},
+        {"strategy": "goal alert", "game_id": 1, "filled": True, "bet": True},
+    ]
+    paper_collect._mark_one_bet(edges, "intermission")
+    check(edges[1]["bet"] is True, "the later horn was the bet")
+    check(edges[0]["bet"] is False, "both horns counted")
+    check(edges[2]["bet"] is True, "another strategy was cleared")
+
+
+def test_a_started_game_is_not_backfilled():
+    game = {
+        "id": 9,
+        "gameDate": "2026-12-09",
+        "startTimeUTC": "2026-12-10T00:00:00Z",
+        "gameState": "LIVE",
+        "awayTeam": {"abbrev": "EDM"},
+        "homeTeam": {"abbrev": "TOR"},
+    }
+    # 15 minutes before puck is 2026-12-09 23:45 UTC. A live game is already started.
+    now = 1_765_324_500
+    check(paper_collect.travel_decision(game, now) is None, "a started game was backfilled")
+
+
+if __name__ == "__main__":
+    test_action_is_the_detection()
+    test_fill_does_not_use_the_detection_print()
+    test_one_bet_is_the_earliest_fill()
+    test_a_started_game_is_not_backfilled()
+    print("paper collect checks passed")

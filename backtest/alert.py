@@ -1150,6 +1150,16 @@ def run() -> dict:
                     # A missing later price must not stop the goal alert.
                     log["clv_error"] = str(error)[:300]
                     _report_error("clv_error", error)
+                try:
+                    import paper_collect
+                    paper_collect.advance_intermission(log, games, now)
+                    if paper_collect.settle_intermission(log, games):
+                        mark_finished()
+                    paper_collect.travel_from_watcher(games, now, log)
+                except Exception as error:
+                    # A failure here must not stop the goal alert.
+                    log["collect_error"] = str(error)[:300]
+                    _report_error("collect_error", error)
             try:
                 import paper_fast
                 paper_fast.advance(log, games, now)
@@ -1257,6 +1267,11 @@ def run() -> dict:
         paper_clv.report(log)
     except Exception as error:
         print(f"Closing line did not report. {error}")
+    try:
+        import paper_collect
+        paper_collect.report(log)
+    except Exception as error:
+        print(f"Intermission and travel paper did not report. {error}")
     return log
 
 

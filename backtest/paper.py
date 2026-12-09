@@ -382,6 +382,8 @@ def _load() -> dict:
     payload.setdefault("bets", [])
     payload.setdefault("missed", [])
     payload.setdefault("runs", [])
+    payload.setdefault("travel", [])
+    payload.setdefault("intermission", [])
     payload["rules"] = RULES_PLAIN
     payload["frozen_on"] = TRACK_FROM.date().isoformat()
     return payload
@@ -508,6 +510,12 @@ def run(now: datetime | None = None) -> dict:
         "kalshi": _summarize([bet for bet in log["bets"] if bet["book"] == "kalshi"], SEED + 10),
     }
     log["summary"] = summary
+    try:
+        import paper_collect
+        paper_collect.travel_on_fade(log, games, int(now.timestamp()))
+    except Exception as exc:
+        log["travel_error"] = str(exc)
+        print(f"Stale travel paper failed: {exc}", flush=True)
     log["runs"] = (log.get("runs") or [])[-59:]
     log["runs"].append({
         "at": now.isoformat(),
@@ -524,13 +532,31 @@ def run(now: datetime | None = None) -> dict:
         "runs": log["runs"],
         "missed": log["missed"],
         "bets": [_public_bet(bet) for bet in log["bets"]],
+        "travel": log.get("travel") or [],
+        "travel_summary": log.get("travel_summary") or {},
+        "intermission": log.get("intermission") or [],
+        "intermission_summary": log.get("intermission_summary") or {},
     }
+    try:
+        import paper_collect
+        saved["collect_rules"] = {
+            "intermission": paper_collect.INTERMISSION_TEXT,
+            "stale travel": paper_collect.TRAVEL_TEXT,
+        }
+    except Exception:
+        if log.get("collect_rules"):
+            saved["collect_rules"] = log["collect_rules"]
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     LOG_PATH.write_text(json.dumps(saved, indent=2) + "\n", encoding="utf-8")
     print(f"Opened {opened}, settled {settled}, log has {len(log['bets'])} bets")
     for book, money in summary.items():
         roi = "n/a" if money["roi"] is None else f"{money['roi'] * 100:+.1f}%"
         print(f"  {book}: logged {money['logged']}, settled {money['settled']}, ROI {roi}")
+    try:
+        import paper_collect
+        paper_collect.report_travel(log)
+    except Exception as exc:
+        print(f"Stale travel paper failed: {exc}", flush=True)
     try:
         import webhook
         for row in opened_rows:

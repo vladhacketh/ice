@@ -117,6 +117,26 @@ One bet per game on the moneyline, and one bet per game on the period. A moment 
 
 The strategy name is `fast goal at confirm`. Rows are in the edges list of the alert log, and the nightly tally prints this name on its own. The action time is the detection time, so it is never earlier than the moment the feed confirmed the goal.
 
+## Intermission moneyline
+
+Frozen on 9 December 2026, before that night's games, and before this name had a live bet. This row is paper only. It is not a claim that the backtest was proven. It collects live fills. It does not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the wave 10 rows, the fast goal, or the fast goal at confirm. Nothing is sent and no order is placed. The tally starts at zero. Dates before 9 December 2026 are not part of it.
+
+At the end of the first or second period, plus the detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip the horn when a goal was scored in the last 90 seconds of the period. The action time is the second this watcher first sees that horn, and it is never earlier than that second. A print at or before it does not count. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 3 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. One filled bet a game, the earliest one.
+
+The model is the same live win model, at even strength, with 40 minutes left after the first period and 20 minutes left after the second. The pregame price is the Kalshi home trade at or before the scheduled puck drop. A horn first seen more than 120 seconds after its wall clock was not watched live, and it is not a bet.
+
+The strategy name is `intermission`. Rows are in the edges list of the alert log, and the same rows are copied into `paper/log.json` under `intermission`. The nightly tally prints this name on its own.
+
+## Stale travel
+
+Frozen on 9 December 2026, before that night's games, and before this name had a live bet. This row is paper only. It is not a claim that the backtest was proven. It collects live fills. It does not change the puck-line fade or any rule above. Nothing is sent and no order is placed. The tally starts at zero. Dates before 9 December 2026 are not part of it.
+
+Buy the home team at the 15-minute Kalshi ask when the visitor's previous rink was at least two time zones away, that game was one or two days earlier, and the home price has moved 2 cents or less since the 24-hour trade. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game.
+
+The action time is 15 minutes before the scheduled puck drop. The watcher writes the row when it is awake in that window, because the fade job is often asleep then. The fade job writes the same row when it runs inside the window. A second pass does not add a second row.
+
+The strategy name is `stale travel`. Rows are in `paper/log.json` under `travel`. The nightly tally prints this name on its own.
+
 ## Period winner after a goal P1-2 at detection
 
 Frozen on 6 December 2026, after the wave 10 audit and before this name had a live bet. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the goal alert 6c, the resting bid 6c, the price jump 4c, the period winner after a goal in periods 1-2, the schedule, or the kick branches. Nothing is sent and no order is placed.
