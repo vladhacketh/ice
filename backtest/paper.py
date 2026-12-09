@@ -92,6 +92,9 @@ def should_open(puck: int, now: int, started: bool, already: bool, track_from: d
 # trade is still not the bet. This only names why a live game has no ticket.
 NO_TRADE_REASON = "No trade at or before 24 hours before puck drop, so the bet was not logged."
 KALSHI_MARK_REASON = "no trade at the 24h mark"
+KALSHI_NONE_REASON = "no Kalshi -1.5"
+KALSHI_BAND_REASON = "outside 5 to 95 cents"
+KALSHI_LATE_REASON = "The 24-hour Kalshi price was not logged before puck drop."
 STARTED_REASON = "The game had already started, so the 24-hour bet was not backfilled."
 
 
@@ -105,6 +108,27 @@ def miss_reason(had_entry: bool) -> str:
     if had_entry:
         return STARTED_REASON
     return NO_TRADE_REASON
+
+
+def kalshi_call(window_open: bool, bet, reason: str | None):
+    """Kalshi uses the same pre-puck window as Polymarket.
+
+    A missing market or trade is retried until puck drop. A price outside
+    the band is the 24-hour price, so it is final. After the window the
+    ticket is not backfilled, and the reason never says the game had
+    already started.
+    """
+    if reason and "already started" in reason.lower():
+        reason = KALSHI_MARK_REASON
+    if window_open and bet is not None:
+        return "open", None
+    if window_open and reason == KALSHI_BAND_REASON:
+        return "miss", KALSHI_BAND_REASON
+    if window_open:
+        return "wait", None
+    if bet is not None:
+        return "miss", KALSHI_LATE_REASON
+    return "miss", reason or KALSHI_MARK_REASON
 
 
 def covered(home_goals: int, away_goals: int, side: str) -> bool:
@@ -417,17 +441,18 @@ def run(now: datetime | None = None) -> dict:
             if existing is None:
                 if not in_scope:
                     continue
-                if not should_open(puck, now_ts, started, False):
-                    if key not in missed_ids and in_scope and now_ts >= puck - ENTRY_SECONDS and (started or book == "kalshi"):
-                        had_entry = _open_bet(
-                            game, book, puck, away, home, date, multiplier, announce=False
-                        ) is not None
-                        if book == "kalshi" and not had_entry:
-                            reason = KALSHI_MARK_REASON
-                        elif not started:
-                            continue
-                        else:
-                            reason = miss_reason(had_entry)
+                window = should_open(puck, now_ts, started, False)
+                if book == "kalshi":
+                    # A miss already on the log stays. Past games are not backfilled.
+                    if key in missed_ids or now_ts < puck - ENTRY_SECONDS:
+                        continue
+                    bet, why = _consider(
+                        game, book, puck, away, home, date, multiplier, announce=window
+                    )
+                    action, reason = kalshi_call(window, bet, why)
+                    if action == "wait":
+                        continue
+                    if action == "miss":
                         print(f"  missed {book} {away} at {home}: {reason}")
                         log["missed"].append({
                             "id": key,
@@ -438,26 +463,38 @@ def run(now: datetime | None = None) -> dict:
                             "reason": reason,
                         })
                         missed_ids.add(key)
-                    continue
-                bet = _open_bet(game, book, puck, away, home, date, multiplier)
-                if bet is None:
-                    if book == "kalshi" and key not in missed_ids and now_ts >= puck - ENTRY_SECONDS:
-                        print(f"  missed {book} {away} at {home}: {KALSHI_MARK_REASON}")
-                        log["missed"].append({
-                            "id": key,
-                            "date": date,
-                            "away": away,
-                            "home": home,
-                            "book": book,
-                            "reason": KALSHI_MARK_REASON,
-                        })
-                        missed_ids.add(key)
-                    continue
-                log["bets"].append(bet)
-                opened_rows.append(bet)
-                by_id[key] = bet
-                opened += 1
-                existing = bet
+                        continue
+                    log["bets"].append(bet)
+                    opened_rows.append(bet)
+                    by_id[key] = bet
+                    opened += 1
+                    existing = bet
+                else:
+                    if not window:
+                        if key not in missed_ids and now_ts >= puck - ENTRY_SECONDS and started:
+                            had_entry = _open_bet(
+                                game, book, puck, away, home, date, multiplier, announce=False
+                            ) is not None
+                            reason = miss_reason(had_entry)
+                            print(f"  missed {book} {away} at {home}: {reason}")
+                            log["missed"].append({
+                                "id": key,
+                                "date": date,
+                                "away": away,
+                                "home": home,
+                                "book": book,
+                                "reason": reason,
+                            })
+                            missed_ids.add(key)
+                        continue
+                    bet = _open_bet(game, book, puck, away, home, date, multiplier)
+                    if bet is None:
+                        continue
+                    log["bets"].append(bet)
+                    opened_rows.append(bet)
+                    by_id[key] = bet
+                    opened += 1
+                    existing = bet
             if existing.get("profit") is None and final and home_goals is not None and away_goals is not None:
                 _settle(existing, game, int(home_goals), int(away_goals), puck)
                 settled += 1
@@ -518,27 +555,38 @@ def run(now: datetime | None = None) -> dict:
 
 
 def _open_bet(game, book, puck, away, home, date, multiplier, announce=True):
+    bet, _reason = _consider(game, book, puck, away, home, date, multiplier, announce)
+    return bet
+
+
+def _consider(game, book, puck, away, home, date, multiplier, announce=True):
+    """The ticket, or None plus why Kalshi did not price.
+
+    Polymarket's reason is unused. Kalshi's reason is a specific miss,
+    never the already-started sentence.
+    """
     window_start = puck - 36 * 3600
+    why = None
     if book == "polymarket":
         event = _poly_event(game)
         if not event:
             print(f"  no Polymarket page for {away} at {home}")
-            return None
+            return None, None
         side, market = _choose_line(event.get("markets") or [], game["homeTeam"], game["awayTeam"])
         if not side or not market:
             print(f"  no -1.5 for {away} at {home} on Polymarket")
-            return None
+            return None, None
         token = lines._token(market)
         if not token:
-            return None
+            return None, None
         points = _poly_points(token, window_start, puck)
         yes = last_price(points, puck - ENTRY_SECONDS)
         if yes is None:
             print(f"  no 24-hour Polymarket trade for {away} at {home}")
-            return None
+            return None, None
         no_price = 1.0 - yes
         if not 0.05 <= no_price <= 0.95:
-            return None
+            return None, None
         fee = _fee_poly(market, no_price)
         question = market.get("question") or ""
     else:
@@ -553,20 +601,21 @@ def _open_bet(game, book, puck, away, home, date, multiplier, announce=True):
             payload = kalshi._get(f"{kalshi.BASE}/markets/{ticker}")
         if payload is None:
             print(f"  no Kalshi -1.5 for {away} at {home}")
-            return None
+            return None, KALSHI_NONE_REASON
         market = payload.get("market") or payload
         title = market.get("title") or ""
         if "1.5" not in title:
-            return None
+            return None, KALSHI_NONE_REASON
         yes = _kalshi_yes(ticker, window_start, puck, puck - ENTRY_SECONDS)
         if yes is None:
             print(f"  no 24-hour Kalshi trade for {away} at {home}")
-            return None
+            return None, KALSHI_MARK_REASON
         no_price = 1.0 - yes
         if not 0.05 <= no_price <= 0.95:
-            return None
+            return None, KALSHI_BAND_REASON
         fee = _fee_kalshi(no_price, multiplier)
         question = title
+        why = None
     if announce:
         print(f"  {book} {away} at {home}: fade {side} -1.5 at {no_price:.3f}")
     return {
@@ -589,7 +638,7 @@ def _open_bet(game, book, puck, away, home, date, multiplier, announce=True):
         "profit": None,
         "clv": None,
         "status": "open",
-    }
+    }, why
 
 
 def _closing_yes(bet: dict, game: dict, puck: int):
@@ -630,6 +679,71 @@ def _settle(bet: dict, game: dict, home_goals: int, away_goals: int, puck: int) 
         "clv": clv,
         "status": "settled",
     })
+
+
+def preview(now: datetime | None = None, dates: tuple[str, ...] = ()) -> list[dict]:
+    """Both books for a slate, without writing the log or backfilling.
+
+    A game with a Polymarket ticket has a Kalshi ticket or a miss reason
+    that does not say the game had already started.
+    """
+    now = now or datetime.now(timezone.utc)
+    now_ts = int(now.timestamp())
+    games = _schedule_days(now, list(dates))
+    try:
+        spread_fee = lines._series_fee("KXNHLSPREAD")
+        multiplier = spread_fee["fee_multiplier"] if (spread_fee.get("fee_type") or "").startswith("quadratic") else 0.0
+    except RuntimeError:
+        multiplier = 1.0
+    rows = []
+    for game in games:
+        away = game["awayTeam"]["abbrev"]
+        home = game["homeTeam"]["abbrev"]
+        start_text = game.get("startTimeUTC") or ""
+        if not start_text:
+            continue
+        date = game.get("gameDate") or start_text[:10]
+        if dates and date not in dates:
+            continue
+        puck = _unix(start_text)
+        state = game.get("gameState") or ""
+        started = state not in ("FUT", "PRE")
+        moment = datetime.fromtimestamp(puck - ENTRY_SECONDS, timezone.utc)
+        if moment < TRACK_FROM or now_ts < puck - ENTRY_SECONDS:
+            rows.append({
+                "date": date,
+                "away": away,
+                "home": home,
+                "state": state,
+                "poly": "before the 24h window",
+                "kalshi": "before the 24h window",
+            })
+            continue
+        window = should_open(puck, now_ts, started, False)
+        poly = _open_bet(game, "polymarket", puck, away, home, date, multiplier, announce=False) if window else None
+        kalshi_bet, why = _consider(game, "kalshi", puck, away, home, date, multiplier, announce=False)
+        action, reason = kalshi_call(window, kalshi_bet, why)
+        if poly is not None:
+            poly_text = f"ticket {poly['entry_no']}"
+        elif window:
+            poly_text = "no trade yet"
+        else:
+            poly_text = "window closed, not backfilled"
+        if action == "open" and kalshi_bet is not None:
+            kalshi_text = f"ticket {kalshi_bet['entry_no']}"
+        elif action == "wait":
+            kalshi_text = why or KALSHI_MARK_REASON
+        else:
+            kalshi_text = reason or KALSHI_MARK_REASON
+        rows.append({
+            "date": date,
+            "away": away,
+            "home": home,
+            "state": state,
+            "poly": poly_text,
+            "kalshi": kalshi_text,
+        })
+    return rows
 
 
 if __name__ == "__main__":
