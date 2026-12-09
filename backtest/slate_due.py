@@ -1,9 +1,9 @@
-"""Whether a watcher should be awake. Stdlib only, so the gate can run it.
+"""Whether the gate should start a watcher. Stdlib only, so the gate can run it.
 
-A job stays up for a live game, a game that has already started, and a
-game whose listed puck drop is inside the next ten minutes. It does not
-sit through the hours before that. The ten-minute lead matches a cron
-every ten minutes, so a check always lands before puck drop.
+A live game starts it. So does a puck drop inside the next ten minutes,
+and a pregame whose listed start has already passed. A finished game
+does not. The ten-minute lead matches a check every few minutes, so a
+check lands before puck drop.
 
 This does not decide a bet. The frozen quote, size, and grade rules are
 untouched.
@@ -23,12 +23,21 @@ USER_AGENT = "Mozilla/5.0 (compatible; ICE/0.1; +https://github.com/vladhacketh/
 
 
 def due_state(state: str, start: float, now: float) -> bool:
-    """True when this game is worth a watcher at `now`."""
+    """True when this game should start a watcher at `now`.
+
+    A live game starts it. So does a puck drop inside the next ten
+    minutes, and a pregame whose listed start has already passed.
+    A finished game does not, even inside the six-hour lookback.
+    """
     if state in LIVE:
         return True
     if state in FINAL:
-        return now - LOOKBACK_SECONDS <= start <= now
-    return now - LOOKBACK_SECONDS <= start <= now + LEAD_SECONDS
+        return False
+    if now <= start <= now + LEAD_SECONDS:
+        return True
+    if state in {"PRE", "FUT"} and now - LOOKBACK_SECONDS <= start < now:
+        return True
+    return False
 
 
 def _unix(text: str):

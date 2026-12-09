@@ -67,14 +67,19 @@ def test_goal_alert_workflow():
     ask = watch["steps"][dispatch]
     check("for attempt in 1 2 3" in chain["run"] and "goal-alert.yml" in chain["run"], "the chain dispatch does not retry")
     check("for attempt in 1 2 3" in ask["run"] and "paper-fade.yml" in ask["run"], "the fade dispatch does not retry")
+    check("/tmp/alert-final" in ask["run"], "a no-op watch still starts the puck-line job")
     billing = [step for step in gate["steps"] + watch["steps"] if step.get("name") == "Note a short or failed job"]
     check(len(billing) == 2, "a short or failed job is not reported")
     check(all("report_billing" in step["run"] for step in billing), "the billing note is not an error event")
+    check(all("origin/main:backtest/webhook.py" in step["run"] for step in billing), "the billing note imports webhook from the log branch")
+    check(all("sys.path.insert(0,\"backtest\")" not in step["run"] for step in billing), "the billing note still imports from the working tree")
     check(all("elapsed\" -ge 5" not in step["run"] and "elapsed\" -lt 5" not in step["run"] for step in billing), "a fast success is still called a billing kill")
 
 
 def test_fade_workflow():
     doc = load("paper-fade.yml")
+    group = doc.get("concurrency") or {}
+    check(group.get("group") == "paper-fade" and group.get("cancel-in-progress") is False, "two fade jobs can write the log at once")
     track = doc["jobs"]["track"]
     checkout = next(step for step in track["steps"] if str(step.get("uses", "")).startswith("actions/checkout"))
     check(checkout["with"]["ref"] == "main", "fade-kick is still the code that runs")
@@ -83,6 +88,8 @@ def test_fade_workflow():
     check("for attempt in 1 2 3" in commit["run"], "the fade log push does not retry")
     billing = next(step for step in track["steps"] if step.get("name") == "Note a short or failed job")
     check(billing.get("if") == "always()" and "report_billing" in billing["run"], "a short fade job is not reported")
+    check("origin/main:backtest/webhook.py" in billing["run"], "the fade billing note imports webhook from the log branch")
+    check('sys.path.insert(0,"backtest")' not in billing["run"], "the fade billing note still imports from the working tree")
 
 
 if __name__ == "__main__":
