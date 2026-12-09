@@ -23,6 +23,7 @@ import random
 import shutil
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1265,39 +1266,49 @@ def refresh_games() -> list:
     return games
 
 
+def _tape_missing(job) -> bool:
+    if cache.load_json(f"espn/summary/{job['espn_id']}.json") is None:
+        return True
+    if cache.load_json(f"nhl/pbp/{job['game_id']}.json") is None:
+        return True
+    poly = cache.load_json(f"edgehunt/poly/{job['condition']}.json") or {}
+    if not poly.get("complete"):
+        return True
+    kay = cache.load_json(f"edgehunt/kalshi/{job['ticker']}.json") or {}
+    return not kay.get("complete")
+
+
 def download_tapes(jobs) -> list:
-    missing = []
-    for job in jobs:
-        if cache.load_json(f"espn/summary/{job['espn_id']}.json") is None:
-            missing.append(job)
-            continue
-        if cache.load_json(f"nhl/pbp/{job['game_id']}.json") is None:
-            missing.append(job)
-            continue
-        poly = cache.load_json(f"edgehunt/poly/{job['condition']}.json") or {}
-        if not poly.get("complete"):
-            missing.append(job)
-    print(f"Tapes to fetch: {len(missing)} of {len(jobs)}", flush=True)
-    failures = []
-    if not missing:
-        return failures
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
     def one(job):
-        failure = edge_hunt._download_job(job, "historical")
-        edge_hunt._fill_empty_kalshi(job)
-        return failure
-
-    with ThreadPoolExecutor(WORKERS) as pool:
-        futures = [pool.submit(one, job) for job in missing]
-        done = 0
-        for future in as_completed(futures):
-            failure = future.result()
+        try:
+            failure = edge_hunt._download_job(job, "historical")
             if failure:
-                failures.append(failure)
-            done += 1
-            if done % 100 == 0 or done == len(missing):
-                print(f"  tapes {done}/{len(missing)}", flush=True)
+                return failure
+            return edge_hunt._fill_empty_kalshi(job)
+        except Exception as error:
+            return str(error)[:180]
+
+    failures = []
+    for attempt in range(4):
+        missing = [job for job in jobs if _tape_missing(job)]
+        print(f"Tapes to fetch: {len(missing)} of {len(jobs)} (pass {attempt + 1})", flush=True)
+        if not missing:
+            return []
+        if attempt:
+            time.sleep(15 * attempt)
+        failures = []
+        with ThreadPoolExecutor(WORKERS) as pool:
+            futures = [pool.submit(one, job) for job in missing]
+            done = 0
+            for future in as_completed(futures):
+                failure = future.result()
+                if failure:
+                    failures.append(failure)
+                done += 1
+                if done % 100 == 0 or done == len(missing):
+                    print(f"  tapes {done}/{len(missing)}", flush=True)
     return failures
 
 
@@ -1305,7 +1316,7 @@ def period_books(game) -> dict:
     """Winner and 1.5 total tickers for one game. Cached. Missing markets stay empty."""
     relative = f"replay/periods/{game['id']}.json"
     cached = cache.load_json(relative)
-    if cached is not None:
+    if cached is not None and cached.get("complete", True):
         return cached
     stamp = paper_periods.stamp_for(game["date"], game["away_abbrev"], game["home_abbrev"])
     away = kalshi.team_code(game["away_abbrev"])
@@ -1349,27 +1360,39 @@ def period_books(game) -> dict:
             }
             break
         table["total"][str(period)] = chosen
-    cache.save_json(relative, table, pretty=False)
+    # An incomplete lookup is a rate-limit or a dropped call. Do not keep it.
+    if table["complete"]:
+        cache.save_json(relative, table, pretty=False)
     return table
 
 
 def ensure_trades(tickers: list) -> None:
-    needed = [ticker for ticker in tickers if ticker and not cache.exists(f"edgehunt/trades/{ticker}.json")]
-    print(f"Period trades to fetch: {len(needed)}", flush=True)
-    if not needed:
-        return
     from concurrent.futures import ThreadPoolExecutor, as_completed
-    with ThreadPoolExecutor(WORKERS) as pool:
-        futures = [pool.submit(wave10.save_trades, ticker) for ticker in needed]
-        done = 0
-        for future in as_completed(futures):
-            try:
-                future.result()
-            except Exception as error:
-                print(f"  trade fetch failed: {error}", flush=True)
-            done += 1
-            if done % 200 == 0 or done == len(needed):
-                print(f"  period trades {done}/{len(needed)}", flush=True)
+
+    def one(ticker):
+        try:
+            wave10.save_trades(ticker)
+            return None
+        except Exception as error:
+            return str(error)[:180]
+
+    for attempt in range(3):
+        needed = [ticker for ticker in tickers if ticker and not cache.exists(f"edgehunt/trades/{ticker}.json")]
+        print(f"Period trades to fetch: {len(needed)} (pass {attempt + 1})", flush=True)
+        if not needed:
+            return
+        if attempt:
+            time.sleep(10 * attempt)
+        with ThreadPoolExecutor(WORKERS) as pool:
+            futures = [pool.submit(one, ticker) for ticker in needed]
+            done = 0
+            failed = 0
+            for future in as_completed(futures):
+                if future.result():
+                    failed += 1
+                done += 1
+                if done % 200 == 0 or done == len(needed):
+                    print(f"  period trades {done}/{len(needed)}, failed {failed}", flush=True)
 
 
 def fee_table() -> dict:
@@ -1498,24 +1521,15 @@ def download_spreads(games, jobs_by_id) -> None:
             cache.save_json(relative, chosen, pretty=False)
         return chosen
 
-    print("Puck-line markets", flush=True)
-    with ThreadPoolExecutor(WORKERS) as pool:
-        list(pool.map(one, games))
-    trade_jobs = []
-    for game in games:
-        meta = cache.load_json(f"replay/spread/{game['id']}.json") or {}
-        job = jobs_by_id.get(game["id"])
-        if not meta or meta.get("miss") or not job:
-            continue
-        relative = f"replay/spread-trades/{meta['condition']}.json"
-        cached = cache.load_json(relative) or {}
-        if cached.get("complete") and cached.get("start") == job["start"] and cached.get("end") == job["end"]:
-            continue
-        trade_jobs.append((meta, job))
-    print(f"Puck-line tapes to fetch: {len(trade_jobs)}", flush=True)
-    if not trade_jobs:
-        return
-
+    for attempt in range(3):
+        pending = [game for game in games if cache.load_json(f"replay/spread/{game['id']}.json") is None]
+        print(f"Puck-line markets to fetch: {len(pending)} (pass {attempt + 1})", flush=True)
+        if not pending:
+            break
+        if attempt:
+            time.sleep(10 * attempt)
+        with ThreadPoolExecutor(WORKERS) as pool:
+            list(pool.map(one, pending))
     def fetch(pair):
         meta, job = pair
         try:
@@ -1531,13 +1545,30 @@ def download_spreads(games, jobs_by_id) -> None:
             return str(error)[:160]
         return None
 
-    with ThreadPoolExecutor(WORKERS) as pool:
-        futures = [pool.submit(fetch, pair) for pair in trade_jobs]
-        done = 0
-        for future in as_completed(futures):
-            done += 1
-            if done % 100 == 0 or done == len(trade_jobs):
-                print(f"  puck tapes {done}/{len(trade_jobs)}", flush=True)
+    for attempt in range(3):
+        trade_jobs = []
+        for game in games:
+            meta = cache.load_json(f"replay/spread/{game['id']}.json") or {}
+            job = jobs_by_id.get(game["id"])
+            if not meta or meta.get("miss") or not job:
+                continue
+            relative = f"replay/spread-trades/{meta['condition']}.json"
+            cached = cache.load_json(relative) or {}
+            if cached.get("complete") and cached.get("start") == job["start"] and cached.get("end") == job["end"]:
+                continue
+            trade_jobs.append((meta, job))
+        print(f"Puck-line tapes to fetch: {len(trade_jobs)} (pass {attempt + 1})", flush=True)
+        if not trade_jobs:
+            return
+        if attempt:
+            time.sleep(10 * attempt)
+        with ThreadPoolExecutor(WORKERS) as pool:
+            futures = [pool.submit(fetch, pair) for pair in trade_jobs]
+            done = 0
+            for future in as_completed(futures):
+                done += 1
+                if done % 100 == 0 or done == len(trade_jobs):
+                    print(f"  puck tapes {done}/{len(trade_jobs)}", flush=True)
 
 
 def fold_probabilities(games) -> dict:
@@ -1626,6 +1657,9 @@ def fold_probabilities(games) -> dict:
 
 def study() -> dict:
     self_check()
+    import fetch
+
+    fetch.MIN_GAP = 0.15
     print("Honest replay", flush=True)
     delays = load_delays()
     summary = delay_summary(delays)
@@ -1635,6 +1669,12 @@ def study() -> dict:
     latest = max((game["date"] for game in games), default=None)
     boards = edge_hunt._scoreboards(games)
     jobs, coverage = edge_hunt._match_jobs(games, boards)
+    for _pass in range(2):
+        if len(jobs) >= 0.9 * max(len(games), 1):
+            break
+        print(f"Rematching. Have {len(jobs)} of {len(games)}.", flush=True)
+        time.sleep(20)
+        jobs, coverage = edge_hunt._match_jobs(games, boards)
     for job in jobs:
         game = by_game.get(job["game_id"])
         if not game:
@@ -1648,10 +1688,18 @@ def study() -> dict:
     print("Period markets", flush=True)
     from concurrent.futures import ThreadPoolExecutor
     periods = {}
-    with ThreadPoolExecutor(WORKERS) as pool:
-        found = list(pool.map(lambda game: (game["id"], period_books(game)), games))
-    for game_id, table in found:
-        periods[game_id] = table
+    pending_games = list(games)
+    for attempt in range(3):
+        if attempt:
+            pending_games = [game for game in games if not periods.get(game["id"], {}).get("complete", False)]
+            print(f"Period markets still open: {len(pending_games)} (pass {attempt + 1})", flush=True)
+            if not pending_games:
+                break
+            time.sleep(10 * attempt)
+        with ThreadPoolExecutor(WORKERS) as pool:
+            found = list(pool.map(lambda game: (game["id"], period_books(game)), pending_games))
+        for game_id, table in found:
+            periods[game_id] = table
     tickers = []
     for table in periods.values():
         for sides in (table.get("winner") or {}).values():
