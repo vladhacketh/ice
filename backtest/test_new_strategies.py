@@ -130,6 +130,15 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round15_is_not_the_cross_conference_home_side():
+    assert ns.in_division("BOS", "Atlantic") is True
+    assert ns.in_division("NYR", "Atlantic") is False
+    assert ns.in_division("UTA", "Central") is True
+    assert ns.in_division("ZZZ", "Atlantic") is False
+    assert ns.different_conference("BOS", "COL") is True
+    assert ns.different_conference("BOS", "NYR") is False
+
+
 def test_round14_is_not_the_friday_visitor_or_the_model():
     assert ns.is_friday("2025-10-10") is True
     assert ns.is_friday("2025-10-08") is False
@@ -306,6 +315,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round15_is_not_the_cross_conference_home_side()
     test_round14_is_not_the_friday_visitor_or_the_model()
     test_round13_is_not_the_home_weekday_or_the_visitor_rest()
     test_round12_is_not_three_days_or_a_division_game()

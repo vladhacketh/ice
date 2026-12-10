@@ -352,3 +352,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: In December, buy the visitor at the 15-minute Kalshi ask.
 
 No round-14 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 15
+
+Appended on 10 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The Atlantic is the home club's division. The other three divisions are not this rule. A different conference here buys the visitor. The cross-conference home side was a different bet. East is the Atlantic and the Metropolitan. West is the Central and the Pacific, with Utah in the Central. 10:00 of the first period buys the home team, with no model. The first horn, and 10:00 of the second period, were different moments. 10:00 of the third period buys the home team, with no model. The earlier third-period 10:00 rule required the live win model to be at least 4 cents above the ask. The first horn here buys the visitor. The first-horn home side was a different bet. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when the home team plays in the Atlantic. | 219 / 1.31 | 128-91 | +3.3% | -7.4% to +13.5% | -0.1c | 94 / 1.36 | 47-47 | -18.6% | -32.8% to -2.6% | -0.1c | 233 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the home team and the visitor play in different conferences. | 293 / 1.75 | 144-149 | -4.6% | -14.6% to +5.7% | -0.0c | 157 / 2.28 | 80-77 | -4.9% | -18.3% to +7.3% | +0.1c | 301 |  |
+| At 10:00 of the first period, plus the detection delay, buy the home team at the Kalshi ask. Skip it when a goal was scored in the previous two minutes. | 796 / 4.77 | 417-379 | -8.6% | -14.6% to -3.2% | +0.1c | 328 / 4.75 | 166-162 | -7.0% | -16.8% to +2.0% | +0.1c | 266 |  |
+| At 10:00 of the third period, plus the detection delay, buy the home team at the Kalshi ask. Skip it when a goal was scored in the previous two minutes. | 555 / 3.32 | 243-312 | +0.8% | -13.6% to +16.9% | +0.2c | 218 / 3.16 | 100-118 | -21.3% | -34.6% to -8.9% | -0.9c | 1319 |  |
+| At the end of the first period, plus the detection delay, buy the visitor at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 872 / 5.22 | 406-466 | -8.6% | -15.5% to -1.1% | -0.1c | 354 / 5.13 | 175-179 | +1.2% | -9.9% to +13.2% | -0.1c | 447 |  |
+
+## What to freeze after round 15
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the home team at the 15-minute Kalshi ask when the home team plays in the Atlantic.; At 10:00 of the third period, plus the detection delay, buy the home team at the Kalshi ask. Skip it when a goal was scored in the previous two minutes.
+
+No round-15 rule cleared the looser bar. Nothing further should be frozen from this round.
