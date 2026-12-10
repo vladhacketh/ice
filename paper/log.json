@@ -369,6 +369,14 @@
       "settled_now": 0,
       "logged": 106,
       "missed": 22
+    },
+    {
+      "at": "2026-12-10T13:59:24.259788+00:00",
+      "runner": "github-actions",
+      "opened": 0,
+      "settled_now": 0,
+      "logged": 106,
+      "missed": 22
     }
   ],
   "missed": [
@@ -5781,12 +5789,26 @@
     "roi_low": null,
     "roi_high": null
   },
+  "sunday_home": [],
+  "sunday_home_summary": {
+    "decisions": 0,
+    "bets": 0,
+    "fills": 0,
+    "no_fills": 0,
+    "open": 0,
+    "settled": 0,
+    "shared": 0,
+    "roi": null,
+    "roi_low": null,
+    "roi_high": null
+  },
   "collect_rules": {
     "intermission": "At the end of the first or second period, plus the detection delay, buy the Kalshi moneyline when the live win model is at least 4 cents above the ask. Skip the horn when a goal was scored in the last 90 seconds of the period. The action time is the second this watcher first sees that horn, and it is never earlier than that second. A print at or before it does not count. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 3 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. One filled bet a game, the earliest one.",
     "stale travel": "Buy the home team at the 15-minute Kalshi ask when the visitor's previous rink was at least two time zones away, that game was one or two days earlier, and the home price has moved 2 cents or less since the 24-hour trade. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game.",
     "power play": "When a power play starts, plus the detection delay, buy that team's Kalshi moneyline if the power-play rates add at least 4 cents and the ask is within 2 cents of the pre-whistle trade. Skip it when a goal was scored in the previous two minutes. The action time is the second this watcher first sees that whistle, and it is never earlier than that second. A print at or before it does not count. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 3 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. One filled bet a game, the earliest one.",
     "road b2b": "When the visitor played yesterday and the home team did not, buy the home team at the 15-minute Kalshi ask, and only when the home price has moved 2 cents or less since the 24-hour trade. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game. A game that is also a stale travel row is logged under both names, and each row says so.",
     "home dog": "Buy the home team at the 15-minute Kalshi ask when that ask is between 20 and 40 cents and the home price has moved 2 cents or less since the 24-hour trade. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game. A game that is also a stale travel row or a road back-to-back is logged under each name, and each row says so.",
-    "rested visitor": "Buy the visitor at the 15-minute Kalshi ask when the visitor last played at least three days earlier. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game."
+    "rested visitor": "Buy the visitor at the 15-minute Kalshi ask when the visitor last played at least three days earlier. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game.",
+    "sunday home": "On Sunday, buy the home team at the 15-minute Kalshi ask. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game. There is no stale-price gate on this row. A game that is also a stale travel row, a road back-to-back, or a home dog is logged under each name, and each row says so."
   }
 }
