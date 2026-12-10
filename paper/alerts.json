@@ -9137,6 +9137,39 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched DET at NJD, TOR at DAL, SJS at LAK. New goals: 2. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-10T05:36:30Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 1,
+      "games": [
+        {
+          "id": 2026020496,
+          "away": "DET",
+          "home": "NJD",
+          "state": "OFF",
+          "start": "2026-12-10T00:00:00Z"
+        },
+        {
+          "id": 2026020497,
+          "away": "TOR",
+          "home": "DAL",
+          "state": "OFF",
+          "start": "2026-12-10T00:30:00Z"
+        },
+        {
+          "id": 2026020498,
+          "away": "SJS",
+          "home": "LAK",
+          "state": "FINAL",
+          "start": "2026-12-10T02:30:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (DET at NJD, TOR at DAL, SJS at LAK). No goal, so no detection delay."
     }
   ],
   "summary": {
@@ -100134,6 +100167,30 @@
       "reason": "power-play rates add less than 4 cents",
       "detected_at": "2026-12-10T05:27:18Z",
       "wall_at": "2026-12-10T05:26:29Z"
+    },
+    {
+      "strategy": "power play",
+      "game_id": 2026020498,
+      "date": "2026-12-09",
+      "away": "SJS",
+      "home": "LAK",
+      "action": 1796880969,
+      "action_at": "2026-12-10T05:36:09Z",
+      "filled": false,
+      "bet": false,
+      "replay": false,
+      "status": "closed",
+      "fee": 0.0,
+      "period": 3,
+      "elapsed": 1200,
+      "wall": 1796880812,
+      "detected": 1796880969,
+      "home_score": 6,
+      "away_score": 3,
+      "side": "home",
+      "reason": "whistle seen after the fill window",
+      "detected_at": "2026-12-10T05:36:09Z",
+      "wall_at": "2026-12-10T05:33:32Z"
     }
   ],
   "edge_decided": {
@@ -117121,10 +117178,10 @@
       "roi_high": null
     },
     "power play": {
-      "decisions": 13,
+      "decisions": 14,
       "bets": 0,
       "fills": 0,
-      "no_fills": 13,
+      "no_fills": 14,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -117546,6 +117603,11 @@
     "2026020498:1796880389": {
       "wall": 1796880389,
       "detected": 1796880438,
+      "done": true
+    },
+    "2026020498:1796880812": {
+      "wall": 1796880812,
+      "detected": 1796880969,
       "done": true
     }
   },
