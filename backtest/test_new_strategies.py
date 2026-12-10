@@ -130,6 +130,15 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round10_is_not_october_or_the_thursday_home_side():
+    assert ns.is_november("2025-11-01") is True
+    assert ns.is_november("2025-10-09") is False
+    assert ns.is_thursday("2025-10-09") is True
+    assert ns.is_thursday("2025-11-01") is False
+    assert ns.rested_three(3) is True
+    assert ns.rested_three(1) is False
+
+
 def test_round9_is_not_the_tuesday_visitor_or_a_two_day_rest():
     assert ns.same_division("BOS", "TOR") is True
     assert ns.same_division("BOS", "NYR") is False
@@ -245,6 +254,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round10_is_not_october_or_the_thursday_home_side()
     test_round9_is_not_the_tuesday_visitor_or_a_two_day_rest()
     test_round8_is_not_a_thursday_or_a_saturday()
     test_round7_is_not_the_saturday_home_or_the_dip()
