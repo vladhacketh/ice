@@ -332,3 +332,23 @@ proven. 2025/26 return +2.6% on 89 bets. 2026/27 return +1.4% on 32 bets. It wou
 On Wednesday, buy the visitor at the 15-minute Kalshi ask.
 
 Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+## Round 14
+
+Appended on 10 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. Friday here buys the home team. The Friday visitor was a different bet. October here buys the visitor. The October home side was a different bet. December here buys the visitor. The December home side was a different bet. The same division here buys the visitor. The same-division home side was a different bet. At 10:00 of the second period this buys the home team, with no model. The earlier 10:00 rule required the live win model to be at least 4 cents above the ask, and it could buy either side. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| On Friday, buy the home team at the 15-minute Kalshi ask. | 62 / 0.37 | 26-36 | -23.6% | -42.7% to -1.8% | +0.0c | 30 / 0.43 | 9-21 | -51.6% | -74.2% to -25.6% | -0.1c | 258 |  |
+| In October, buy the visitor at the 15-minute Kalshi ask. | 91 / 0.54 | 43-48 | -5.7% | -24.9% to +13.5% | +0.1c | 160 / 2.32 | 72-88 | -15.2% | -27.6% to -2.4% | -0.0c | 330 |  |
+| In December, buy the visitor at the 15-minute Kalshi ask. | 138 / 0.83 | 71-67 | +3.5% | -11.5% to +19.1% | -0.0c | 42 / 0.61 | 23-19 | -3.3% | -27.0% to +20.9% | +0.2c | 318 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the home team and the visitor play in the same division. | 255 / 1.53 | 126-129 | -1.1% | -11.4% to +9.8% | +0.0c | 103 / 1.49 | 50-53 | -5.2% | -22.5% to +13.2% | -0.1c | 313 |  |
+| At 10:00 of the second period, plus the detection delay, buy the home team at the Kalshi ask. Skip it when a goal was scored in the previous two minutes. | 709 / 4.25 | 364-345 | -4.8% | -13.5% to +4.1% | +0.1c | 271 / 3.93 | 133-138 | -14.7% | -26.2% to -2.9% | -0.1c | 516 |  |
+
+## What to freeze after round 14
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: In December, buy the visitor at the 15-minute Kalshi ask.
+
+No round-14 rule cleared the looser bar. Nothing further should be frozen from this round.
