@@ -387,6 +387,7 @@ def _load() -> dict:
     payload.setdefault("power_play", [])
     payload.setdefault("road_b2b", [])
     payload.setdefault("home_dog", [])
+    payload.setdefault("rested_visitor", [])
     payload["rules"] = RULES_PLAIN
     payload["frozen_on"] = TRACK_FROM.date().isoformat()
     return payload
@@ -764,6 +765,8 @@ def run(now: datetime | None = None) -> dict:
         "road_b2b_summary": log.get("road_b2b_summary") or {},
         "home_dog": log.get("home_dog") or [],
         "home_dog_summary": log.get("home_dog_summary") or {},
+        "rested_visitor": log.get("rested_visitor") or [],
+        "rested_visitor_summary": log.get("rested_visitor_summary") or {},
     }
     try:
         import paper_collect
@@ -773,6 +776,7 @@ def run(now: datetime | None = None) -> dict:
             "power play": paper_collect.POWER_TEXT,
             "road b2b": paper_collect.ROAD_TEXT,
             "home dog": paper_collect.DOG_TEXT,
+            "rested visitor": paper_collect.REST_TEXT,
         }
     except Exception:
         if log.get("collect_rules"):
