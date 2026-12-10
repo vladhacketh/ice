@@ -54,7 +54,9 @@ DOG_LO = 0.20
 DOG_HI = 0.40
 REST = "rested visitor"
 REST_FROM = "2026-12-10"
-SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405, REST: 9406}
+SUN = "sunday home"
+SUN_FROM = "2026-12-10"
+SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405, REST: 9406, SUN: 9407}
 
 ZONES = {
     "ANA": "America/Los_Angeles", "BOS": "America/New_York", "BUF": "America/New_York",
@@ -132,6 +134,16 @@ REST_TEXT = (
     "within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The "
     "fee is the published taker fee. A game that has already started is not backfilled. One "
     "bet a game."
+)
+
+SUN_TEXT = (
+    "On Sunday, buy the home team at the 15-minute Kalshi ask. The ask has to be between "
+    "5 and 95 cents and no more than 6 cents above the last trade. A quote older than "
+    "15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not "
+    "above it, with $25 trading there inside 120 seconds. The fee is the published taker "
+    "fee. A game that has already started is not backfilled. One bet a game. There is no "
+    "stale-price gate on this row. A game that is also a stale travel row, a road "
+    "back-to-back, or a home dog is logged under each name, and each row says so."
 )
 
 
@@ -868,6 +880,62 @@ def _fill_visitor(base, ticker, action):
     return base
 
 
+def is_sunday_slate(date: str) -> bool:
+    """The local slate date is a Sunday. Monday through Saturday are not this rule."""
+    try:
+        return datetime.strptime(str(date), "%Y-%m-%d").weekday() == 6
+    except ValueError:
+        return False
+
+
+def _fill_home_open(base, ticker, action):
+    """The home ask, with no stale-price gate, then the $25 taker fill."""
+    base["ticker"] = ticker
+    base["side"] = "home"
+    try:
+        candles = _candles(pull_candles(ticker, action - 26 * 3600, action + FILL_WAIT + 3600))
+    except (RuntimeError, TimeoutError, OSError):
+        base["reason"] = "Kalshi candles unavailable"
+        return base
+    quote = quote_at(candles, action, PRE_FRESH)
+    if quote is None:
+        base["reason"] = "15-minute ask is not tradable"
+        return base
+    try:
+        trades = pull_trades(ticker, action, action + FILL_WAIT)
+    except (RuntimeError, TimeoutError, OSError):
+        base["reason"] = "trade list unavailable"
+        return base
+    fill = taker_fill(trades, action, action + FILL_WAIT, quote["ask"])
+    base["our_price"] = quote["ask"]
+    if fill is None:
+        base["reason"] = "less than $25 traded at the ask"
+        return base
+    price = fill["price"]
+    base.update({
+        "filled": True,
+        "bet": not base["replay"],
+        "price": round(price, 4),
+        "fill_t": fill["t"],
+        "fee": _fee(price),
+        "reason": None,
+    })
+    return base
+
+
+def sunday_home_decision(game, now: int):
+    """The Sunday home side at 15 minutes, or None outside that window."""
+    base = _pregame_base(game, now, "sunday-home", SUN)
+    if base is None:
+        return None
+    base["replay"] = str(base["date"]) < SUN_FROM
+    if not is_sunday_slate(base["date"]):
+        base["reason"] = "not a Sunday"
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["home"])
+    return _fill_home_open(base, ticker, base["action"])
+
+
 def rested_visitor_decision(game, now: int):
     """The rested visitor at 15 minutes, or None outside that window."""
     base = _pregame_base(game, now, "rested-visitor", REST)
@@ -944,26 +1012,47 @@ def _stamp_with_dog(travel_row, road_row, dog_row) -> bool:
     return True
 
 
+def _stamp_with_sunday(travel_row, road_row, dog_row, sun_row) -> bool:
+    """Name Sunday on every home row that also fired. Do not drop a row."""
+    if not _fired(sun_row):
+        return False
+    others = []
+    for row, name in ((travel_row, TRAVEL), (road_row, ROAD), (dog_row, DOG)):
+        if not _fired(row):
+            continue
+        others.append(name)
+        _add_also(row, SUN)
+    if not others:
+        return False
+    for name in others:
+        _add_also(sun_row, name)
+    return True
+
+
 def travel_on_fade(log, games, now: int) -> int:
     """Add the pregame rows inside the 15-minute window. Does not backfill."""
     travel_rows = log.setdefault("travel", [])
     road_rows = log.setdefault("road_b2b", [])
     dog_rows = log.setdefault("home_dog", [])
     rest_rows = log.setdefault("rested_visitor", [])
+    sun_rows = log.setdefault("sunday_home", [])
     travel_by = {row.get("id"): row for row in travel_rows}
     road_by = {row.get("id"): row for row in road_rows}
     dog_by = {row.get("id"): row for row in dog_rows}
     rest_by = {row.get("id"): row for row in rest_rows}
+    sun_by = {row.get("id"): row for row in sun_rows}
     opened = 0
     for game in games or []:
         travel_key = f"{game.get('id')}:travel"
         road_key = f"{game.get('id')}:road-b2b"
         dog_key = f"{game.get('id')}:home-dog"
         rest_key = f"{game.get('id')}:rested-visitor"
+        sun_key = f"{game.get('id')}:sunday-home"
         travel_row = travel_by.get(travel_key)
         road_row = road_by.get(road_key)
         dog_row = dog_by.get(dog_key)
         rest_row = rest_by.get(rest_key)
+        sun_row = sun_by.get(sun_key)
         if travel_row is None:
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
@@ -988,11 +1077,19 @@ def travel_on_fade(log, games, now: int) -> int:
                 rest_rows.append(rest_row)
                 rest_by[rest_key] = rest_row
                 opened += 1
+        if sun_row is None:
+            sun_row = sunday_home_decision(game, int(now))
+            if sun_row is not None:
+                sun_rows.append(sun_row)
+                sun_by[sun_key] = sun_row
+                opened += 1
         _stamp_with_dog(travel_row, road_row, dog_row)
+        _stamp_with_sunday(travel_row, road_row, dog_row, sun_row)
     settle_travel(log, games)
     settle_road(log, games)
     settle_home_dog(log, games)
     settle_rested_visitor(log, games)
+    settle_sunday_home(log, games)
     return opened
 
 
@@ -1168,6 +1265,51 @@ def settle_rested_visitor(log, games) -> int:
         "no_fills": sum(1 for row in rows if not row.get("filled")),
         "open": sum(1 for row in bets if row.get("status") == "open"),
         "settled": len(profits),
+        "roi": money["roi"],
+        "roi_low": money["roi_low"],
+        "roi_high": money["roi_high"],
+    }
+    return graded
+
+
+def settle_sunday_home(log, games) -> int:
+    import alert
+
+    by_id = {}
+    for game in games or []:
+        by_id[game.get("id")] = game
+        by_id[str(game.get("id"))] = game
+    graded = 0
+    for row in log.get("sunday_home") or []:
+        if row.get("status") != "open" or not row.get("filled") or row.get("price") is None:
+            if row.get("reason") and row.get("status") == "open" and not row.get("filled"):
+                row["status"] = "closed"
+            continue
+        game = by_id.get(row.get("game_id"))
+        if not game or (game.get("gameState") or "") not in alert.FINAL_STATES:
+            continue
+        home = alert._score(game.get("homeTeam"))
+        away = alert._score(game.get("awayTeam"))
+        if home is None or away is None:
+            continue
+        row["won"] = bool(home > away)
+        row["home_goals"] = home
+        row["away_goals"] = away
+        row["profit"] = round(evaluate._bet_profit(row["price"], row["won"]) - float(row.get("fee") or 0.0), 4)
+        row["status"] = "settled"
+        graded += 1
+    rows = [row for row in (log.get("sunday_home") or []) if not row.get("replay")]
+    bets = [row for row in rows if row.get("bet")]
+    profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
+    money = strategies._money(profits, None, SEED[SUN])
+    log["sunday_home_summary"] = {
+        "decisions": len(rows),
+        "bets": len(bets),
+        "fills": sum(1 for row in rows if row.get("filled")),
+        "no_fills": sum(1 for row in rows if not row.get("filled")),
+        "open": sum(1 for row in bets if row.get("status") == "open"),
+        "settled": len(profits),
+        "shared": sum(1 for row in rows if row.get("also")),
         "roi": money["roi"],
         "roi_low": money["roi_low"],
         "roi_high": money["roi_high"],
@@ -1487,6 +1629,7 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("road_b2b", [])
     log.setdefault("home_dog", [])
     log.setdefault("rested_visitor", [])
+    log.setdefault("sunday_home", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1522,6 +1665,8 @@ def report(log) -> None:
         _print_summary(DOG, log.get("home_dog_summary") or {})
     if log.get("rested_visitor_summary"):
         _print_summary(REST, log.get("rested_visitor_summary") or {})
+    if log.get("sunday_home_summary"):
+        _print_summary(SUN, log.get("sunday_home_summary") or {})
 
 
 def report_travel(log) -> None:
@@ -1529,6 +1674,7 @@ def report_travel(log) -> None:
     _print_summary(ROAD, log.get("road_b2b_summary") or {})
     _print_summary(DOG, log.get("home_dog_summary") or {})
     _print_summary(REST, log.get("rested_visitor_summary") or {})
+    _print_summary(SUN, log.get("sunday_home_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -1768,6 +1914,10 @@ def self_check() -> None:
         raise RuntimeError("The rested-visitor day count moved.")
     if REST_FROM != "2026-12-10" or SEED[REST] != 9406:
         raise RuntimeError("The rested-visitor freeze moved.")
+    if not is_sunday_slate("2025-10-12") or is_sunday_slate("2025-10-07"):
+        raise RuntimeError("The Sunday slate check moved.")
+    if SUN_FROM != "2026-12-10" or SEED[SUN] != 9407:
+        raise RuntimeError("The Sunday-home freeze moved.")
 
 
 if __name__ == "__main__":
