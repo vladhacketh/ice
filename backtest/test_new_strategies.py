@@ -130,6 +130,77 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round10_is_not_october_or_the_thursday_home_side():
+    assert ns.is_november("2025-11-01") is True
+    assert ns.is_november("2025-10-09") is False
+    assert ns.is_thursday("2025-10-09") is True
+    assert ns.is_thursday("2025-11-01") is False
+    assert ns.rested_three(3) is True
+    assert ns.rested_three(1) is False
+
+
+def test_round9_is_not_the_tuesday_visitor_or_a_two_day_rest():
+    assert ns.same_division("BOS", "TOR") is True
+    assert ns.same_division("BOS", "NYR") is False
+    assert ns.same_division("UTA", "COL") is True
+    assert ns.same_division("UTA", "VGK") is False
+    assert ns.same_division("BOS", "ZZZ") is False
+    assert ns.rested_three(3) is True
+    assert ns.rested_three(2) is False
+    assert ns.rested_three(None) is False
+    assert ns.is_tuesday("2025-10-07") is True
+    assert ns.is_tuesday("2025-10-09") is False
+
+
+def test_round8_is_not_a_thursday_or_a_saturday():
+    assert ns.is_october("2025-10-09") is True
+    assert ns.is_october("2025-11-09") is False
+    assert ns.is_tuesday("2025-10-07") is True
+    assert ns.is_thursday("2025-10-07") is False
+    assert ns.is_saturday("2025-10-07") is False
+
+
+def test_round7_is_not_the_saturday_home_or_the_dip():
+    assert ns.is_thursday("2025-10-09") is True
+    assert ns.is_saturday("2025-10-09") is False
+    assert ns.is_thursday("2025-10-11") is False
+    assert ns.price_rose(0.53, 0.50) is True
+    assert ns.price_dipped(0.53, 0.50) is False
+    assert ns.price_rose(0.51, 0.50) is False
+
+
+def test_round6_bands_sit_outside_the_scored_ones():
+    assert ns.pickem_ask(0.45) is True
+    assert ns.pickem_ask(0.40) is False
+    assert ns.pickem_ask(0.50) is False
+    assert ns.in_band(0.40, ns.DOG_LO, ns.DOG_HI) is True
+    assert ns.in_band(0.55, ns.DOG_LO, ns.DOG_HI) is False
+    assert ns.price_dipped(0.47, 0.50) is True
+    assert ns.price_dipped(0.49, 0.50) is False
+    assert ns.is_saturday("2025-10-11") is True
+    assert ns.is_saturday("2025-10-12") is False
+    assert ns.no_side_ask({"bid": 0.48, "trade": 0.50}) == 0.52
+    assert ns.no_side_ask({"bid": 0.40, "trade": 0.50}) is None
+
+
+def test_round5_bands_do_not_repeat_the_frozen_dog():
+    assert ns.in_band(0.55, ns.FAVORITE_LO, ns.FAVORITE_HI) is True
+    assert ns.in_band(0.30, ns.FAVORITE_LO, ns.FAVORITE_HI) is False
+    assert ns.in_band(0.75, ns.FAVORITE_LO, ns.FAVORITE_HI) is False
+    assert ns.neither_played_yesterday({"home_b2b": False, "away_b2b": False}) is True
+    assert ns.neither_played_yesterday({"home_b2b": False, "away_b2b": True}) is False
+    assert ns.both_usual_starters({"home_starter": "a", "away_starter": "b", "home_usual": "a", "away_usual": "b"}) is True
+    assert ns.both_usual_starters({"home_starter": "a", "away_starter": "b", "home_usual": "a", "away_usual": "c"}) is False
+    proven = ns.round5_label({"bets": 30, "roi": 0.01}, {"bets": 20, "roi": 0.02})
+    watching = ns.round5_label({"bets": 23, "roi": 0.08}, {"bets": 6, "roi": 0.4})
+    zero = ns.round5_label({"bets": 40, "roi": 0.05}, {"bets": 25, "roi": 0.0})
+    lost = ns.round5_label({"bets": 40, "roi": -0.01}, {"bets": 25, "roi": 0.05})
+    assert proven == "proven"
+    assert watching == "watching"
+    assert zero == "watching"
+    assert lost == ""
+
+
 def test_eastbound_is_not_a_westbound_trip():
     assert ns.flew_east(2) is True
     assert ns.flew_east(3) is True
@@ -183,6 +254,12 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round10_is_not_october_or_the_thursday_home_side()
+    test_round9_is_not_the_tuesday_visitor_or_a_two_day_rest()
+    test_round8_is_not_a_thursday_or_a_saturday()
+    test_round7_is_not_the_saturday_home_or_the_dip()
+    test_round6_bands_sit_outside_the_scored_ones()
+    test_round5_bands_do_not_repeat_the_frozen_dog()
     test_eastbound_is_not_a_westbound_trip()
     test_one_zone_does_not_include_the_frozen_trip()
     test_loose_bar_does_not_require_the_band()

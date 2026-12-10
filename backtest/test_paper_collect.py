@@ -127,6 +127,17 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.travel_decision(game, now) is None, "a started game was backfilled")
     check(paper_collect.road_decision(game, now) is None, "a started road back-to-back was backfilled")
     check(paper_collect.home_dog_decision(game, now) is None, "a started home dog was backfilled")
+    check(paper_collect.rested_visitor_decision(game, now) is None, "a started rested visitor was backfilled")
+
+
+def test_rested_visitor_needs_three_days():
+    check(paper_collect.visitor_rested(3) is True, "three days was not enough")
+    check(paper_collect.visitor_rested(4) is True, "four days was not enough")
+    check(paper_collect.visitor_rested(2) is False, "two days counted as rested")
+    check(paper_collect.visitor_rested(1) is False, "a back-to-back counted as rested")
+    check(paper_collect.visitor_rested(None) is False, "an opener counted as rested")
+    check(paper_collect.REST_FROM == "2026-12-10", "the rested visitor start date moved")
+    check(paper_collect.SEED[paper_collect.REST] == 9406, "the rested visitor seed moved")
 
 
 if __name__ == "__main__":
@@ -137,4 +148,5 @@ if __name__ == "__main__":
     test_both_rules_are_logged_and_named()
     test_home_dog_rejects_an_ask_above_40_cents()
     test_a_started_game_is_not_backfilled()
+    test_rested_visitor_needs_three_days()
     print("paper collect checks passed")

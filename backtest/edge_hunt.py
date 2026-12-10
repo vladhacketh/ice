@@ -450,7 +450,9 @@ def _load_event(game: dict) -> dict | None:
             try:
                 event = polymarket.fetch_event_by_slug(slug)
             except RuntimeError:
-                event = None
+                # A rate limit or a dropped connection is not a missing page.
+                # Leave it uncached so the next pass can ask again.
+                continue
             market = polymarket.moneyline(event) if event else None
             if not market:
                 cache.save_json(relative, {"miss": True}, pretty=False)
