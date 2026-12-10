@@ -130,6 +130,20 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round11_is_not_a_division_game_or_the_leader():
+    assert ns.is_wednesday("2025-10-08") is True
+    assert ns.is_wednesday("2025-10-07") is False
+    assert ns.is_sunday("2025-10-12") is True
+    assert ns.is_sunday("2025-10-11") is False
+    assert ns.is_december("2025-12-01") is True
+    assert ns.is_december("2025-11-01") is False
+    assert ns.different_conference("BOS", "COL") is True
+    assert ns.different_conference("BOS", "NYR") is False
+    assert ns.different_conference("UTA", "VGK") is False
+    assert ns.different_conference("UTA", "BOS") is True
+    assert ns.different_conference("BOS", "ZZZ") is False
+
+
 def test_round10_is_not_october_or_the_thursday_home_side():
     assert ns.is_november("2025-11-01") is True
     assert ns.is_november("2025-10-09") is False
@@ -254,6 +268,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round11_is_not_a_division_game_or_the_leader()
     test_round10_is_not_october_or_the_thursday_home_side()
     test_round9_is_not_the_tuesday_visitor_or_a_two_day_rest()
     test_round8_is_not_a_thursday_or_a_saturday()
