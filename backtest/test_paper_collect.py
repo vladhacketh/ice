@@ -129,6 +129,8 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.home_dog_decision(game, now) is None, "a started home dog was backfilled")
     check(paper_collect.rested_visitor_decision(game, now) is None, "a started rested visitor was backfilled")
     check(paper_collect.sunday_home_decision(game, now) is None, "a started Sunday home was backfilled")
+    check(paper_collect.wednesday_visitor_decision(game, now) is None, "a started Wednesday visitor was backfilled")
+    check(paper_collect.friday_visitor_decision(game, now) is None, "a started Friday visitor was backfilled")
 
 
 def test_rested_visitor_needs_three_days():
@@ -164,6 +166,27 @@ def test_sunday_home_is_sunday_only():
     check("also" not in lone, "a non-Sunday named another row")
 
 
+def test_weekday_visitors_are_one_day_each():
+    check(paper_collect.is_wednesday_slate("2025-10-08") is True, "8 Oct 2025 was not a Wednesday")
+    check(paper_collect.is_wednesday_slate("2025-10-10") is False, "10 Oct 2025 was called a Wednesday")
+    check(paper_collect.is_friday_slate("2025-10-10") is True, "10 Oct 2025 was not a Friday")
+    check(paper_collect.is_friday_slate("2025-10-08") is False, "8 Oct 2025 was called a Friday")
+    check(paper_collect.WED_FROM == "2026-12-10" and paper_collect.FRI_FROM == "2026-12-10", "a weekday start date moved")
+    check(paper_collect.SEED[paper_collect.WED] == 9408, "the Wednesday visitor seed moved")
+    check(paper_collect.SEED[paper_collect.FRI] == 9409, "the Friday visitor seed moved")
+    rest = {"filled": True, "reason": None}
+    wed = {"filled": True, "reason": None}
+    check(paper_collect._stamp_same_side(rest, wed, paper_collect.REST, paper_collect.WED) is True, "the shared visitor was not named")
+    check(rest["also"] == "wednesday visitor", "the rested visitor did not name Wednesday")
+    check(wed["also"] == "rested visitor", "Wednesday did not name the rested visitor")
+    paper_collect._stamp_same_side(rest, wed, paper_collect.REST, paper_collect.WED)
+    check(rest["also"] == "wednesday visitor", "a second pass named Wednesday twice")
+    quiet = {"reason": "not a Wednesday", "filled": False}
+    other = {"filled": True, "reason": None}
+    check(paper_collect._stamp_same_side(other, quiet, paper_collect.REST, paper_collect.WED) is False, "a non-Wednesday was stamped")
+    check("also" not in other, "a non-Wednesday named the rested visitor")
+
+
 if __name__ == "__main__":
     test_action_is_the_detection()
     test_fill_does_not_use_the_detection_print()
@@ -174,4 +197,5 @@ if __name__ == "__main__":
     test_a_started_game_is_not_backfilled()
     test_rested_visitor_needs_three_days()
     test_sunday_home_is_sunday_only()
+    test_weekday_visitors_are_one_day_each()
     print("paper collect checks passed")

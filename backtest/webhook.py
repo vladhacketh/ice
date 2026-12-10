@@ -47,6 +47,8 @@ STRATEGIES = (
     "home dog",
     "rested visitor",
     "sunday home",
+    "wednesday visitor",
+    "friday visitor",
 )
 
 _PERIOD_ONLY = {
@@ -57,7 +59,7 @@ _PERIOD_ONLY = {
 }
 _JUMPS = {"price jump", "price jump 4c"}
 # These are not decided on a goal. The goal event does not wait on them.
-_NOT_ON_GOAL = {"intermission", "stale travel", "power play", "road b2b", "home dog", "rested visitor", "sunday home"}
+_NOT_ON_GOAL = {"intermission", "stale travel", "power play", "road b2b", "home dog", "rested visitor", "sunday home", "wednesday visitor", "friday visitor"}
 
 _queue = None
 _thread = None
