@@ -138,6 +138,234 @@ def _first_after(tape, moment, horizon):
     return {venue: row[1] for venue, row in found.items()}
 
 
+CLOB = "https://clob.polymarket.com"
+TRADES = "https://data-api.polymarket.com/v2/trades"
+# Ask or mid is a live quote. A last trade is the fallback when the book is empty.
+# The before price is retried until the goal is 120 seconds old. The after
+# price is retried from 60 seconds to 120 seconds, which is when the goal
+# event goes out.
+BEFORE_BOOK_SECONDS = 20
+RETRY_GAP = 15
+# A restart can miss the two-minute window. One later pass still records a
+# reason, so the goal is not a silent null. Older goals are left alone.
+CAPTURE_LATE = 10 * 60
+
+
+def _num(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _read_json(url: str):
+    """One GET. A miss is a reason, not a raise. The watcher must not stall."""
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "ice-paper"},
+    )
+    try:
+        with urlopen(request, timeout=TIMEOUT) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return {"error": "not found"}
+        return {"error": f"HTTP {error.code}"}
+    except Exception as error:
+        return {"error": error.__class__.__name__}
+
+
+def _level(rows, pick):
+    found = []
+    for row in rows or []:
+        price = _num(row.get("price")) if isinstance(row, dict) else _num(row)
+        if price is not None:
+            found.append(price)
+    if not found:
+        return None
+    return pick(found)
+
+
+def _book_quote(token) -> dict:
+    """Best ask on the home token, or the mid when the ask is missing."""
+    if not token:
+        return {"reason": "no moneyline token"}
+    book = _read_json(f"{CLOB}/book?token_id={token}")
+    if not isinstance(book, dict):
+        book = {"error": "bad book"}
+    if not book.get("error"):
+        ask = _level(book.get("asks"), min)
+        if ask is not None:
+            return {"price": round(ask, 4), "source": "ask"}
+    mid_payload = _read_json(f"{CLOB}/midpoint?token_id={token}")
+    mid = None
+    if isinstance(mid_payload, dict) and not mid_payload.get("error"):
+        mid = _num(mid_payload.get("mid"))
+    if mid is not None:
+        return {"price": round(mid, 4), "source": "mid"}
+    if book.get("error") and book.get("error") != "not found":
+        return {"reason": f"book {book['error']}"}
+    return {"reason": "empty book and no last trade"}
+
+
+def _condition_trades(condition):
+    if not condition:
+        return [], "no condition id"
+    payload = _read_json(f"{TRADES}?condition={condition}&limit=200")
+    if not isinstance(payload, dict) or payload.get("error"):
+        return [], (payload or {}).get("error") if isinstance(payload, dict) else "trade list failed"
+    return payload.get("data") or [], None
+
+
+def _home_from_row(row, home_token, away_token):
+    token = str(row.get("token_id") or "")
+    price = _num(row.get("price"))
+    if price is None:
+        return None
+    if home_token and token == str(home_token):
+        return price
+    if away_token and token == str(away_token):
+        return round(1.0 - price, 4)
+    return None
+
+
+def _trade_price(rows, home_token, away_token, detect, after: bool):
+    """Home price from public trades. `after` keeps prints newer than the goal."""
+    best = None
+    for row in rows or []:
+        try:
+            stamp = int(row.get("timestamp"))
+        except (TypeError, ValueError):
+            continue
+        if after:
+            if stamp <= detect or stamp > detect + GOAL_WAIT:
+                continue
+        elif stamp > detect:
+            continue
+        price = _home_from_row(row, home_token, away_token)
+        if price is None:
+            continue
+        if best is None or stamp >= best[0]:
+            best = (stamp, price)
+    if best is None:
+        return None
+    return round(best[1], 4)
+
+
+def before_quote(info, tape, detect, now) -> dict:
+    """Price at or before the goal. A live ask is only used in the first seconds."""
+    taped = _last_before(tape, detect).get("polymarket")
+    if taped is not None:
+        return {"price": taped, "source": "last_trade"}
+    rows, err = _condition_trades(info.get("condition"))
+    traded = _trade_price(rows, info.get("token"), info.get("away_token"), detect, False)
+    if traded is not None:
+        return {"price": traded, "source": "last_trade"}
+    if now - detect <= BEFORE_BOOK_SECONDS:
+        live = _book_quote(info.get("token"))
+        if live.get("price") is not None:
+            return live
+        return {"reason": live.get("reason") or err or "no polymarket price before the goal"}
+    if err:
+        return {"reason": f"trades {err}"}
+    return {"reason": "no trade at or before the goal"}
+
+
+def after_quote(info, tape, detect, now) -> dict:
+    """Price after the goal. Ask, then mid, then a trade that printed after it."""
+    live = _book_quote(info.get("token"))
+    if live.get("source") in ("ask", "mid"):
+        return live
+    horizon = max(1, int(now) - int(detect))
+    taped = _first_after(tape, detect, horizon).get("polymarket")
+    if taped is not None:
+        return {"price": taped, "source": "last_trade"}
+    rows, err = _condition_trades(info.get("condition"))
+    traded = _trade_price(rows, info.get("token"), info.get("away_token"), detect, True)
+    if traded is not None:
+        return {"price": traded, "source": "last_trade"}
+    if live.get("reason"):
+        return {"reason": live["reason"]}
+    if err:
+        return {"reason": f"trades {err}"}
+    return {"reason": "no post-goal ask, mid, or trade"}
+
+
+def _ready(goal, key, now, gap) -> bool:
+    meta = goal.setdefault("polymarket_capture", {})
+    last = meta.get(key) or 0
+    if now - float(last) < gap:
+        return False
+    meta[key] = int(now)
+    return True
+
+
+def _apply_before(goal, info, tape, detect, now, final: bool) -> None:
+    result = before_quote(info, tape, detect, now)
+    if result.get("price") is not None:
+        goal["polymarket_before"] = result["price"]
+        goal["polymarket_before_source"] = result["source"]
+        goal.pop("polymarket_before_reason", None)
+        prices = goal.setdefault("prices_before", {})
+        if isinstance(prices, dict) and prices.get("polymarket") is None:
+            prices["polymarket"] = result["price"]
+        return
+    if final:
+        goal["polymarket_before"] = None
+        goal["polymarket_before_reason"] = result.get("reason") or "no polymarket price before the goal"
+
+
+def _apply_after(goal, info, tape, detect, now, final: bool) -> None:
+    result = after_quote(info, tape, detect, now)
+    if result.get("source") in ("ask", "mid"):
+        goal["polymarket_after"] = result["price"]
+        goal["polymarket_after_source"] = result["source"]
+        goal.pop("polymarket_after_reason", None)
+        return
+    if result.get("source") == "last_trade" and goal.get("polymarket_after_source") not in ("ask", "mid"):
+        goal["polymarket_after"] = result["price"]
+        goal["polymarket_after_source"] = "last_trade"
+        goal.pop("polymarket_after_reason", None)
+        return
+    if final and goal.get("polymarket_after") is None:
+        goal["polymarket_after"] = None
+        goal["polymarket_after_reason"] = result.get("reason") or "no post-goal ask, mid, or trade"
+
+
+def capture_goal_prices(log, now: float) -> None:
+    """Fill the Polymarket price around a goal. Does not touch a bet.
+
+    The tape only keeps three minutes of prints. Polymarket often has no
+    print in that window, so the old snapshot was null. This reads the
+    book, then the public trades, and retries until the goal event is due.
+    """
+    games = log.get("games") or {}
+    for goal in log.get("goals") or []:
+        detect = goal.get("detect_time")
+        if detect is None:
+            continue
+        try:
+            detect = int(detect)
+        except (TypeError, ValueError):
+            continue
+        if now < detect or now > detect + CAPTURE_LATE:
+            continue
+        try:
+            info = games.get(str(goal.get("game_id"))) or {}
+            tape = _tape(log, goal.get("game_id"))
+            final = now >= detect + GOAL_WAIT
+            if goal.get("polymarket_before") is None and not goal.get("polymarket_before_reason"):
+                if final or _ready(goal, "before", now, RETRY_GAP):
+                    _apply_before(goal, info, tape, detect, now, final)
+            if now >= detect + 60 and goal.get("polymarket_after_source") not in ("ask", "mid"):
+                if goal.get("polymarket_after_reason"):
+                    continue
+                if final or _ready(goal, "after", now, RETRY_GAP):
+                    _apply_after(goal, info, tape, detect, now, final)
+        except Exception as error:
+            print(f"webhook price capture failed: {error.__class__.__name__}", flush=True)
+
+
 def _tape(log, game_id):
     box = (log.get("fast_state") or {}).get(str(game_id)) or {}
     return box.get("tape") or []
@@ -270,19 +498,61 @@ def post_now(event: dict) -> int | None:
     return _post(_fit(event))
 
 
-def watcher_start(games: list) -> None:
-    global _started
-    if _started:
-        return
-    _started = True
+# Finished states. OFF and FINAL are the ones the slate feed uses.
+# OFFICIAL and OVER show up on the scoreboard after the horn.
+FINISHED = {"OFF", "FINAL", "OFFICIAL", "OVER"}
+
+
+def watcher_rows(games, now=None) -> list:
+    """Live games and ones that have not started. Finished games stay off.
+
+    The schedule is fetched by UTC date, and a final whose puck drop was
+    inside the last six hours stays on the grading list. After midnight
+    Eastern (05:00 UTC in December) that list is still yesterday's slate:
+    the games started after midnight UTC, so they look like today. The
+    start event does not list them. A game that is still live stays,
+    even when its slate date is already yesterday in the East.
+    """
+    import slate_due
+
+    slate = None if now is None else slate_due.slate_day(now)
     rows = []
     for game in games or []:
+        state = (game.get("gameState") or game.get("state") or "").upper()
+        if state in FINISHED:
+            continue
+        # A non-live game from the previous Eastern slate is not upcoming.
+        # A live game is, even when the date has rolled.
+        day = game.get("gameDate") or ""
+        if slate and day and day < slate and state not in slate_due.LIVE:
+            continue
+        start = game.get("startTimeUTC") or game.get("start")
+        if now is not None and start and state not in slate_due.LIVE:
+            try:
+                moment = datetime.fromisoformat(str(start).replace("Z", "+00:00")).timestamp()
+            except ValueError:
+                moment = None
+            if moment is not None and moment > now + slate_due.LEAD_SECONDS:
+                continue
         away = (game.get("awayTeam") or {}).get("abbrev") or game.get("away")
         home = (game.get("homeTeam") or {}).get("abbrev") or game.get("home")
         if not away or not home:
             continue
-        rows.append({"game": f"{away}@{home}", "start": game.get("startTimeUTC") or game.get("start")})
-    emit({"type": "watcher_start", "run_id": _run_id(), "sha": _sha(), "games": rows[:20]})
+        rows.append({"game": f"{away}@{home}", "start": start})
+    return rows
+
+
+def watcher_start(games: list, now=None) -> None:
+    global _started
+    if _started:
+        return
+    _started = True
+    emit({
+        "type": "watcher_start",
+        "run_id": _run_id(),
+        "sha": _sha(),
+        "games": watcher_rows(games, now)[:20],
+    })
 
 
 def watcher_stop(reason: str, games: list) -> None:
@@ -315,7 +585,7 @@ def error(where: str, message: str, game: str | None = None) -> None:
 
 
 def bet(row: dict) -> None:
-    emit({
+    event = {
         "type": "bet",
         "run_id": _run_id(),
         "sha": _sha(),
@@ -326,7 +596,14 @@ def bet(row: dict) -> None:
         "price": row.get("price"),
         "fair": row.get("fair"),
         "stake": row.get("stake"),
-    })
+    }
+    if "liquidity" in row:
+        event["liquidity"] = row.get("liquidity")
+    if row.get("fair_reason"):
+        event["fair_reason"] = row.get("fair_reason")
+    if row.get("liquidity_reason"):
+        event["liquidity_reason"] = row.get("liquidity_reason")
+    emit(event)
 
 
 def fade_run(opened: int, settled: int, misses: list) -> None:
@@ -503,8 +780,33 @@ def goal_event(log, goal, earlier=None) -> dict:
         if str(row.get("game_id")) == str(goal.get("game_id")) and not row.get("replay")
     ]
     alerts = log.get("alerts") or []
+    detect = int(goal.get("detect_time") or 0)
+    tape = _tape(log, goal.get("game_id"))
+    before_price = goal.get("polymarket_before")
+    before_source = goal.get("polymarket_before_source")
+    before_reason = goal.get("polymarket_before_reason")
+    if before_price is None and not before_reason:
+        before_price = (goal.get("prices_before") or {}).get("polymarket")
+        if before_price is None:
+            before_price = _last_before(tape, detect).get("polymarket")
+        if before_price is not None:
+            before_source = before_source or "last_trade"
+        else:
+            before_reason = "no polymarket trade on the tape"
+    after_price = goal.get("polymarket_after")
+    after_source = goal.get("polymarket_after_source")
+    after_reason = goal.get("polymarket_after_reason")
+    if after_price is None and not after_reason:
+        after_price = _first_after(tape, detect, GOAL_WAIT).get("polymarket")
+        if after_price is not None:
+            after_source = after_source or "last_trade"
+        else:
+            after_reason = "no polymarket trade in the 120 seconds after the goal"
     before = goal.get("prices_before") or {}
-    after = _first_after(_tape(log, goal.get("game_id")), int(goal.get("detect_time") or 0), GOAL_WAIT)
+    after = {
+        "polymarket": after_price,
+        "kalshi": _first_after(tape, detect, GOAL_WAIT).get("kalshi"),
+    }
     strategies = [_goal_alert_entry(goal, alerts)]
     for name in STRATEGIES:
         if name == "goal alert":
@@ -524,8 +826,12 @@ def goal_event(log, goal, earlier=None) -> dict:
         "goal_at": goal.get("goal_at"),
         "detect_at": goal.get("detect_at"),
         "lag_seconds": goal.get("delay_seconds"),
-        "polymarket_before": before.get("polymarket"),
-        "polymarket_after": after.get("polymarket"),
+        "polymarket_before": before_price,
+        "polymarket_before_source": before_source,
+        "polymarket_before_reason": before_reason,
+        "polymarket_after": after_price,
+        "polymarket_after_source": after_source,
+        "polymarket_after_reason": after_reason,
         "kalshi_before": before.get("kalshi"),
         "kalshi_after": after.get("kalshi"),
         "fair": _fair(goal, rows, alerts),
@@ -672,7 +978,8 @@ def tick(log, games, now: float) -> None:
     """Start, goals that are 120 seconds old, new bets, and logged errors."""
     try:
         _seed(log, now)
-        watcher_start(games)
+        watcher_start(games, now)
+        capture_goal_prices(log, now)
         _emit_goals(log, now)
         _emit_bets(log)
         _emit_logged_errors(log)

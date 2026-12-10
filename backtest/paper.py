@@ -399,7 +399,225 @@ def _public_bet(bet: dict) -> dict:
         "puck", "entry_yes", "entry_no", "fee", "close_yes",
         "home_goals", "away_goals", "covered", "profit", "clv", "status",
     )
-    return {key: bet.get(key) for key in keep}
+    row = {key: bet.get(key) for key in keep}
+    for key in (
+        "fair", "fair_source", "fair_reason",
+        "liquidity", "liquidity_source", "liquidity_reason",
+    ):
+        if key in bet:
+            row[key] = bet.get(key)
+    return row
+
+
+def fade_fair(home_price: float, side: str) -> float:
+    """No-side fair price at the opening faceoff. Logging only.
+
+    The ticket is still a flat $1 on No. This is the live model's chance
+    that the listed team does not win by 2 or more. The moneyline at the
+    same 24-hour mark sets the rate tilt. It does not pick the side.
+    """
+    import live
+    import paper_lines
+
+    strength = live.strength_for(float(home_price))
+    home_cover, away_cover = paper_lines.cover_probs(strength, 0, 0, 60.0, "1551")
+    cover = home_cover if side == "home" else away_cover
+    return round(1.0 - cover, 4)
+
+
+def entry_liquidity(trades, price, cutoff: int):
+    """Dollars printed within a cent of `price` in the hour before `cutoff`.
+
+    When that hour is empty, the size of the last matching print at or
+    before the cutoff is used. Returns (dollars, source) or (None, None).
+    """
+    if price is None:
+        return None, None
+    hour = 0.0
+    hour_hit = False
+    last = None
+    for trade in trades or []:
+        stamp = trade.get("t")
+        if stamp is None and trade.get("timestamp") is not None:
+            try:
+                stamp = int(trade["timestamp"])
+            except (TypeError, ValueError):
+                stamp = None
+        if stamp is None and trade.get("created_time"):
+            try:
+                stamp = _unix(str(trade["created_time"]))
+            except (TypeError, ValueError):
+                stamp = None
+        if stamp is None or int(stamp) > cutoff:
+            continue
+        stamp = int(stamp)
+        raw = trade.get("price")
+        if raw is None:
+            raw = trade.get("yes_price_dollars")
+        if raw is None:
+            raw = trade.get("p")
+        try:
+            px = float(raw)
+        except (TypeError, ValueError):
+            continue
+        if abs(px - float(price)) > 0.01 + 1e-9:
+            continue
+        size = trade.get("size")
+        if size is None:
+            size = trade.get("count_fp")
+        if size is None:
+            size = trade.get("count")
+        if size is None:
+            size = trade.get("s")
+        try:
+            dollars = float(size) * px
+        except (TypeError, ValueError):
+            continue
+        if stamp > cutoff - 3600:
+            hour += dollars
+            hour_hit = True
+        if last is None or stamp >= last[0]:
+            last = (stamp, dollars)
+    if hour_hit:
+        return round(hour, 2), "volume"
+    if last:
+        return round(last[1], 2), "last trade size"
+    return None, None
+
+
+def _moneyline_price(game, cutoff: int):
+    """Home moneyline at or before the 24-hour mark. (price, reason)."""
+    event = _poly_event(game)
+    if event:
+        market = polymarket.moneyline(event)
+        if market:
+            import download
+            home_name = (game.get("homeTeam") or {}).get("commonName", {}).get("default") or ""
+            away_name = (game.get("awayTeam") or {}).get("commonName", {}).get("default") or ""
+            token = download.home_token(market, home_name, away_name)
+            if token:
+                points = _poly_points(token, cutoff - 12 * 3600, cutoff + 60)
+                price = last_price(points, cutoff)
+                if price is not None:
+                    return price, None
+    date = game.get("gameDate") or ""
+    away = (game.get("awayTeam") or {}).get("abbrev")
+    home = (game.get("homeTeam") or {}).get("abbrev")
+    if date and away and home:
+        ticker = kalshi.ticker(date, away, home, home)
+        try:
+            price = _kalshi_yes(ticker, cutoff - 36 * 3600, cutoff + 60, cutoff)
+        except RuntimeError as error:
+            return None, str(error)[:160]
+        if price is not None:
+            return price, None
+    return None, "no moneyline at the 24-hour mark"
+
+
+def _spread_prints(game, bet, cutoff: int) -> list:
+    """Yes prints on the puck line. Empty when that book has none."""
+    if bet.get("book") == "kalshi":
+        import urllib.parse
+
+        team = bet["home"] if bet.get("side") == "home" else bet["away"]
+        ticker = f"KXNHLSPREAD-{_stamp(bet['date'], bet['away'], bet['home'])}-{kalshi.team_code(team)}2"
+        quoted = urllib.parse.quote(ticker)
+        payload = kalshi._get(
+            f"{kalshi.BASE}/markets/trades?ticker={quoted}&limit=1000&max_ts={cutoff}"
+        ) or {}
+        return [
+            {
+                "created_time": trade.get("created_time"),
+                "price": trade.get("yes_price_dollars"),
+                "size": trade.get("count_fp") if trade.get("count_fp") is not None else trade.get("count"),
+            }
+            for trade in payload.get("trades") or []
+        ]
+    event = _poly_event(game)
+    if not event:
+        return []
+    side, market = _choose_line(event.get("markets") or [], game["homeTeam"], game["awayTeam"])
+    if not market or side != bet.get("side"):
+        return []
+    condition = market.get("conditionId")
+    token = lines._token(market)
+    if not condition:
+        return []
+    payload = _read_json(
+        f"https://data-api.polymarket.com/v2/trades?condition={condition}&limit=200"
+    )
+    if not isinstance(payload, dict) or payload.get("error"):
+        detail = payload.get("error") if isinstance(payload, dict) else "trade list failed"
+        raise RuntimeError(str(detail))
+    rows = []
+    for trade in payload.get("data") or []:
+        price = trade.get("price")
+        traded = str(trade.get("token_id") or "")
+        if token and traded and traded != str(token):
+            try:
+                price = round(1.0 - float(price), 4)
+            except (TypeError, ValueError):
+                continue
+        rows.append({"t": trade.get("timestamp"), "price": price, "size": trade.get("size")})
+    return rows
+
+
+def _read_json(url: str):
+    import webhook
+    return webhook._read_json(url)
+
+
+def _stamp_fade(bet, game, puck: int) -> None:
+    """Write the model fair and the entry liquidity. The ticket is unchanged."""
+    cutoff = int(puck) - ENTRY_SECONDS
+    if bet.get("fair") is None and not bet.get("fair_reason"):
+        try:
+            price, why = _moneyline_price(game, cutoff)
+        except RuntimeError as error:
+            text = str(error)
+            if "HTTP" in text or "Could not reach" in text:
+                price, why = None, None
+            else:
+                price, why = None, text[:160]
+        if price is None:
+            if why:
+                bet["fair"] = None
+                bet["fair_reason"] = why
+        else:
+            bet["fair"] = fade_fair(price, bet.get("side") or "home")
+            bet["fair_source"] = "pregame cover model"
+            bet.pop("fair_reason", None)
+    if bet.get("liquidity") is None and not bet.get("liquidity_reason"):
+        try:
+            prints = _spread_prints(game, bet, cutoff)
+        except RuntimeError as error:
+            text = str(error)
+            if "HTTP" in text or "Could not reach" in text or text in ("not found",):
+                return
+            bet["liquidity"] = None
+            bet["liquidity_reason"] = text[:160]
+            return
+        dollars, source = entry_liquidity(prints, bet.get("entry_yes"), cutoff)
+        if dollars is None:
+            bet["liquidity"] = None
+            bet["liquidity_reason"] = "no trades at the entry price before the cutoff"
+        else:
+            bet["liquidity"] = dollars
+            bet["liquidity_source"] = source
+            bet.pop("liquidity_reason", None)
+
+
+def _maybe_stamp(bet, game, puck) -> None:
+    if bet.get("fair") is not None and bet.get("liquidity") is not None:
+        return
+    if bet.get("fair_reason") and (bet.get("liquidity") is not None or bet.get("liquidity_reason")):
+        return
+    if bet.get("liquidity_reason") and (bet.get("fair") is not None or bet.get("fair_reason")):
+        return
+    try:
+        _stamp_fade(bet, game, puck)
+    except Exception as error:
+        print(f"  fade quote failed: {error.__class__.__name__}", flush=True)
 
 
 def run(now: datetime | None = None) -> dict:
@@ -500,6 +718,7 @@ def run(now: datetime | None = None) -> dict:
                     by_id[key] = bet
                     opened += 1
                     existing = bet
+            _maybe_stamp(existing, game, puck)
             if existing.get("profit") is None and final and home_goals is not None and away_goals is not None:
                 _settle(existing, game, int(home_goals), int(away_goals), puck)
                 settled += 1
@@ -578,7 +797,10 @@ def run(now: datetime | None = None) -> dict:
                 "market": f"{row['book']} {row['side']} -1.5",
                 "side": "no",
                 "price": row.get("entry_no"),
-                "fair": None,
+                "fair": row.get("fair"),
+                "fair_reason": row.get("fair_reason"),
+                "liquidity": row.get("liquidity"),
+                "liquidity_reason": row.get("liquidity_reason"),
                 "stake": 1,
             })
         webhook.fade_run(

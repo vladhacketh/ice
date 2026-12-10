@@ -14,12 +14,23 @@ import sys
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 LEAD_SECONDS = 10 * 60
 LOOKBACK_SECONDS = 6 * 3600
 LIVE = {"LIVE", "CRIT"}
 FINAL = {"OFF", "FINAL"}
+EASTERN = ZoneInfo("America/New_York")
 USER_AGENT = "Mozilla/5.0 (compatible; ICE/0.1; +https://github.com/vladhacketh/ice)"
+
+
+def slate_day(now: float) -> str:
+    """The NHL slate date. The league day rolls at midnight Eastern, not UTC.
+
+    A puck drop at 00:30 UTC is still the previous Eastern date. In
+    December, midnight Eastern is 05:00 UTC, which is the next slate.
+    """
+    return datetime.fromtimestamp(now, EASTERN).date().isoformat()
 
 
 def due_state(state: str, start: float, now: float) -> bool:
