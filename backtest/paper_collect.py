@@ -56,7 +56,14 @@ REST = "rested visitor"
 REST_FROM = "2026-12-10"
 SUN = "sunday home"
 SUN_FROM = "2026-12-10"
-SEED = {INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405, REST: 9406, SUN: 9407}
+WED = "wednesday visitor"
+FRI = "friday visitor"
+WED_FROM = "2026-12-10"
+FRI_FROM = "2026-12-10"
+SEED = {
+    INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405,
+    REST: 9406, SUN: 9407, WED: 9408, FRI: 9409,
+}
 
 ZONES = {
     "ANA": "America/Los_Angeles", "BOS": "America/New_York", "BUF": "America/New_York",
@@ -144,6 +151,26 @@ SUN_TEXT = (
     "fee. A game that has already started is not backfilled. One bet a game. There is no "
     "stale-price gate on this row. A game that is also a stale travel row, a road "
     "back-to-back, or a home dog is logged under each name, and each row says so."
+)
+
+WED_TEXT = (
+    "On Wednesday, buy the visitor at the 15-minute Kalshi ask. The ask has to be between "
+    "5 and 95 cents and no more than 6 cents above the last trade. A quote older than "
+    "15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not "
+    "above it, with $25 trading there inside 120 seconds. The fee is the published taker "
+    "fee. A game that has already started is not backfilled. One bet a game. There is no "
+    "stale-price gate on this row. A game that is also a rested visitor is logged under "
+    "both names, and each row says so."
+)
+
+FRI_TEXT = (
+    "On Friday, buy the visitor at the 15-minute Kalshi ask. The ask has to be between "
+    "5 and 95 cents and no more than 6 cents above the last trade. A quote older than "
+    "15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not "
+    "above it, with $25 trading there inside 120 seconds. The fee is the published taker "
+    "fee. A game that has already started is not backfilled. One bet a game. There is no "
+    "stale-price gate on this row. A game that is also a rested visitor is logged under "
+    "both names, and each row says so."
 )
 
 
@@ -936,6 +963,49 @@ def sunday_home_decision(game, now: int):
     return _fill_home_open(base, ticker, base["action"])
 
 
+def _slate_weekday(date: str):
+    try:
+        return datetime.strptime(str(date), "%Y-%m-%d").weekday()
+    except ValueError:
+        return None
+
+
+def is_wednesday_slate(date: str) -> bool:
+    return _slate_weekday(date) == 2
+
+
+def is_friday_slate(date: str) -> bool:
+    return _slate_weekday(date) == 4
+
+
+def _visitor_day_decision(game, now: int, suffix: str, strategy: str, from_date: str, on_day, reason: str):
+    """Buy the visitor at 15 minutes on one weekday. No stale-price gate."""
+    base = _pregame_base(game, now, suffix, strategy)
+    if base is None:
+        return None
+    base["side"] = "away"
+    base["replay"] = str(base["date"]) < from_date
+    if not on_day(base["date"]):
+        base["reason"] = reason
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["away"])
+    return _fill_visitor(base, ticker, base["action"])
+
+
+def wednesday_visitor_decision(game, now: int):
+    """The Wednesday visitor at 15 minutes, or None outside that window."""
+    return _visitor_day_decision(
+        game, now, "wednesday-visitor", WED, WED_FROM, is_wednesday_slate, "not a Wednesday",
+    )
+
+
+def friday_visitor_decision(game, now: int):
+    """The Friday visitor at 15 minutes, or None outside that window."""
+    return _visitor_day_decision(
+        game, now, "friday-visitor", FRI, FRI_FROM, is_friday_slate, "not a Friday",
+    )
+
+
 def rested_visitor_decision(game, now: int):
     """The rested visitor at 15 minutes, or None outside that window."""
     base = _pregame_base(game, now, "rested-visitor", REST)
@@ -1029,6 +1099,15 @@ def _stamp_with_sunday(travel_row, road_row, dog_row, sun_row) -> bool:
     return True
 
 
+def _stamp_same_side(left, right, left_name: str, right_name: str) -> bool:
+    """Name two visitor rows that fired on one game. Do not drop either row."""
+    if not _fired(left) or not _fired(right):
+        return False
+    _add_also(left, right_name)
+    _add_also(right, left_name)
+    return True
+
+
 def travel_on_fade(log, games, now: int) -> int:
     """Add the pregame rows inside the 15-minute window. Does not backfill."""
     travel_rows = log.setdefault("travel", [])
@@ -1036,11 +1115,15 @@ def travel_on_fade(log, games, now: int) -> int:
     dog_rows = log.setdefault("home_dog", [])
     rest_rows = log.setdefault("rested_visitor", [])
     sun_rows = log.setdefault("sunday_home", [])
+    wed_rows = log.setdefault("wednesday_visitor", [])
+    fri_rows = log.setdefault("friday_visitor", [])
     travel_by = {row.get("id"): row for row in travel_rows}
     road_by = {row.get("id"): row for row in road_rows}
     dog_by = {row.get("id"): row for row in dog_rows}
     rest_by = {row.get("id"): row for row in rest_rows}
     sun_by = {row.get("id"): row for row in sun_rows}
+    wed_by = {row.get("id"): row for row in wed_rows}
+    fri_by = {row.get("id"): row for row in fri_rows}
     opened = 0
     for game in games or []:
         travel_key = f"{game.get('id')}:travel"
@@ -1048,11 +1131,15 @@ def travel_on_fade(log, games, now: int) -> int:
         dog_key = f"{game.get('id')}:home-dog"
         rest_key = f"{game.get('id')}:rested-visitor"
         sun_key = f"{game.get('id')}:sunday-home"
+        wed_key = f"{game.get('id')}:wednesday-visitor"
+        fri_key = f"{game.get('id')}:friday-visitor"
         travel_row = travel_by.get(travel_key)
         road_row = road_by.get(road_key)
         dog_row = dog_by.get(dog_key)
         rest_row = rest_by.get(rest_key)
         sun_row = sun_by.get(sun_key)
+        wed_row = wed_by.get(wed_key)
+        fri_row = fri_by.get(fri_key)
         if travel_row is None:
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
@@ -1083,13 +1170,29 @@ def travel_on_fade(log, games, now: int) -> int:
                 sun_rows.append(sun_row)
                 sun_by[sun_key] = sun_row
                 opened += 1
+        if wed_row is None:
+            wed_row = wednesday_visitor_decision(game, int(now))
+            if wed_row is not None:
+                wed_rows.append(wed_row)
+                wed_by[wed_key] = wed_row
+                opened += 1
+        if fri_row is None:
+            fri_row = friday_visitor_decision(game, int(now))
+            if fri_row is not None:
+                fri_rows.append(fri_row)
+                fri_by[fri_key] = fri_row
+                opened += 1
         _stamp_with_dog(travel_row, road_row, dog_row)
         _stamp_with_sunday(travel_row, road_row, dog_row, sun_row)
+        _stamp_same_side(rest_row, wed_row, REST, WED)
+        _stamp_same_side(rest_row, fri_row, REST, FRI)
     settle_travel(log, games)
     settle_road(log, games)
     settle_home_dog(log, games)
     settle_rested_visitor(log, games)
     settle_sunday_home(log, games)
+    settle_wednesday_visitor(log, games)
+    settle_friday_visitor(log, games)
     return opened
 
 
@@ -1315,6 +1418,60 @@ def settle_sunday_home(log, games) -> int:
         "roi_high": money["roi_high"],
     }
     return graded
+
+
+def _settle_away(log, games, key: str, seed: int) -> int:
+    """Grade a visitor moneyline. The home side of that game is a different row."""
+    import alert
+
+    by_id = {}
+    for game in games or []:
+        by_id[game.get("id")] = game
+        by_id[str(game.get("id"))] = game
+    graded = 0
+    for row in log.get(key) or []:
+        if row.get("status") != "open" or not row.get("filled") or row.get("price") is None:
+            if row.get("reason") and row.get("status") == "open" and not row.get("filled"):
+                row["status"] = "closed"
+            continue
+        game = by_id.get(row.get("game_id"))
+        if not game or (game.get("gameState") or "") not in alert.FINAL_STATES:
+            continue
+        home = alert._score(game.get("homeTeam"))
+        away = alert._score(game.get("awayTeam"))
+        if home is None or away is None:
+            continue
+        row["won"] = bool(away > home)
+        row["home_goals"] = home
+        row["away_goals"] = away
+        row["profit"] = round(evaluate._bet_profit(row["price"], row["won"]) - float(row.get("fee") or 0.0), 4)
+        row["status"] = "settled"
+        graded += 1
+    rows = [row for row in (log.get(key) or []) if not row.get("replay")]
+    bets = [row for row in rows if row.get("bet")]
+    profits = [row["profit"] for row in bets if row.get("status") == "settled" and row.get("profit") is not None]
+    money = strategies._money(profits, None, seed)
+    log[key + "_summary"] = {
+        "decisions": len(rows),
+        "bets": len(bets),
+        "fills": sum(1 for row in rows if row.get("filled")),
+        "no_fills": sum(1 for row in rows if not row.get("filled")),
+        "open": sum(1 for row in bets if row.get("status") == "open"),
+        "settled": len(profits),
+        "shared": sum(1 for row in rows if row.get("also")),
+        "roi": money["roi"],
+        "roi_low": money["roi_low"],
+        "roi_high": money["roi_high"],
+    }
+    return graded
+
+
+def settle_wednesday_visitor(log, games) -> int:
+    return _settle_away(log, games, "wednesday_visitor", SEED[WED])
+
+
+def settle_friday_visitor(log, games) -> int:
+    return _settle_away(log, games, "friday_visitor", SEED[FRI])
 
 
 def _situation_timeline(pbp: dict) -> dict:
@@ -1630,6 +1787,8 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("home_dog", [])
     log.setdefault("rested_visitor", [])
     log.setdefault("sunday_home", [])
+    log.setdefault("wednesday_visitor", [])
+    log.setdefault("friday_visitor", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1667,6 +1826,10 @@ def report(log) -> None:
         _print_summary(REST, log.get("rested_visitor_summary") or {})
     if log.get("sunday_home_summary"):
         _print_summary(SUN, log.get("sunday_home_summary") or {})
+    if log.get("wednesday_visitor_summary"):
+        _print_summary(WED, log.get("wednesday_visitor_summary") or {})
+    if log.get("friday_visitor_summary"):
+        _print_summary(FRI, log.get("friday_visitor_summary") or {})
 
 
 def report_travel(log) -> None:
@@ -1675,6 +1838,8 @@ def report_travel(log) -> None:
     _print_summary(DOG, log.get("home_dog_summary") or {})
     _print_summary(REST, log.get("rested_visitor_summary") or {})
     _print_summary(SUN, log.get("sunday_home_summary") or {})
+    _print_summary(WED, log.get("wednesday_visitor_summary") or {})
+    _print_summary(FRI, log.get("friday_visitor_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -1918,6 +2083,12 @@ def self_check() -> None:
         raise RuntimeError("The Sunday slate check moved.")
     if SUN_FROM != "2026-12-10" or SEED[SUN] != 9407:
         raise RuntimeError("The Sunday-home freeze moved.")
+    if not is_wednesday_slate("2025-10-08") or is_wednesday_slate("2025-10-07"):
+        raise RuntimeError("The Wednesday slate check moved.")
+    if not is_friday_slate("2025-10-10") or is_friday_slate("2025-10-08"):
+        raise RuntimeError("The Friday slate check moved.")
+    if WED_FROM != "2026-12-10" or FRI_FROM != "2026-12-10" or SEED[WED] != 9408 or SEED[FRI] != 9409:
+        raise RuntimeError("A weekday-visitor freeze moved.")
 
 
 if __name__ == "__main__":

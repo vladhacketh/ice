@@ -389,6 +389,8 @@ def _load() -> dict:
     payload.setdefault("home_dog", [])
     payload.setdefault("rested_visitor", [])
     payload.setdefault("sunday_home", [])
+    payload.setdefault("wednesday_visitor", [])
+    payload.setdefault("friday_visitor", [])
     payload["rules"] = RULES_PLAIN
     payload["frozen_on"] = TRACK_FROM.date().isoformat()
     return payload
@@ -770,6 +772,10 @@ def run(now: datetime | None = None) -> dict:
         "rested_visitor_summary": log.get("rested_visitor_summary") or {},
         "sunday_home": log.get("sunday_home") or [],
         "sunday_home_summary": log.get("sunday_home_summary") or {},
+        "wednesday_visitor": log.get("wednesday_visitor") or [],
+        "wednesday_visitor_summary": log.get("wednesday_visitor_summary") or {},
+        "friday_visitor": log.get("friday_visitor") or [],
+        "friday_visitor_summary": log.get("friday_visitor_summary") or {},
     }
     try:
         import paper_collect
@@ -781,6 +787,8 @@ def run(now: datetime | None = None) -> dict:
             "home dog": paper_collect.DOG_TEXT,
             "rested visitor": paper_collect.REST_TEXT,
             "sunday home": paper_collect.SUN_TEXT,
+            "wednesday visitor": paper_collect.WED_TEXT,
+            "friday visitor": paper_collect.FRI_TEXT,
         }
     except Exception:
         if log.get("collect_rules"):
