@@ -226,3 +226,31 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: On Tuesday, buy the home team at the 15-minute Kalshi ask.
 
 No round-9 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 10
+
+Appended on 10 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. Thursday here buys the visitor. The Thursday home side was a different bet. November is not October. Three days is the visitor only. The earlier three-day rule bought the home club, and this one has no stale-price gate. A one-goal lead at the second horn buys the leader. The two-goal lead and the first-period leader are different rules. A tie at the first horn buys the home team with no model. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| On Thursday, buy the visitor at the 15-minute Kalshi ask. | 166 / 0.99 | 80-86 | -1.4% | -15.7% to +13.4% | +0.0c | 67 / 0.97 | 30-37 | -13.1% | -35.4% to +9.4% | +0.1c | 337 |  |
+| In November, buy the home team at the 15-minute Kalshi ask. | 104 / 0.62 | 52-52 | -9.3% | -25.8% to +5.8% | -0.1c | 153 / 2.22 | 70-83 | -21.5% | -34.0% to -8.3% | -0.1c | 261 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor last played at least three days earlier. | 167 / 1.00 | 86-81 | +1.8% | -11.7% to +16.2% | +0.0c | 104 / 1.51 | 57-47 | +6.7% | -10.3% to +22.3% | -0.1c | 312 | proven |
+| At the end of the second period, when one team leads by exactly one goal, plus the detection delay, buy that team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 291 / 1.74 | 234-57 | +5.6% | +0.1% to +10.5% | -0.1c | 108 / 1.57 | 81-27 | -1.3% | -10.2% to +7.8% | -0.2c | 80 |  |
+| At the end of the first period, when the score is tied, plus the detection delay, buy the home team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 315 / 1.89 | 166-149 | -5.1% | -14.0% to +3.6% | +0.0c | 121 / 1.75 | 58-63 | -11.2% | -26.3% to +3.8% | -0.1c | 251 |  |
+
+## What to freeze after round 10
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: At the end of the second period, when one team leads by exactly one goal, plus the detection delay, buy that team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds.
+
+The clock was inside 08:00 to 20:00 UTC on 10 December 2026, and no NHL game was in progress, so a pass here is frozen as a live paper row.
+
+1 round-10 rule(s) cleared the looser bar. They are paper rows, not a claim the backtest was proven.
+
+proven. 2025/26 return +1.8% on 167 bets. 2026/27 return +6.7% on 104 bets. It would not have cleared the old bar.
+
+Buy the visitor at the 15-minute Kalshi ask when the visitor last played at least three days earlier.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
