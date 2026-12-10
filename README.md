@@ -171,6 +171,18 @@ The action time is 15 minutes before the scheduled puck drop. The watcher writes
 
 The strategy name is `rested visitor`. Rows are in `paper/log.json` under `rested_visitor`. The nightly tally prints this name on its own.
 
+## Sunday home
+
+Frozen on 10 December 2026, before that night's games, and before this name had a live bet. This row is paper only. It is not a claim that the backtest was proven. It collects live fills. It does not change the puck-line fade, the intermission moneyline, the stale travel row, the road back-to-back, the power play, the home dog, or the rested visitor. Nothing is sent and no order is placed. The tally starts at zero. Dates before 10 December 2026 are not part of it.
+
+On Sunday, buy the home team at the 15-minute Kalshi ask. The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the published taker fee. A game that has already started is not backfilled. One bet a game.
+
+The action time is 15 minutes before the scheduled puck drop. The watcher writes the row when it is awake in that window, because the fade job is often asleep then. The fade job writes the same row when it runs inside the window. A second pass does not add a second row. Monday through Saturday is not a bet. There is no stale-price gate on this row.
+
+A game that is also a stale travel row, a road back-to-back, or a home dog is logged under each name. Each row says the other rule fired on that game. Those rows buy the home side too, so the nightly tally says how many games are in more than one of them. The rested visitor buys the other side and is not named on this row.
+
+The strategy name is `sunday home`. Rows are in `paper/log.json` under `sunday_home`. The nightly tally prints this name on its own.
+
 ## Power play
 
 Frozen on 9 December 2026, before that night's games, and before this name had a live bet. This row is paper only. It is not a claim that the backtest was proven. It collects live fills. It does not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the wave 10 rows, the fast goal, the fast goal at confirm, the intermission moneyline, or the stale travel row. Nothing is sent and no order is placed. The tally starts at zero. Dates before 9 December 2026 are not part of it.

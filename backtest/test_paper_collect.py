@@ -128,6 +128,7 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.road_decision(game, now) is None, "a started road back-to-back was backfilled")
     check(paper_collect.home_dog_decision(game, now) is None, "a started home dog was backfilled")
     check(paper_collect.rested_visitor_decision(game, now) is None, "a started rested visitor was backfilled")
+    check(paper_collect.sunday_home_decision(game, now) is None, "a started Sunday home was backfilled")
 
 
 def test_rested_visitor_needs_three_days():
@@ -140,6 +141,29 @@ def test_rested_visitor_needs_three_days():
     check(paper_collect.SEED[paper_collect.REST] == 9406, "the rested visitor seed moved")
 
 
+def test_sunday_home_is_sunday_only():
+    check(paper_collect.is_sunday_slate("2025-10-12") is True, "12 Oct 2025 was not a Sunday")
+    check(paper_collect.is_sunday_slate("2025-10-07") is False, "7 Oct 2025 was called a Sunday")
+    check(paper_collect.SUN_FROM == "2026-12-10", "the Sunday home start date moved")
+    check(paper_collect.SEED[paper_collect.SUN] == 9407, "the Sunday home seed moved")
+    travel = {"filled": True, "reason": None, "also": "road b2b"}
+    road = {"filled": True, "reason": None, "also": "stale travel"}
+    dog = {"reason": "home ask is outside 20 to 40 cents", "filled": False}
+    sun = {"filled": True, "reason": None}
+    check(paper_collect._stamp_with_sunday(travel, road, dog, sun) is True, "Sunday was not named on the home rows")
+    check(travel["also"] == "road b2b, sunday home", "travel did not keep the road name and add Sunday")
+    check(road["also"] == "stale travel, sunday home", "road did not keep the travel name and add Sunday")
+    check("also" not in dog, "a home dog that did not fire was named")
+    check(sun["also"] == "stale travel, road b2b", "Sunday did not name the home rows that fired")
+    paper_collect._stamp_with_sunday(travel, road, dog, sun)
+    check(travel["also"] == "road b2b, sunday home", "a second pass added Sunday twice")
+    check(sun["also"] == "stale travel, road b2b", "a second pass added the home rows twice")
+    quiet = {"reason": "not a Sunday", "filled": False}
+    lone = {"filled": True, "reason": None}
+    check(paper_collect._stamp_with_sunday(lone, dog, dog, quiet) is False, "a non-Sunday was stamped")
+    check("also" not in lone, "a non-Sunday named another row")
+
+
 if __name__ == "__main__":
     test_action_is_the_detection()
     test_fill_does_not_use_the_detection_print()
@@ -149,4 +173,5 @@ if __name__ == "__main__":
     test_home_dog_rejects_an_ask_above_40_cents()
     test_a_started_game_is_not_backfilled()
     test_rested_visitor_needs_three_days()
+    test_sunday_home_is_sunday_only()
     print("paper collect checks passed")
