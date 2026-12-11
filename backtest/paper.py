@@ -779,6 +779,8 @@ def run(now: datetime | None = None) -> dict:
         "wednesday_visitor_summary": log.get("wednesday_visitor_summary") or {},
         "friday_visitor": log.get("friday_visitor") or [],
         "friday_visitor_summary": log.get("friday_visitor_summary") or {},
+        "slate_visitor": log.get("slate_visitor") or [],
+        "slate_visitor_summary": log.get("slate_visitor_summary") or {},
     }
     try:
         import paper_collect
@@ -792,6 +794,7 @@ def run(now: datetime | None = None) -> dict:
             "sunday home": paper_collect.SUN_TEXT,
             "wednesday visitor": paper_collect.WED_TEXT,
             "friday visitor": paper_collect.FRI_TEXT,
+            "slate visitor": paper_collect.SLATE_TEXT,
         }
     except Exception:
         if log.get("collect_rules"):

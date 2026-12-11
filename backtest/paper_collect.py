@@ -58,11 +58,13 @@ SUN = "sunday home"
 SUN_FROM = "2026-12-10"
 WED = "wednesday visitor"
 FRI = "friday visitor"
+SLATE = "slate visitor"
 WED_FROM = "2026-12-10"
 FRI_FROM = "2026-12-10"
+SLATE_FROM = "2026-12-11"
 SEED = {
     INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405,
-    REST: 9406, SUN: 9407, WED: 9408, FRI: 9409,
+    REST: 9406, SUN: 9407, WED: 9408, FRI: 9409, SLATE: 9410,
 }
 
 ZONES = {
@@ -171,6 +173,17 @@ FRI_TEXT = (
     "fee. A game that has already started is not backfilled. One bet a game. There is no "
     "stale-price gate on this row. A game that is also a rested visitor is logged under "
     "both names, and each row says so."
+)
+
+SLATE_TEXT = (
+    "Buy the visitor at the 15-minute Kalshi ask when the scheduled faceoff is at or after "
+    "00:00 UTC and before 02:00 UTC. That is the 7:00 PM Eastern slate. The ask has to be "
+    "between 5 and 95 cents and no more than 6 cents above the last trade. A quote older "
+    "than 15 minutes is skipped. The fill is a later taker buy within a cent of that ask, "
+    "not above it, with $25 trading there inside 120 seconds. The fee is the published "
+    "taker fee. A game that has already started is not backfilled. One bet a game. There "
+    "is no stale-price gate on this row. A game that is also a rested visitor, a Wednesday "
+    "visitor, or a Friday visitor is logged under each name, and each row says so."
 )
 
 
@@ -1006,6 +1019,26 @@ def friday_visitor_decision(game, now: int):
     )
 
 
+def is_main_slate(puck: int) -> bool:
+    """00:00 to 02:00 UTC. That is the 7:00 PM Eastern slate."""
+    hour = datetime.fromtimestamp(int(puck), timezone.utc).hour
+    return hour < 2
+
+
+def slate_visitor_decision(game, now: int):
+    """The 7:00 PM Eastern visitor at 15 minutes, or None outside that window."""
+    base = _pregame_base(game, now, "slate-visitor", SLATE)
+    if base is None:
+        return None
+    base["side"] = "away"
+    base["replay"] = str(base["date"]) < SLATE_FROM
+    if not is_main_slate(base["puck"]):
+        base["reason"] = "not the 7:00 PM Eastern slate"
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["away"])
+    return _fill_visitor(base, ticker, base["action"])
+
+
 def rested_visitor_decision(game, now: int):
     """The rested visitor at 15 minutes, or None outside that window."""
     base = _pregame_base(game, now, "rested-visitor", REST)
@@ -1117,6 +1150,7 @@ def travel_on_fade(log, games, now: int) -> int:
     sun_rows = log.setdefault("sunday_home", [])
     wed_rows = log.setdefault("wednesday_visitor", [])
     fri_rows = log.setdefault("friday_visitor", [])
+    slate_rows = log.setdefault("slate_visitor", [])
     travel_by = {row.get("id"): row for row in travel_rows}
     road_by = {row.get("id"): row for row in road_rows}
     dog_by = {row.get("id"): row for row in dog_rows}
@@ -1124,6 +1158,7 @@ def travel_on_fade(log, games, now: int) -> int:
     sun_by = {row.get("id"): row for row in sun_rows}
     wed_by = {row.get("id"): row for row in wed_rows}
     fri_by = {row.get("id"): row for row in fri_rows}
+    slate_by = {row.get("id"): row for row in slate_rows}
     opened = 0
     for game in games or []:
         travel_key = f"{game.get('id')}:travel"
@@ -1133,6 +1168,7 @@ def travel_on_fade(log, games, now: int) -> int:
         sun_key = f"{game.get('id')}:sunday-home"
         wed_key = f"{game.get('id')}:wednesday-visitor"
         fri_key = f"{game.get('id')}:friday-visitor"
+        slate_key = f"{game.get('id')}:slate-visitor"
         travel_row = travel_by.get(travel_key)
         road_row = road_by.get(road_key)
         dog_row = dog_by.get(dog_key)
@@ -1140,6 +1176,7 @@ def travel_on_fade(log, games, now: int) -> int:
         sun_row = sun_by.get(sun_key)
         wed_row = wed_by.get(wed_key)
         fri_row = fri_by.get(fri_key)
+        slate_row = slate_by.get(slate_key)
         if travel_row is None:
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
@@ -1182,10 +1219,19 @@ def travel_on_fade(log, games, now: int) -> int:
                 fri_rows.append(fri_row)
                 fri_by[fri_key] = fri_row
                 opened += 1
+        if slate_row is None:
+            slate_row = slate_visitor_decision(game, int(now))
+            if slate_row is not None:
+                slate_rows.append(slate_row)
+                slate_by[slate_key] = slate_row
+                opened += 1
         _stamp_with_dog(travel_row, road_row, dog_row)
         _stamp_with_sunday(travel_row, road_row, dog_row, sun_row)
         _stamp_same_side(rest_row, wed_row, REST, WED)
         _stamp_same_side(rest_row, fri_row, REST, FRI)
+        _stamp_same_side(rest_row, slate_row, REST, SLATE)
+        _stamp_same_side(wed_row, slate_row, WED, SLATE)
+        _stamp_same_side(fri_row, slate_row, FRI, SLATE)
     settle_travel(log, games)
     settle_road(log, games)
     settle_home_dog(log, games)
@@ -1193,6 +1239,7 @@ def travel_on_fade(log, games, now: int) -> int:
     settle_sunday_home(log, games)
     settle_wednesday_visitor(log, games)
     settle_friday_visitor(log, games)
+    settle_slate_visitor(log, games)
     return opened
 
 
@@ -1472,6 +1519,10 @@ def settle_wednesday_visitor(log, games) -> int:
 
 def settle_friday_visitor(log, games) -> int:
     return _settle_away(log, games, "friday_visitor", SEED[FRI])
+
+
+def settle_slate_visitor(log, games) -> int:
+    return _settle_away(log, games, "slate_visitor", SEED[SLATE])
 
 
 def _situation_timeline(pbp: dict) -> dict:
@@ -1789,6 +1840,7 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("sunday_home", [])
     log.setdefault("wednesday_visitor", [])
     log.setdefault("friday_visitor", [])
+    log.setdefault("slate_visitor", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1830,6 +1882,8 @@ def report(log) -> None:
         _print_summary(WED, log.get("wednesday_visitor_summary") or {})
     if log.get("friday_visitor_summary"):
         _print_summary(FRI, log.get("friday_visitor_summary") or {})
+    if log.get("slate_visitor_summary"):
+        _print_summary(SLATE, log.get("slate_visitor_summary") or {})
 
 
 def report_travel(log) -> None:
@@ -1840,6 +1894,7 @@ def report_travel(log) -> None:
     _print_summary(SUN, log.get("sunday_home_summary") or {})
     _print_summary(WED, log.get("wednesday_visitor_summary") or {})
     _print_summary(FRI, log.get("friday_visitor_summary") or {})
+    _print_summary(SLATE, log.get("slate_visitor_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -1954,7 +2009,7 @@ def dry_run_power() -> int:
     return failures
 
 
-SLATE = (("DET", "NJD"), ("TOR", "DAL"), ("SJS", "LAK"))
+ROAD_SAMPLE = (("DET", "NJD"), ("TOR", "DAL"), ("SJS", "LAK"))
 
 
 def _schedule_view(game) -> dict:
@@ -1998,11 +2053,11 @@ def dry_run_road(now: datetime | None = None) -> int:
     for game in paper._schedule_days(now):
         away = (game.get("awayTeam") or {}).get("abbrev")
         home = (game.get("homeTeam") or {}).get("abbrev")
-        if (away, home) in SLATE:
+        if (away, home) in ROAD_SAMPLE:
             found[(away, home)] = game
     print(f"Road back-to-back dry run at {now.isoformat()}")
     missing = 0
-    for away, home in SLATE:
+    for away, home in ROAD_SAMPLE:
         game = found.get((away, home))
         if game is None:
             missing += 1
@@ -2089,6 +2144,12 @@ def self_check() -> None:
         raise RuntimeError("The Friday slate check moved.")
     if WED_FROM != "2026-12-10" or FRI_FROM != "2026-12-10" or SEED[WED] != 9408 or SEED[FRI] != 9409:
         raise RuntimeError("A weekday-visitor freeze moved.")
+    seven = int(datetime(2026, 12, 12, 0, 30, tzinfo=timezone.utc).timestamp())
+    nine = int(datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc).timestamp())
+    if not is_main_slate(seven) or is_main_slate(nine):
+        raise RuntimeError("The 7:00 PM Eastern window moved.")
+    if SLATE_FROM != "2026-12-11" or SEED[SLATE] != 9410:
+        raise RuntimeError("The slate-visitor freeze moved.")
 
 
 if __name__ == "__main__":
