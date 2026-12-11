@@ -11714,6 +11714,95 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched EDM at BUF, ANA at MTL, VGK at OTT, BOS at TBL, PIT at FLA, CGY at NYI, MIN at CBJ, CHI at WPG. New goals: 1. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-11T05:25:07Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 1,
+      "games": [
+        {
+          "id": 2026020499,
+          "away": "EDM",
+          "home": "BUF",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020500,
+          "away": "ANA",
+          "home": "MTL",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020501,
+          "away": "VGK",
+          "home": "OTT",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020502,
+          "away": "BOS",
+          "home": "TBL",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020503,
+          "away": "PIT",
+          "home": "FLA",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020504,
+          "away": "CGY",
+          "home": "NYI",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020505,
+          "away": "MIN",
+          "home": "CBJ",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020506,
+          "away": "CHI",
+          "home": "WPG",
+          "state": "OFF",
+          "start": "2026-12-11T00:00:00Z"
+        },
+        {
+          "id": 2026020507,
+          "away": "STL",
+          "home": "UTA",
+          "state": "OFF",
+          "start": "2026-12-11T02:00:00Z"
+        },
+        {
+          "id": 2026020508,
+          "away": "NSH",
+          "home": "VAN",
+          "state": "OFF",
+          "start": "2026-12-11T02:00:00Z"
+        },
+        {
+          "id": 2026020509,
+          "away": "WSH",
+          "home": "SEA",
+          "state": "FINAL",
+          "start": "2026-12-11T02:30:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (EDM at BUF, ANA at MTL, VGK at OTT, BOS at TBL, PIT at FLA, CGY at NYI, MIN at CBJ, CHI at WPG). No goal, so no detection delay."
     }
   ],
   "summary": {
@@ -131214,6 +131303,84 @@
         "our_price": null,
         "side": null
       }
+    },
+    {
+      "id": "2026020509:Period winner after a goal in periods 1-2:744",
+      "strategy": "Period winner after a goal in periods 1-2",
+      "game_id": 2026020509,
+      "away": "WSH",
+      "home": "SEA",
+      "date": "2026-12-10",
+      "event_at": "2026-12-11T04:21:37Z",
+      "detect_at": null,
+      "action_at": "2026-12-11T04:21:37Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 2,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no opening price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi",
+      "detected_at": "2026-12-11T04:22:08Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no opening price",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020509:Period winner after a goal P1-2 at detection:744",
+      "strategy": "Period winner after a goal P1-2 at detection",
+      "game_id": 2026020509,
+      "away": "WSH",
+      "home": "SEA",
+      "date": "2026-12-10",
+      "event_at": "2026-12-11T04:22:08Z",
+      "detect_at": "2026-12-11T04:22:08Z",
+      "action_at": "2026-12-11T04:22:08Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 2,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no opening price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": true,
+      "venue": "polymarket",
+      "detected_at": "2026-12-11T04:22:08Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no opening price",
+        "our_price": null,
+        "side": null
+      }
     }
   ],
   "edge_decided": {
@@ -141844,7 +142011,8 @@
         "606",
         "634",
         "707",
-        "721"
+        "721",
+        "744"
       ],
       "detect": [
         "76",
@@ -141852,7 +142020,8 @@
         "606",
         "634",
         "707",
-        "721"
+        "721",
+        "744"
       ],
       "jump_cursor": 1796966545,
       "jump_seen": {
@@ -141888,9 +142057,9 @@
       "roi": null
     },
     "Period winner after a goal in periods 1-2": {
-      "decisions": 147,
+      "decisions": 148,
       "bets": 3,
-      "no_fills": 144,
+      "no_fills": 145,
       "open": 0,
       "settled": 3,
       "roi": 0.4898
