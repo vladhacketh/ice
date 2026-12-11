@@ -524,3 +524,21 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 22
 
 No round-22 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 23
+
+Appended on 11 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. A previous game is one already played this season. Tonight's score is not in it. A season opener has no previous game. The visitor after a win is not the home team after a win. The home team after a loss is not the home team after a win. Two wins means the previous two games, not one. The pregame under has no 40 to 60 cent band. The earlier under required that band. Exactly one goal at the first horn is one goal in the game, not a one-goal lead and not a two-goal period. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor won its previous game this season. | 401 / 2.40 | 205-196 | -1.0% | -9.3% to +7.9% | +0.0c | 195 / 2.83 | 101-94 | -3.9% | -15.7% to +7.5% | -0.0c | 298 |  |
+| Buy the home team at the 15-minute Kalshi ask when the home team lost its previous game this season. | 389 / 2.33 | 199-190 | -8.0% | -16.1% to -0.2% | -0.0c | 164 / 2.38 | 92-72 | -1.3% | -13.5% to +10.8% | -0.0c | 253 |  |
+| Buy the home team at the 15-minute Kalshi ask when the home team won its previous two games this season. | 217 / 1.30 | 115-102 | -5.8% | -16.4% to +5.5% | -0.1c | 87 / 1.26 | 42-45 | -18.9% | -35.6% to -2.3% | +0.2c | 246 |  |
+| Fifteen minutes before faceoff, buy the Kalshi under (the no side of 6.5 when that market is listed, otherwise 5.5). | 110 / 0.66 | 49-61 | -19.5% | -35.0% to -5.2% | -0.7c | 78 / 1.13 | 35-43 | -18.9% | -36.9% to -0.2% | -0.7c | 245 |  |
+| At the end of the first period, when exactly one goal has been scored, plus the detection delay, buy the Kalshi under (6.5 when that market is listed, otherwise 5.5). Skip the horn when a goal was scored in the last 90 seconds. | 16 / 0.10 | 10-6 | -14.1% |  | +0.1c | 8 / 0.12 | 7-1 | +26.7% |  | -0.2c | 138 |  |
+
+## What to freeze after round 23
+
+No round-23 rule cleared the looser bar. Nothing further should be frozen from this round.
