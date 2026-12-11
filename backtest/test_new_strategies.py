@@ -130,6 +130,100 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round20_is_the_main_slate_not_the_tied_home_side():
+    from datetime import datetime, timezone
+    slate = int(datetime(2026, 12, 12, 0, 30, tzinfo=timezone.utc).timestamp())
+    late = int(datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc).timestamp())
+    early = int(datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc).timestamp())
+    assert ns.main_slate(slate) is True
+    assert ns.main_slate(late) is False
+    assert ns.main_slate(early) is False
+    assert ns.start_window(slate) is None
+    prior = []
+    for number in range(2, 20):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND20:
+        assert text not in seen
+    assert ns.ROUND20_SEEDS["slate_home"] == 11201
+    assert "visitor" in dict(ns.ROUND20)["p1_tied_away"]
+    assert "visitor" in dict(ns.ROUND20)["p2_tied_away"]
+
+
+def test_round19_windows_leave_out_the_main_slate():
+    from datetime import datetime, timezone
+    late = int(datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc).timestamp())
+    early = int(datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc).timestamp())
+    main_slate = int(datetime(2026, 12, 12, 0, 30, tzinfo=timezone.utc).timestamp())
+    six = int(datetime(2026, 12, 11, 23, 0, tzinfo=timezone.utc).timestamp())
+    assert ns.start_window(late) == "late"
+    assert ns.start_window(early) == "early"
+    assert ns.start_window(main_slate) is None
+    assert ns.start_window(six) is None
+    prior = []
+    for number in range(2, 19):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND19:
+        assert text not in seen
+    assert ns.ROUND19_SEEDS["late_away"] == 11101
+
+
+def test_round18_texts_are_not_already_scored():
+    prior = []
+    for number in range(2, 18):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND18:
+        assert text not in seen
+    assert ns.ROUND18_SEEDS["any_home"] == 11001
+    assert "division" not in dict(ns.ROUND18)["any_home"]
+    assert "visitor" not in dict(ns.ROUND18)["p2_home"]
+    assert "two or more" in dict(ns.ROUND18)["p1_lead2"]
+
+
+def test_round17_is_the_remaining_division_sides():
+    assert ns.in_division("COL", "Central") is True
+    assert ns.in_division("COL", "Pacific") is False
+    assert ns.in_division("VGK", "Pacific") is True
+    assert ns.in_division("VGK", "Central") is False
+    assert ns.in_division("BOS", "Atlantic") is True
+    assert ns.in_division("BOS", "Central") is False
+    assert ns.in_division("WPG", "Central") is True
+    assert ns.in_division("CAR", "Metropolitan") is True
+    assert ns.in_division("CAR", "Atlantic") is False
+
+
+def test_round16_is_not_the_atlantic_home_side():
+    assert ns.in_division("NYR", "Metropolitan") is True
+    assert ns.in_division("BOS", "Metropolitan") is False
+    assert ns.in_division("VGK", "Pacific") is True
+    assert ns.in_division("UTA", "Pacific") is False
+    assert ns.conference_not_division("BOS", "NYR") is True
+    assert ns.conference_not_division("BOS", "TOR") is False
+    assert ns.conference_not_division("BOS", "COL") is False
+
+
+def test_round15_is_not_the_cross_conference_home_side():
+    assert ns.in_division("BOS", "Atlantic") is True
+    assert ns.in_division("NYR", "Atlantic") is False
+    assert ns.in_division("UTA", "Central") is True
+    assert ns.in_division("ZZZ", "Atlantic") is False
+    assert ns.different_conference("BOS", "COL") is True
+    assert ns.different_conference("BOS", "NYR") is False
+
+
+def test_round14_is_not_the_friday_visitor_or_the_model():
+    assert ns.is_friday("2025-10-10") is True
+    assert ns.is_friday("2025-10-08") is False
+    assert ns.is_october("2025-10-07") is True
+    assert ns.is_october("2025-11-01") is False
+    assert ns.is_december("2025-12-01") is True
+    assert ns.is_december("2025-11-01") is False
+    assert ns.same_division("BOS", "TOR") is True
+    assert ns.same_division("BOS", "NYR") is False
+
+
 def test_round13_is_not_the_home_weekday_or_the_visitor_rest():
     assert ns.is_friday("2025-10-10") is True
     assert ns.is_friday("2025-10-07") is False
@@ -295,6 +389,13 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round20_is_the_main_slate_not_the_tied_home_side()
+    test_round19_windows_leave_out_the_main_slate()
+    test_round18_texts_are_not_already_scored()
+    test_round17_is_the_remaining_division_sides()
+    test_round16_is_not_the_atlantic_home_side()
+    test_round15_is_not_the_cross_conference_home_side()
+    test_round14_is_not_the_friday_visitor_or_the_model()
     test_round13_is_not_the_home_weekday_or_the_visitor_rest()
     test_round12_is_not_three_days_or_a_division_game()
     test_round11_is_not_a_division_game_or_the_leader()

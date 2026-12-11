@@ -1,7 +1,7 @@
 """Find the Polymarket NHL market for one game. No key.
 
-Gamma is the market list. CLOB is the price history. A resolved game's
-order book is gone, so the backtest reads the trade history instead.
+Gamma is the market list. Price history is the data API. A resolved
+game's order book is gone, so the backtest reads that history instead.
 """
 
 import json
@@ -10,7 +10,7 @@ import urllib.parse
 import fetch
 
 GAMMA = "https://gamma-api.polymarket.com"
-CLOB = "https://clob.polymarket.com"
+DATA = "https://data-api.polymarket.com"
 
 # The NHL game series on Gamma. This is the id the /sports list published
 # for sport "nhl" when this backtest was written.
@@ -35,19 +35,81 @@ def fetch_events_page(offset: int, limit: int = 50) -> list:
 
 
 def fetch_price_history(token_id: str, start_ts: int, end_ts: int, fidelity: int = 2) -> list:
-    """Trades for one outcome token between two unix times.
+    """Price points for one outcome token between two unix times.
 
-    fidelity is the step in minutes. 1 is the finest the API accepts.
-    A window longer than about 14 days is rejected, so a longer look
-    back has to be fetched in pieces. fidelity=2 is a point about every
-    two minutes, which is enough to read a price 15 minutes before puck drop.
+    fidelity is the step in minutes. The data API takes seconds, so the
+    bucket is fidelity times 60 and never finer than one minute.
+    `end_ts` is exclusive. A window longer than 15 days is rejected, so
+    a longer look back has to be fetched in pieces. fidelity=2 is a
+    point about every two minutes, which is enough to read a price
+    15 minutes before puck drop.
+
+    Returns the list callers already read: {"t": unix, "p": price}.
+    A resolved market adds a 0 or 1 settlement tick at the end of the
+    window. That tick is not a trade, so it is left out.
     """
-    url = (
-        f"{CLOB}/prices-history?market={token_id}"
-        f"&startTs={start_ts}&endTs={end_ts}&fidelity={fidelity}"
-    )
-    payload = fetch_json(url)
-    return payload.get("history") or []
+    bucket = max(60, int(fidelity) * 60)
+    rows = []
+    cursor = None
+    seen = set()
+    while True:
+        query = {
+            "token_id": token_id,
+            "start": int(start_ts),
+            "end": int(end_ts),
+            "bucket_seconds": bucket,
+        }
+        if cursor:
+            query["cursor"] = cursor
+        url = f"{DATA}/v2/prices-history?{urllib.parse.urlencode(query)}"
+        payload = fetch_json(url)
+        if not isinstance(payload, dict) or payload.get("error"):
+            detail = payload.get("error") if isinstance(payload, dict) else "price history was not a page"
+            raise RuntimeError(f"Polymarket price history failed for {token_id}: {detail}")
+        page_rows = payload.get("data") or []
+        if not isinstance(page_rows, list):
+            raise RuntimeError(f"Polymarket price history was not a list for {token_id}")
+        rows.extend(row for row in page_rows if isinstance(row, dict))
+        page = payload.get("pagination") or {}
+        if not page.get("has_more"):
+            return _points(rows)
+        nxt = page.get("next_cursor")
+        if not nxt or nxt in seen:
+            raise RuntimeError(f"Polymarket price history did not advance for {token_id}")
+        seen.add(nxt)
+        cursor = nxt
+
+
+def _points(rows: list) -> list:
+    """Map one history walk to {"t", "p"}, without a trailing settlement tick."""
+    if len(rows) >= 2 and _settlement(rows[-1], rows[-2]):
+        rows = rows[:-1]
+    points = []
+    for row in rows:
+        stamp = row.get("timestamp")
+        price = row.get("price")
+        if stamp is None or price is None:
+            continue
+        points.append({"t": int(stamp), "p": float(price)})
+    return points
+
+
+def _settlement(last: dict, previous: dict) -> bool:
+    """True when `last` is the payout tacked on after the real final tick.
+
+    Both ticks report resolution_seconds 0. The payout is 0 or 1 and
+    it is not the same price as the trade in front of it.
+    """
+    if last.get("resolution_seconds") != 0 or previous.get("resolution_seconds") != 0:
+        return False
+    try:
+        price = float(last.get("price"))
+        prior = float(previous.get("price"))
+    except (TypeError, ValueError):
+        return False
+    if price not in (0.0, 1.0) or price == prior:
+        return False
+    return True
 
 
 def parse_json_list(value):
