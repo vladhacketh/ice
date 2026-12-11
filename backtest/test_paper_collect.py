@@ -131,6 +131,7 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.sunday_home_decision(game, now) is None, "a started Sunday home was backfilled")
     check(paper_collect.wednesday_visitor_decision(game, now) is None, "a started Wednesday visitor was backfilled")
     check(paper_collect.friday_visitor_decision(game, now) is None, "a started Friday visitor was backfilled")
+    check(paper_collect.slate_visitor_decision(game, now) is None, "a started slate visitor was backfilled")
 
 
 def test_rested_visitor_needs_three_days():
@@ -187,6 +188,24 @@ def test_weekday_visitors_are_one_day_each():
     check("also" not in other, "a non-Wednesday named the rested visitor")
 
 
+def test_slate_visitor_is_the_seven_pm_window():
+    from datetime import datetime, timezone
+    seven = int(datetime(2026, 12, 12, 0, 30, tzinfo=timezone.utc).timestamp())
+    nine = int(datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc).timestamp())
+    afternoon = int(datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc).timestamp())
+    check(paper_collect.is_main_slate(seven) is True, "7:30 PM Eastern was not the slate")
+    check(paper_collect.is_main_slate(nine) is False, "9:00 PM Eastern was called the 7 PM slate")
+    check(paper_collect.is_main_slate(afternoon) is False, "an afternoon faceoff was called the 7 PM slate")
+    check(paper_collect.SLATE_FROM == "2026-12-11", "the slate visitor start date moved")
+    check(paper_collect.SEED[paper_collect.SLATE] == 9410, "the slate visitor seed moved")
+    check(paper_collect.SEED[paper_collect.FRI] == 9409, "the Friday visitor seed moved")
+    rest = {"filled": True, "reason": None}
+    slate = {"filled": True, "reason": None}
+    check(paper_collect._stamp_same_side(rest, slate, paper_collect.REST, paper_collect.SLATE) is True, "the shared visitor was not named")
+    check(rest["also"] == "slate visitor", "the rested visitor did not name the slate")
+    check(slate["also"] == "rested visitor", "the slate did not name the rested visitor")
+
+
 if __name__ == "__main__":
     test_action_is_the_detection()
     test_fill_does_not_use_the_detection_print()
@@ -198,4 +217,5 @@ if __name__ == "__main__":
     test_rested_visitor_needs_three_days()
     test_sunday_home_is_sunday_only()
     test_weekday_visitors_are_one_day_each()
+    test_slate_visitor_is_the_seven_pm_window()
     print("paper collect checks passed")
