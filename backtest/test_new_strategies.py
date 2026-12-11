@@ -130,6 +130,20 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round21_texts_are_not_already_scored():
+    prior = []
+    for number in range(2, 21):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND21:
+        assert text not in seen
+    assert ns.ROUND21_SEEDS["any_away"] == 11301
+    assert ns.both_usual_starters({"home_starter": "A", "away_starter": "B", "home_usual": "A", "away_usual": "B"}) is True
+    assert ns.both_usual_starters({"home_starter": "A", "away_starter": "B", "home_usual": "C", "away_usual": "B"}) is False
+    assert "trailing" in dict(ns.ROUND21)["p1_trailer2"]
+    assert "neither team has scored" in dict(ns.ROUND21)["zero_over"]
+
+
 def test_round20_is_the_main_slate_not_the_tied_home_side():
     from datetime import datetime, timezone
     slate = int(datetime(2026, 12, 12, 0, 30, tzinfo=timezone.utc).timestamp())
@@ -389,6 +403,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round21_texts_are_not_already_scored()
     test_round20_is_the_main_slate_not_the_tied_home_side()
     test_round19_windows_leave_out_the_main_slate()
     test_round18_texts_are_not_already_scored()

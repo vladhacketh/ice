@@ -478,3 +478,31 @@ proven. 2025/26 return +5.5% on 330 bets. 2026/27 return +1.0% on 164 bets. It w
 Buy the visitor at the 15-minute Kalshi ask when the scheduled faceoff is at or after 00:00 UTC and before 02:00 UTC.
 
 Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+## Round 21
+
+Appended on 11 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The pregame row buys the visitor in every game. The home side of every game was a different bet. It is not the 7:00 PM Eastern slate. Both announced starters being the usual starters here buys the visitor, and there is no stale-price gate. The earlier usual-starter row bought the home side and required the home price to have moved 2 cents or less. A two-goal lead at the first horn buys the trailer. The two-goal leader at that horn was a different bet. A tie at the third horn buys the visitor. The home side of that tie was a different bet. A scoreless first period buys the over. The earlier total at a horn required a model gap, or at least two goals in the period. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the visitor at the 15-minute Kalshi ask. | 794 / 4.75 | 389-405 | -3.2% | -9.4% to +3.0% | +0.0c | 351 / 5.09 | 178-173 | -2.7% | -11.2% to +6.3% | +0.0c | 310 |  |
+| Buy the visitor at the 15-minute Kalshi ask when both announced starters are their usual starters. | 265 / 1.59 | 132-133 | +0.5% | -10.1% to +11.8% | +0.0c | 101 / 1.46 | 53-48 | +0.1% | -17.3% to +17.1% | +0.1c | 328 | proven |
+| At the end of the first period, when one team leads by two or more goals, plus the detection delay, buy the trailing team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 200 / 1.20 | 42-158 | +3.7% | -22.0% to +32.2% | -0.4c | 100 / 1.45 | 18-82 | -13.0% | -46.8% to +22.9% | -0.2c | 1470 |  |
+| At the end of the third period, when the score is tied, plus the detection delay, buy the visitor at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 254 / 1.52 | 132-122 | +0.5% | -9.7% to +11.1% | -0.0c | 85 / 1.23 | 36-49 | -17.5% | -35.6% to +1.8% | +0.8c | 279 |  |
+| At the end of the first period, when neither team has scored, plus the detection delay, buy the Kalshi over (6.5 when that market is listed, otherwise 5.5). Skip the horn when a goal was scored in the last 90 seconds. | 1 / 0.01 | 0-1 | -106.0% |  | -1.0c | 2 / 0.03 | 0-2 | -106.0% |  | -0.5c |  |  |
+
+## What to freeze after round 21
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: At the end of the first period, when one team leads by two or more goals, plus the detection delay, buy the trailing team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds.; At the end of the third period, when the score is tied, plus the detection delay, buy the visitor at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds.
+
+The clock was inside 08:00 to 20:00 UTC on 11 December 2026, and no NHL game was in progress. The pass is waiting to freeze. The replay reads each starter from the first shot in that game's play-by-play. That goalie is not known at the 15-minute mark, so a live row at that mark would look ahead. It is not wired.
+
+1 round-21 rule(s) cleared the looser bar. This pass is not a live paper row.
+
+proven. 2025/26 return +0.5% on 265 bets. 2026/27 return +0.1% on 101 bets. It would not have cleared the old bar.
+
+Buy the visitor at the 15-minute Kalshi ask when both announced starters are their usual starters.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
