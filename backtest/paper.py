@@ -246,19 +246,22 @@ def _poly_points(token: str, start: int, end: int) -> list[tuple[int, float]]:
     relative = f"paper/poly/{token}-{start}-{end}.json"
     cached = cache.load_json(relative)
     fetched = 0 if cached is None else (cached.get("fetched") or 0)
+    saved = [] if cached is None else (cached.get("history") or [])
     # A fetch made before puck drop does not yet contain the closing trade.
-    if cached is None or fetched < end:
+    # An empty file is not a history. The retired endpoint saved those
+    # while it was down, and a market can still print after an empty read.
+    if cached is None or fetched < end or not saved:
         try:
             history = polymarket.fetch_price_history(token, start, end, fidelity=1)
         except RuntimeError:
-            history = [] if cached is None else (cached.get("history") or [])
+            history = saved
         cache.save_json(
             relative,
             {"history": history, "fetched": int(datetime.now(timezone.utc).timestamp())},
             pretty=False,
         )
     else:
-        history = cached.get("history") or []
+        history = saved
     points = []
     for item in history:
         if item.get("t") is None or item.get("p") is None:
