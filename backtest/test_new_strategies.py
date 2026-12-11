@@ -130,6 +130,31 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round23_last_result_and_texts_are_new():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "CHI", "away_abbrev": "BOS", "home_score": 1, "away_score": 2},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 4, "away_score": 0},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["away_won_last"] is None
+    assert form[1]["home_won_two"] is False
+    assert form[2]["away_won_last"] is True
+    assert form[2]["home_won_last"] is None
+    assert form[3]["home_won_last"] is True
+    assert form[3]["home_won_two"] is True
+    prior = []
+    for number in range(2, 23):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND23:
+        assert text not in seen
+    assert ns.ROUND23_SEEDS["won_away"] == 11501
+    assert "40 and 60" not in dict(ns.ROUND23)["open_under"]
+    assert "exactly one goal has been scored" in dict(ns.ROUND23)["p1_one_under"]
+    assert "previous two games" in dict(ns.ROUND23)["won_two_home"]
+
+
 def test_round22_form_ignores_tonight_and_the_texts_are_new():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
@@ -427,6 +452,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round23_last_result_and_texts_are_new()
     test_round22_form_ignores_tonight_and_the_texts_are_new()
     test_round21_texts_are_not_already_scored()
     test_round20_is_the_main_slate_not_the_tied_home_side()
