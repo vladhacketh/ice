@@ -390,3 +390,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 16
 
 No round-16 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 17
+
+Appended on 11 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. These are the division sides that were still open. The Atlantic home side, the Metropolitan home side, and the Pacific visitor were different bets. Central here is both the home club and, separately, the visitor's club. Pacific here is the home club. The Atlantic and the Metropolitan here are the visitor's club. East is the Atlantic and the Metropolitan. West is the Central and the Pacific, with Utah in the Central. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when the home team plays in the Central. | 180 / 1.08 | 94-86 | -8.5% | -20.5% to +2.8% | -0.1c | 79 / 1.14 | 46-33 | -0.1% | -17.5% to +17.3% | -0.1c | 244 |  |
+| Buy the home team at the 15-minute Kalshi ask when the home team plays in the Pacific. | 211 / 1.26 | 99-112 | -12.5% | -23.9% to -1.4% | +0.0c | 89 / 1.29 | 43-46 | -9.2% | -26.6% to +8.0% | +0.0c | 273 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor plays in the Atlantic. | 202 / 1.21 | 102-100 | -0.5% | -12.2% to +12.5% | +0.0c | 86 / 1.25 | 42-44 | -5.4% | -24.3% to +12.5% | +0.1c | 302 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor plays in the Central. | 211 / 1.26 | 113-98 | +1.3% | -9.9% to +13.2% | -0.1c | 97 / 1.41 | 49-48 | -6.0% | -22.1% to +10.2% | +0.2c | 283 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor plays in the Metropolitan. | 196 / 1.17 | 94-102 | -5.8% | -18.1% to +6.1% | +0.0c | 81 / 1.17 | 42-39 | -6.2% | -24.6% to +12.1% | -0.2c | 303 |  |
+
+## What to freeze after round 17
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the visitor plays in the Central.
+
+No round-17 rule cleared the looser bar. Nothing further should be frozen from this round.
