@@ -130,6 +130,30 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round22_form_ignores_tonight_and_the_texts_are_new():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 0, "away_score": 2},
+        {"id": 3, "season": 20262027, "date": "2026-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 4},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["home_gd"] is None
+    assert form[1]["home_won_last"] is None
+    assert form[2]["home_gd"] == 2
+    assert form[2]["away_gd"] is None
+    assert form[2]["home_won_last"] is True
+    assert form[3]["home_gd"] is None
+    prior = []
+    for number in range(2, 22):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND22:
+        assert text not in seen
+    assert ns.ROUND22_SEEDS["gd_home"] == 11401
+    assert "40 and 60" not in dict(ns.ROUND22)["open_over"]
+    assert "second period" in dict(ns.ROUND22)["p2_over"]
+
+
 def test_round21_texts_are_not_already_scored():
     prior = []
     for number in range(2, 21):
@@ -403,6 +427,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round22_form_ignores_tonight_and_the_texts_are_new()
     test_round21_texts_are_not_already_scored()
     test_round20_is_the_main_slate_not_the_tied_home_side()
     test_round19_windows_leave_out_the_main_slate()
