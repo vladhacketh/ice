@@ -410,3 +410,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the visitor plays in the Central.
 
 No round-17 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 18
+
+Appended on 11 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The pregame row buys the home team in every game. Every earlier home row had a day, a month, a division, a rest gap, or a price band. The second horn here buys the home team, with no score filter. The visitor at that horn was a different bet. The first horn was a different horn. A two-goal lead at the first horn buys the leader. The two-goal leader at the second horn was a different horn, and the one-goal leader at the first horn was a different margin. The third horn here buys the visitor, with no score filter. A tie at that horn bought the home team. 10:00 of the first period here buys the visitor. The home side of that clock was a different bet. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask. | 829 / 4.96 | 436-393 | -6.2% | -11.6% to -0.9% | -0.0c | 360 / 5.22 | 188-172 | -10.2% | -17.7% to -2.1% | -0.0c | 247 |  |
+| At the end of the second period, plus the detection delay, buy the home team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 734 / 4.40 | 368-366 | -7.5% | -16.3% to +0.8% | -0.0c | 291 / 4.22 | 140-151 | -11.3% | -24.7% to +3.0% | -0.1c | 584 |  |
+| At the end of the first period, when one team leads by two or more goals, plus the detection delay, buy that team at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 178 / 1.07 | 139-39 | -8.4% | -14.6% to -2.5% | +0.1c | 89 / 1.29 | 73-16 | -4.3% | -12.5% to +3.4% | -0.2c | 69 |  |
+| At the end of the third period, plus the detection delay, buy the visitor at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds. | 258 / 1.54 | 137-121 | +3.2% | -6.8% to +13.4% | -0.1c | 86 / 1.25 | 35-51 | -21.2% | -39.6% to -3.7% | +0.5c | 280 |  |
+| At 10:00 of the first period, plus the detection delay, buy the visitor at the Kalshi ask. Skip it when a goal was scored in the previous two minutes. | 775 / 4.64 | 365-410 | -7.0% | -13.9% to +0.4% | +0.4c | 331 / 4.80 | 155-176 | -12.5% | -22.7% to -2.7% | -0.4c | 362 |  |
+
+## What to freeze after round 18
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: At the end of the third period, plus the detection delay, buy the visitor at the Kalshi ask. Skip the horn when a goal was scored in the last 90 seconds.
+
+No round-18 rule cleared the looser bar. Nothing further should be frozen from this round.

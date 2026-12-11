@@ -130,6 +130,19 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round18_texts_are_not_already_scored():
+    prior = []
+    for number in range(2, 18):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND18:
+        assert text not in seen
+    assert ns.ROUND18_SEEDS["any_home"] == 11001
+    assert "division" not in dict(ns.ROUND18)["any_home"]
+    assert "visitor" not in dict(ns.ROUND18)["p2_home"]
+    assert "two or more" in dict(ns.ROUND18)["p1_lead2"]
+
+
 def test_round17_is_the_remaining_division_sides():
     assert ns.in_division("COL", "Central") is True
     assert ns.in_division("COL", "Pacific") is False
@@ -337,6 +350,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round18_texts_are_not_already_scored()
     test_round17_is_the_remaining_division_sides()
     test_round16_is_not_the_atlantic_home_side()
     test_round15_is_not_the_cross_conference_home_side()
