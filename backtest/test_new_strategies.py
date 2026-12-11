@@ -130,6 +130,26 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round20_is_the_main_slate_not_the_tied_home_side():
+    from datetime import datetime, timezone
+    slate = int(datetime(2026, 12, 12, 0, 30, tzinfo=timezone.utc).timestamp())
+    late = int(datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc).timestamp())
+    early = int(datetime(2026, 12, 11, 18, 0, tzinfo=timezone.utc).timestamp())
+    assert ns.main_slate(slate) is True
+    assert ns.main_slate(late) is False
+    assert ns.main_slate(early) is False
+    assert ns.start_window(slate) is None
+    prior = []
+    for number in range(2, 20):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND20:
+        assert text not in seen
+    assert ns.ROUND20_SEEDS["slate_home"] == 11201
+    assert "visitor" in dict(ns.ROUND20)["p1_tied_away"]
+    assert "visitor" in dict(ns.ROUND20)["p2_tied_away"]
+
+
 def test_round19_windows_leave_out_the_main_slate():
     from datetime import datetime, timezone
     late = int(datetime(2026, 12, 12, 2, 0, tzinfo=timezone.utc).timestamp())
@@ -369,6 +389,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round20_is_the_main_slate_not_the_tied_home_side()
     test_round19_windows_leave_out_the_main_slate()
     test_round18_texts_are_not_already_scored()
     test_round17_is_the_remaining_division_sides()
