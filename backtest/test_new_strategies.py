@@ -130,6 +130,42 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round25_visitor_spot_and_streaks_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 2, "away_score": 0},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "CHI", "away_abbrev": "BOS", "home_score": 1, "away_score": 4},
+        {"id": 4, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "NYR", "away_abbrev": "FLA", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-16", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 0, "away_score": 2},
+        {"id": 6, "season": 20252026, "date": "2025-10-18", "start": 1, "home_abbrev": "BOS", "away_abbrev": "OTT", "home_score": 1, "away_score": 3},
+        {"id": 7, "season": 20252026, "date": "2025-10-20", "start": 1, "home_abbrev": "BOS", "away_abbrev": "TOR", "home_score": 4, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["away_prev_road"] is None
+    assert form[1]["home_gd"] is None
+    assert form[1]["away_won_two"] is False
+    assert form[3]["away_prev_home"] is True
+    assert form[3]["away_prev_road"] is False
+    assert form[3]["away_won_two"] is True
+    assert form[3]["home_gd"] is None
+    assert form[4]["away_prev_road"] is True
+    assert form[4]["away_prev_home"] is False
+    assert form[6]["home_lost_two"] is False
+    assert form[7]["home_lost_two"] is True
+    assert form[7]["home_gd"] is not None and form[7]["home_gd"] > 0
+    assert form[7]["home_won_two"] is False
+    prior = []
+    for number in range(2, 25):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND25:
+        assert text not in seen
+    assert ns.ROUND25_SEEDS["chase_home"] == 11701
+    assert ns.ROUND25_SEEDS["plus_home"] == 11705
+    assert "visitor's previous game" in dict(ns.ROUND25)["chase_home"]
+    assert "above zero" in dict(ns.ROUND25)["plus_home"]
+
+
 def test_round24_schedule_spots_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
@@ -481,6 +517,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round25_visitor_spot_and_streaks_ignore_tonight()
     test_round24_schedule_spots_ignore_tonight()
     test_round23_last_result_and_texts_are_new()
     test_round22_form_ignores_tonight_and_the_texts_are_new()
