@@ -59,12 +59,14 @@ SUN_FROM = "2026-12-10"
 WED = "wednesday visitor"
 FRI = "friday visitor"
 SLATE = "slate visitor"
+MEET = "meeting visitor"
 WED_FROM = "2026-12-10"
 FRI_FROM = "2026-12-10"
 SLATE_FROM = "2026-12-11"
+MEET_FROM = "2026-12-12"
 SEED = {
     INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405,
-    REST: 9406, SUN: 9407, WED: 9408, FRI: 9409, SLATE: 9410,
+    REST: 9406, SUN: 9407, WED: 9408, FRI: 9409, SLATE: 9410, MEET: 9411,
 }
 
 ZONES = {
@@ -184,6 +186,17 @@ SLATE_TEXT = (
     "taker fee. A game that has already started is not backfilled. One bet a game. There "
     "is no stale-price gate on this row. A game that is also a rested visitor, a Wednesday "
     "visitor, or a Friday visitor is logged under each name, and each row says so."
+)
+
+MEET_TEXT = (
+    "Buy the visitor at the 15-minute Kalshi ask when the visitor lost its previous meeting "
+    "with this home team this season. The ask has to be between 5 and 95 cents and no more "
+    "than 6 cents above the last trade. A quote older than 15 minutes is skipped. The fill "
+    "is a later taker buy within a cent of that ask, not above it, with $25 trading there "
+    "inside 120 seconds. The fee is the published taker fee. A game that has already started "
+    "is not backfilled. One bet a game. There is no stale-price gate on this row. A game "
+    "that is also a rested visitor, a Wednesday visitor, a Friday visitor, or a slate visitor "
+    "is logged under each name, and each row says so."
 )
 
 
@@ -1025,6 +1038,75 @@ def is_main_slate(puck: int) -> bool:
     return hour < 2
 
 
+def _visitor_lost_meeting(games, home: str, away: str, date: str, game_id) -> bool | None:
+    """True when the home club won the last finished meeting before this date.
+
+    None when these clubs have not finished a regular-season game yet. Tonight is skipped.
+    """
+    latest = None
+    for game in games or []:
+        if game.get("gameType") != 2:
+            continue
+        if str(game.get("id")) == str(game_id):
+            continue
+        day = game.get("gameDate") or ""
+        if not day or day >= date:
+            continue
+        if (game.get("gameState") or "") not in ("OFF", "FINAL"):
+            continue
+        home_team = game.get("homeTeam") or {}
+        away_team = game.get("awayTeam") or {}
+        if {home_team.get("abbrev"), away_team.get("abbrev")} != {home, away}:
+            continue
+        home_score = home_team.get("score")
+        away_score = away_team.get("score")
+        if home_score is None or away_score is None or home_score == away_score:
+            continue
+        winner = home_team.get("abbrev") if home_score > away_score else away_team.get("abbrev")
+        if latest is None or day > latest[0]:
+            latest = (day, winner)
+    if latest is None:
+        return None
+    return latest[1] == home
+
+
+def visitor_lost_last_meeting(home: str, away: str, date: str, game_id) -> bool | None:
+    """The last meeting on the cached season schedule. None when that file is missing."""
+    if not home or not away or not date:
+        return None
+    season = _season(date)
+    relative = f"nhl/schedule/{season}/{home}.json"
+    payload = cache.load_json(relative)
+    if not payload:
+        try:
+            payload = fetch.fetch_json(
+                f"https://api-web.nhle.com/v1/club-schedule-season/{home}/{season}",
+                "NHL",
+            )
+        except (RuntimeError, TimeoutError, OSError):
+            return None
+        cache.save_json(relative, payload, pretty=False)
+    return _visitor_lost_meeting(payload.get("games"), home, away, date, game_id)
+
+
+def meeting_visitor_decision(game, now: int):
+    """The rematch visitor at 15 minutes, or None outside that window."""
+    base = _pregame_base(game, now, "meeting-visitor", MEET)
+    if base is None:
+        return None
+    base["side"] = "away"
+    base["replay"] = str(base["date"]) < MEET_FROM
+    lost = visitor_lost_last_meeting(base["home"], base["away"], base["date"], game.get("id"))
+    if lost is None:
+        base["reason"] = "no previous meeting"
+        return base
+    if not lost:
+        base["reason"] = "visitor won the last meeting"
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["away"])
+    return _fill_visitor(base, ticker, base["action"])
+
+
 def slate_visitor_decision(game, now: int):
     """The 7:00 PM Eastern visitor at 15 minutes, or None outside that window."""
     base = _pregame_base(game, now, "slate-visitor", SLATE)
@@ -1151,6 +1233,7 @@ def travel_on_fade(log, games, now: int) -> int:
     wed_rows = log.setdefault("wednesday_visitor", [])
     fri_rows = log.setdefault("friday_visitor", [])
     slate_rows = log.setdefault("slate_visitor", [])
+    meet_rows = log.setdefault("meeting_visitor", [])
     travel_by = {row.get("id"): row for row in travel_rows}
     road_by = {row.get("id"): row for row in road_rows}
     dog_by = {row.get("id"): row for row in dog_rows}
@@ -1159,6 +1242,7 @@ def travel_on_fade(log, games, now: int) -> int:
     wed_by = {row.get("id"): row for row in wed_rows}
     fri_by = {row.get("id"): row for row in fri_rows}
     slate_by = {row.get("id"): row for row in slate_rows}
+    meet_by = {row.get("id"): row for row in meet_rows}
     opened = 0
     for game in games or []:
         travel_key = f"{game.get('id')}:travel"
@@ -1169,6 +1253,7 @@ def travel_on_fade(log, games, now: int) -> int:
         wed_key = f"{game.get('id')}:wednesday-visitor"
         fri_key = f"{game.get('id')}:friday-visitor"
         slate_key = f"{game.get('id')}:slate-visitor"
+        meet_key = f"{game.get('id')}:meeting-visitor"
         travel_row = travel_by.get(travel_key)
         road_row = road_by.get(road_key)
         dog_row = dog_by.get(dog_key)
@@ -1177,6 +1262,7 @@ def travel_on_fade(log, games, now: int) -> int:
         wed_row = wed_by.get(wed_key)
         fri_row = fri_by.get(fri_key)
         slate_row = slate_by.get(slate_key)
+        meet_row = meet_by.get(meet_key)
         if travel_row is None:
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
@@ -1225,6 +1311,12 @@ def travel_on_fade(log, games, now: int) -> int:
                 slate_rows.append(slate_row)
                 slate_by[slate_key] = slate_row
                 opened += 1
+        if meet_row is None:
+            meet_row = meeting_visitor_decision(game, int(now))
+            if meet_row is not None:
+                meet_rows.append(meet_row)
+                meet_by[meet_key] = meet_row
+                opened += 1
         _stamp_with_dog(travel_row, road_row, dog_row)
         _stamp_with_sunday(travel_row, road_row, dog_row, sun_row)
         _stamp_same_side(rest_row, wed_row, REST, WED)
@@ -1232,6 +1324,10 @@ def travel_on_fade(log, games, now: int) -> int:
         _stamp_same_side(rest_row, slate_row, REST, SLATE)
         _stamp_same_side(wed_row, slate_row, WED, SLATE)
         _stamp_same_side(fri_row, slate_row, FRI, SLATE)
+        _stamp_same_side(rest_row, meet_row, REST, MEET)
+        _stamp_same_side(wed_row, meet_row, WED, MEET)
+        _stamp_same_side(fri_row, meet_row, FRI, MEET)
+        _stamp_same_side(slate_row, meet_row, SLATE, MEET)
     settle_travel(log, games)
     settle_road(log, games)
     settle_home_dog(log, games)
@@ -1240,6 +1336,7 @@ def travel_on_fade(log, games, now: int) -> int:
     settle_wednesday_visitor(log, games)
     settle_friday_visitor(log, games)
     settle_slate_visitor(log, games)
+    settle_meeting_visitor(log, games)
     return opened
 
 
@@ -1523,6 +1620,10 @@ def settle_friday_visitor(log, games) -> int:
 
 def settle_slate_visitor(log, games) -> int:
     return _settle_away(log, games, "slate_visitor", SEED[SLATE])
+
+
+def settle_meeting_visitor(log, games) -> int:
+    return _settle_away(log, games, "meeting_visitor", SEED[MEET])
 
 
 def _situation_timeline(pbp: dict) -> dict:
@@ -1841,6 +1942,7 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("wednesday_visitor", [])
     log.setdefault("friday_visitor", [])
     log.setdefault("slate_visitor", [])
+    log.setdefault("meeting_visitor", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1884,6 +1986,8 @@ def report(log) -> None:
         _print_summary(FRI, log.get("friday_visitor_summary") or {})
     if log.get("slate_visitor_summary"):
         _print_summary(SLATE, log.get("slate_visitor_summary") or {})
+    if log.get("meeting_visitor_summary"):
+        _print_summary(MEET, log.get("meeting_visitor_summary") or {})
 
 
 def report_travel(log) -> None:
@@ -1895,6 +1999,7 @@ def report_travel(log) -> None:
     _print_summary(WED, log.get("wednesday_visitor_summary") or {})
     _print_summary(FRI, log.get("friday_visitor_summary") or {})
     _print_summary(SLATE, log.get("slate_visitor_summary") or {})
+    _print_summary(MEET, log.get("meeting_visitor_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -2150,6 +2255,8 @@ def self_check() -> None:
         raise RuntimeError("The 7:00 PM Eastern window moved.")
     if SLATE_FROM != "2026-12-11" or SEED[SLATE] != 9410:
         raise RuntimeError("The slate-visitor freeze moved.")
+    if MEET_FROM != "2026-12-12" or SEED[MEET] != 9411:
+        raise RuntimeError("The meeting-visitor freeze moved.")
 
 
 if __name__ == "__main__":

@@ -132,6 +132,7 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.wednesday_visitor_decision(game, now) is None, "a started Wednesday visitor was backfilled")
     check(paper_collect.friday_visitor_decision(game, now) is None, "a started Friday visitor was backfilled")
     check(paper_collect.slate_visitor_decision(game, now) is None, "a started slate visitor was backfilled")
+    check(paper_collect.meeting_visitor_decision(game, now) is None, "a started meeting visitor was backfilled")
 
 
 def test_rested_visitor_needs_three_days():
@@ -206,6 +207,25 @@ def test_slate_visitor_is_the_seven_pm_window():
     check(slate["also"] == "rested visitor", "the slate did not name the rested visitor")
 
 
+def test_meeting_visitor_uses_the_last_finished_meeting():
+    games = [
+        {"id": 1, "gameType": 2, "gameDate": "2026-10-07", "gameState": "OFF", "homeTeam": {"abbrev": "BOS", "score": 3}, "awayTeam": {"abbrev": "FLA", "score": 1}},
+        {"id": 2, "gameType": 2, "gameDate": "2026-11-01", "gameState": "OFF", "homeTeam": {"abbrev": "FLA", "score": 2}, "awayTeam": {"abbrev": "BOS", "score": 4}},
+        {"id": 3, "gameType": 2, "gameDate": "2026-12-12", "gameState": "FUT", "homeTeam": {"abbrev": "BOS", "score": 0}, "awayTeam": {"abbrev": "FLA", "score": 0}},
+    ]
+    check(paper_collect._visitor_lost_meeting(games, "BOS", "FLA", "2026-12-12", 3) is True, "a visitor who lost the last meeting was skipped")
+    check(paper_collect._visitor_lost_meeting(games, "FLA", "BOS", "2026-12-12", 3) is False, "a visitor who won the last meeting was bought")
+    check(paper_collect._visitor_lost_meeting(games, "BOS", "CHI", "2026-12-12", 9) is None, "a first meeting was a bet")
+    check(paper_collect.MEET_FROM == "2026-12-12", "the meeting visitor start date moved")
+    check(paper_collect.SEED[paper_collect.MEET] == 9411, "the meeting visitor seed moved")
+    check(paper_collect.SEED[paper_collect.SLATE] == 9410, "the slate visitor seed moved")
+    slate = {"filled": True, "reason": None}
+    meet = {"filled": True, "reason": None}
+    check(paper_collect._stamp_same_side(slate, meet, paper_collect.SLATE, paper_collect.MEET) is True, "the shared visitor was not named")
+    check(slate["also"] == "meeting visitor", "the slate did not name the meeting")
+    check(meet["also"] == "slate visitor", "the meeting did not name the slate")
+
+
 if __name__ == "__main__":
     test_action_is_the_detection()
     test_fill_does_not_use_the_detection_print()
@@ -218,4 +238,5 @@ if __name__ == "__main__":
     test_sunday_home_is_sunday_only()
     test_weekday_visitors_are_one_day_each()
     test_slate_visitor_is_the_seven_pm_window()
+    test_meeting_visitor_uses_the_last_finished_meeting()
     print("paper collect checks passed")
