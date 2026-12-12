@@ -130,6 +130,39 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round28_meeting_win_and_split_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "CHI", "away_abbrev": "NYR", "home_score": 4, "away_score": 1},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "MTL", "away_abbrev": "DET", "home_score": 3, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "FLA", "away_abbrev": "BOS", "home_score": 1, "away_score": 4},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "CHI", "away_abbrev": "NYR", "home_score": 3, "away_score": 0},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "DET", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 8, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "BOS", "away_abbrev": "NYR", "home_score": 1, "away_score": 0},
+        {"id": 9, "season": 20252026, "date": "2025-10-15", "start": 1, "home_abbrev": "NYR", "away_abbrev": "DET", "home_score": 2, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["away_won_meeting"] is False
+    assert form[4]["home_won_last"] is True and form[4]["away_won_last"] is True
+    assert form[5]["away_won_meeting"] is True
+    assert form[5]["home_won_meeting"] is False
+    assert form[7]["away_won_two"] is True
+    assert form[8]["home_gd"] == 6 and form[8]["away_gd"] == -6
+    assert form[9]["home_lost_two"] is True
+    assert form[9]["home_gd"] == -7
+    prior = []
+    for number in range(2, 28):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND28:
+        assert text not in seen
+    assert ns.ROUND28_SEEDS["won_meet_away"] == 12001
+    assert ns.ROUND28_SEEDS["both_won_away"] == 12005
+    assert "both teams won" in dict(ns.ROUND28)["both_won_away"]
+    assert "below zero" in dict(ns.ROUND28)["split_home"]
+
+
 def test_round27_spots_and_a_won_meeting_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
@@ -586,6 +619,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round28_meeting_win_and_split_ignore_tonight()
     test_round27_spots_and_a_won_meeting_ignore_tonight()
     test_round26_visitor_loss_and_negative_home_ignore_tonight()
     test_round25_visitor_spot_and_streaks_ignore_tonight()
