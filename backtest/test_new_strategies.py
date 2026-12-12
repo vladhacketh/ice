@@ -130,6 +130,36 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round30_three_wins_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "FLA", "away_abbrev": "BOS", "home_score": 1, "away_score": 3},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "CHI", "away_abbrev": "NYR", "home_score": 1, "away_score": 4},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "FLA", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 3, "away_score": 0},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 2, "away_score": 1},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "MTL", "away_abbrev": "CHI", "home_score": 1, "away_score": 2},
+    ]
+    form = ns.season_form(games)
+    assert form[3]["home_won_last"] is False and form[3]["away_won_last"] is False
+    assert form[3]["home_gd"] == -2 and form[3]["away_gd"] == -3
+    assert form[4]["home_won_last"] is True and form[4]["away_won_last"] is True
+    assert form[4]["home_gd"] == 2
+    assert form[5]["home_won_two"] is True and form[5]["home_won_three"] is False
+    assert form[6]["home_won_three"] is True
+    assert form[7]["away_gd"] == -4
+    prior = []
+    for number in range(2, 30):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND30:
+        assert text not in seen
+    assert ns.ROUND30_SEEDS["both_lost_away"] == 12201
+    assert ns.ROUND30_SEEDS["won_three_home"] == 12205
+    assert "previous three games" in dict(ns.ROUND30)["won_three_home"]
+    assert "both teams lost" in dict(ns.ROUND30)["both_lost_away"]
+
+
 def test_round29_both_lost_and_the_other_side_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "FLA", "away_abbrev": "BOS", "home_score": 3, "away_score": 1},
@@ -650,6 +680,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round30_three_wins_ignore_tonight()
     test_round29_both_lost_and_the_other_side_ignore_tonight()
     test_round28_meeting_win_and_split_ignore_tonight()
     test_round27_spots_and_a_won_meeting_ignore_tonight()
