@@ -130,6 +130,39 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round27_spots_and_a_won_meeting_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "CHI", "away_abbrev": "BOS", "home_score": 1, "away_score": 4},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 2, "away_score": 0},
+        {"id": 4, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 1, "away_score": 2},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["home_won_meeting"] is False
+    assert form[1]["away_prev_home"] is None
+    assert form[2]["away_prev_home"] is True
+    assert form[2]["home_prev_road"] is None
+    assert form[3]["home_prev_road"] is True
+    assert form[3]["home_prev_home"] is False
+    assert form[3]["home_won_meeting"] is True
+    assert form[3]["home_lost_meeting"] is False
+    assert form[3]["away_gd"] == -2
+    assert form[3]["home_gd"] == 5
+    assert form[4]["home_prev_home"] is True
+    assert form[4]["home_won_meeting"] is False
+    assert form[4]["home_gd"] == 7
+    prior = []
+    for number in range(2, 27):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND27:
+        assert text not in seen
+    assert ns.ROUND27_SEEDS["depart_away"] == 11901
+    assert ns.ROUND27_SEEDS["won_meet_home"] == 11905
+    assert "won its previous meeting" in dict(ns.ROUND27)["won_meet_home"]
+    assert "below zero" in dict(ns.ROUND27)["minus_away"]
+
+
 def test_round26_visitor_loss_and_negative_home_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 3},
@@ -553,6 +586,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round27_spots_and_a_won_meeting_ignore_tonight()
     test_round26_visitor_loss_and_negative_home_ignore_tonight()
     test_round25_visitor_spot_and_streaks_ignore_tonight()
     test_round24_schedule_spots_ignore_tonight()
