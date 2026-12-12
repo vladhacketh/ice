@@ -624,3 +624,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 27
 
 No round-27 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 28
+
+Appended on 12 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. A previous game is one already played this season. Tonight's score is not in it. A season opener has no previous game. A win in the previous meeting is the visitor beating this home club earlier this season. The home club's win in that meeting was a different bet, and a loss by the visitor was a different bet. Two wins are the visitor's previous two games, and the bet is the home team. The earlier row bought the visitor. Two losses are the home club's previous two games, and the bet is the visitor. The earlier row bought the home team. Above zero and below zero together means the home differential is positive and the visitor differential is negative. Either sign alone was a different rule, and a comparison of the two numbers was a different rule. Both won means each club won its own previous game. One club's win was a different bet. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor won its previous meeting with this home team this season. | 302 / 1.81 | 141-161 | -10.7% | -20.8% to -1.3% | +0.0c | 44 / 0.64 | 24-20 | -3.8% | -26.4% to +18.1% | +0.1c | 284 |  |
+| Buy the home team at the 15-minute Kalshi ask when the visitor won its previous two games this season. | 214 / 1.28 | 101-113 | -11.4% | -22.6% to +0.4% | -0.0c | 106 / 1.54 | 52-54 | -10.8% | -25.4% to +4.9% | -0.1c | 279 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the home team lost its previous two games this season. | 212 / 1.27 | 113-99 | +2.9% | -8.6% to +14.5% | -0.0c | 91 / 1.32 | 46-45 | -7.1% | -24.7% to +10.8% | +0.0c | 293 |  |
+| Buy the home team at the 15-minute Kalshi ask when the home team's goal differential from games already played this season is above zero and the visitor's is below zero. | 223 / 1.34 | 125-98 | -9.5% | -18.5% to +0.1% | -0.0c | 93 / 1.35 | 59-34 | -2.7% | -16.8% to +9.6% | -0.1c | 196 |  |
+| Buy the visitor at the 15-minute Kalshi ask when both teams won their previous game this season. | 193 / 1.16 | 92-101 | -6.3% | -18.9% to +5.8% | +0.1c | 89 / 1.29 | 45-44 | -4.0% | -22.7% to +12.8% | -0.1c | 309 |  |
+
+## What to freeze after round 28
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the home team lost its previous two games this season.
+
+No round-28 rule cleared the looser bar. Nothing further should be frozen from this round.
