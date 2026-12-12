@@ -54,6 +54,7 @@ jobs:
           mkdir -p paper
           if git fetch origin ice-paper && git cat-file -e origin/ice-paper:paper/log.json; then
             git show origin/ice-paper:paper/log.json > paper/log.json
+            cp paper/log.json /tmp/log-start.json
           fi
       - name: Log today's paper bets
         run: python3 backtest/paper.py
@@ -65,6 +66,7 @@ jobs:
       - name: Commit the log on ice-paper
         run: |
           set -e
+          cp backtest/paper_merge.py /tmp/paper_merge.py
           cp paper/log.json /tmp/paper-log.json
           rm -f paper/log.json
           git config user.name "ice-paper"
@@ -80,8 +82,16 @@ jobs:
             exit 1
           fi
           mkdir -p paper
-          cp /tmp/paper-log.json paper/log.json
-          git add paper/log.json
+          if [ -f paper/log.json ] && [ -f /tmp/log-start.json ]; then
+            decision="$(python3 /tmp/paper_merge.py fade --start /tmp/log-start.json --ours /tmp/paper-log.json --latest paper/log.json)"
+            echo "Fade log merge: ${decision}"
+            if [ "$decision" = "write" ]; then
+              git add paper/log.json
+            fi
+          else
+            cp /tmp/paper-log.json paper/log.json
+            git add paper/log.json
+          fi
           if git diff --cached --quiet; then
             echo "No change in the paper log."
           else

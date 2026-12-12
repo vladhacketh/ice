@@ -209,6 +209,7 @@ jobs:
             fi
             if git cat-file -e origin/ice-paper:paper/log.json; then
               git show origin/ice-paper:paper/log.json > paper/log.json
+              cp paper/log.json /tmp/log-start.json
             fi
           fi
       - name: Watch the slate
@@ -232,6 +233,7 @@ jobs:
         if: always()
         run: |
           set -e
+          cp backtest/paper_merge.py /tmp/paper_merge.py
           if [ -f paper/alerts.json ]; then
             cp paper/alerts.json /tmp/alerts.json
             rm -f paper/alerts.json
@@ -262,8 +264,18 @@ jobs:
             git add paper/alerts.json
           fi
           if [ -f /tmp/log.json ]; then
-            cp /tmp/log.json paper/log.json
-            git add paper/log.json
+            if [ ! -f /tmp/log-start.json ] || cmp -s /tmp/log.json /tmp/log-start.json; then
+              echo "Watcher did not change paper/log.json. Leaving the ice-paper copy."
+            elif [ ! -f paper/log.json ]; then
+              cp /tmp/log.json paper/log.json
+              git add paper/log.json
+            else
+              decision="$(python3 /tmp/paper_merge.py watcher --start /tmp/log-start.json --ours /tmp/log.json --latest paper/log.json)"
+              echo "Watcher log merge: ${decision}"
+              if [ "$decision" = "write" ]; then
+                git add paper/log.json
+              fi
+            fi
           fi
           if git diff --cached --quiet; then
             echo "No change in the alert log."
