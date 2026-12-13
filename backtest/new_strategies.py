@@ -405,6 +405,16 @@ ROUND30 = (
     ("won_three_home", "Buy the home team at the 15-minute Kalshi ask when the home team won its previous three games this season."),
 )
 ROUND30_SEEDS = {rule_id: 12201 + index for index, (rule_id, _text) in enumerate(ROUND30)}
+
+# Round 31. Fixed before this 2026/27 column is read. Same fill, fee, delay, and price checks.
+ROUND31 = (
+    ("won_three_away", "Buy the visitor at the 15-minute Kalshi ask when the home team won its previous three games this season."),
+    ("lost_three_home", "Buy the home team at the 15-minute Kalshi ask when the home team lost its previous three games this season."),
+    ("blowout_home", "Buy the home team at the 15-minute Kalshi ask when the home team won its previous game this season by two or more goals."),
+    ("one_goal_home", "Buy the home team at the 15-minute Kalshi ask when the home team won its previous game this season by one goal."),
+    ("blowout_away", "Buy the visitor at the 15-minute Kalshi ask when the visitor won its previous game this season by two or more goals."),
+)
+ROUND31_SEEDS = {rule_id: 12301 + index for index, (rule_id, _text) in enumerate(ROUND31)}
 MIN_LOOSE = 20
 MAX_NOMINATE = 5
 SHARED = (
@@ -4122,6 +4132,7 @@ def season_form(games: list[dict]) -> dict:
     last_win = {}
     recent_wins = defaultdict(lambda: deque(maxlen=2))
     recent_three = defaultdict(lambda: deque(maxlen=3))
+    last_margin = {}
     last_spot = {}
     meetings = {}
     out = {}
@@ -4137,6 +4148,8 @@ def season_form(games: list[dict]) -> dict:
         home_recent = recent_wins[home_key]
         away_recent = recent_wins[away_key]
         home_three = recent_three[home_key]
+        home_margin = last_margin.get(home_key)
+        away_margin = last_margin.get(away_key)
         spot = last_spot.get(home_key)
         away_spot = last_spot.get(away_key)
         winner = meetings.get(pair)
@@ -4147,6 +4160,10 @@ def season_form(games: list[dict]) -> dict:
             "away_won_last": last_win.get(away_key),
             "home_won_two": len(home_recent) == 2 and all(home_recent),
             "home_won_three": len(home_three) == 3 and all(home_three),
+            "home_lost_three": len(home_three) == 3 and not any(home_three),
+            "home_won_by_two": home_margin is not None and home_margin >= 2,
+            "home_won_by_one": home_margin is not None and home_margin == 1,
+            "away_won_by_two": away_margin is not None and away_margin >= 2,
             "away_won_two": len(away_recent) == 2 and all(away_recent),
             "home_lost_two": len(home_recent) == 2 and not any(home_recent),
             "away_lost_two": len(away_recent) == 2 and not any(away_recent),
@@ -4181,6 +4198,8 @@ def season_form(games: list[dict]) -> dict:
             recent_wins[away_key].append(away_score > home_score)
             recent_three[home_key].append(home_score > away_score)
             recent_three[away_key].append(away_score > home_score)
+            last_margin[home_key] = home_score - away_score
+            last_margin[away_key] = away_score - home_score
             meetings[pair] = home if home_score > away_score else away
         last_spot[home_key] = "home"
         last_spot[away_key] = "away"
@@ -4638,6 +4657,69 @@ def _round30_block(bets: list[dict]) -> dict:
     return {"in": inn, "out": out, "nominated": nominated, "kept": kept, "strict": strict, "labels": labels}
 
 
+def consider_round31(game, books, feed, delays, out: list) -> None:
+    """Five broad pregame rules. Thresholds are not fit to 2026/27."""
+    _round31_pregame(game, books, out)
+
+
+def _round31_pregame(game, books, out: list) -> None:
+    puck = game["puck"]
+    action = puck - 15 * 60
+    deadline = action + FILL_WAIT
+    form = game.get("form") or {}
+    if form.get("home_won_three") is True:
+        quote = quote_at(_candles(books["away"]), action, PRE_FRESH)
+        if tradable(quote):
+            out.append(_intent(
+                game, "won_three_away", action, deadline, game["away_ticker"], "yes", quote["ask"],
+                _ml_grade(game, False), books["away"], "yes",
+            ))
+    if form.get("home_lost_three") is True:
+        quote = quote_at(_candles(books["home"]), action, PRE_FRESH)
+        if tradable(quote):
+            out.append(_intent(
+                game, "lost_three_home", action, deadline, game["home_ticker"], "yes", quote["ask"],
+                _ml_grade(game, True), books["home"], "yes",
+            ))
+    if form.get("home_won_by_two") is True:
+        quote = quote_at(_candles(books["home"]), action, PRE_FRESH)
+        if tradable(quote):
+            out.append(_intent(
+                game, "blowout_home", action, deadline, game["home_ticker"], "yes", quote["ask"],
+                _ml_grade(game, True), books["home"], "yes",
+            ))
+    if form.get("home_won_by_one") is True:
+        quote = quote_at(_candles(books["home"]), action, PRE_FRESH)
+        if tradable(quote):
+            out.append(_intent(
+                game, "one_goal_home", action, deadline, game["home_ticker"], "yes", quote["ask"],
+                _ml_grade(game, True), books["home"], "yes",
+            ))
+    if form.get("away_won_by_two") is True:
+        quote = quote_at(_candles(books["away"]), action, PRE_FRESH)
+        if tradable(quote):
+            out.append(_intent(
+                game, "blowout_away", action, deadline, game["away_ticker"], "yes", quote["ask"],
+                _ml_grade(game, False), books["away"], "yes",
+            ))
+
+
+def _round31_block(bets: list[dict]) -> dict:
+    inn = {}
+    out = {}
+    labels = {}
+    for rule_id, _text in ROUND31:
+        inn_bets = [bet for bet in bets if bet["id"] == rule_id and bet["season"] == 20252026]
+        out_bets = [bet for bet in bets if bet["id"] == rule_id and bet["season"] == 20262027]
+        inn[rule_id] = summarize(inn_bets, ROUND31_SEEDS[rule_id])
+        out[rule_id] = summarize(out_bets, ROUND31_SEEDS[rule_id] + 100)
+        labels[rule_id] = round5_label(inn[rule_id], out[rule_id])
+    nominated = nominate_loose([{"id": rule_id, **inn[rule_id]} for rule_id, _text in ROUND31])
+    kept = confirm_loose(nominated, out)
+    strict = [rule_id for rule_id, _text in ROUND31 if passes_strict(inn[rule_id], out[rule_id])]
+    return {"in": inn, "out": out, "nominated": nominated, "kept": kept, "strict": strict, "labels": labels}
+
+
 def consider_round23(game, books, feed, delays, out: list) -> None:
     """Five broad rules that are not in the earlier tables. Thresholds are not fit to 2026/27."""
     _round23_pregame(game, books, out)
@@ -4895,7 +4977,7 @@ def _round21_live(game, books, feed, delays, out: list) -> None:
         ))
 
 
-def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool = False, round5: bool = False, round6: bool = False, round7: bool = False, round8: bool = False, round9: bool = False, round10: bool = False, round11: bool = False, round12: bool = False, round13: bool = False, round14: bool = False, round15: bool = False, round16: bool = False, round17: bool = False, round18: bool = False, round19: bool = False, round20: bool = False, round21: bool = False, round22: bool = False, round23: bool = False, round24: bool = False, round25: bool = False, round26: bool = False, round27: bool = False, round28: bool = False, round29: bool = False, round30: bool = False) -> dict:
+def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool = False, round5: bool = False, round6: bool = False, round7: bool = False, round8: bool = False, round9: bool = False, round10: bool = False, round11: bool = False, round12: bool = False, round13: bool = False, round14: bool = False, round15: bool = False, round16: bool = False, round17: bool = False, round18: bool = False, round19: bool = False, round20: bool = False, round21: bool = False, round22: bool = False, round23: bool = False, round24: bool = False, round25: bool = False, round26: bool = False, round27: bool = False, round28: bool = False, round29: bool = False, round30: bool = False, round31: bool = False) -> dict:
     self_check()
     delays = load_delays()
     ordered = sorted(delays)
@@ -5034,7 +5116,7 @@ def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool
             if over_price is not None and PRICE_LO < over_price < PRICE_HI:
                 game["lam"] = implied_total(over_price, game["total"]["line"], game["share"])
 
-    if round22 or round23 or round24 or round25 or round26 or round27 or round28 or round29 or round30:
+    if round22 or round23 or round24 or round25 or round26 or round27 or round28 or round29 or round30 or round31:
         form = season_form(games)
         for game in prepared:
             game["form"] = form.get(game["id"]) or {}
@@ -5049,7 +5131,9 @@ def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool
         if summary and not summary.get("error"):
             feed = read_espn(summary)
             feed["timeline"] = situation_timeline(pbp) if pbp and not pbp.get("error") else {}
-        if round30:
+        if round31:
+            consider_round31(game, books, feed, delays, intents)
+        elif round30:
             consider_round30(game, books, feed, delays, intents)
         elif round29:
             consider_round29(game, books, feed, delays, intents)
@@ -5221,6 +5305,7 @@ def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool
         "round28": _round28_block(bets) if round28 else None,
         "round29": _round29_block(bets) if round29 else None,
         "round30": _round30_block(bets) if round30 else None,
+        "round31": _round31_block(bets) if round31 else None,
     }
 
 
@@ -7507,6 +7592,142 @@ def _write_round21(report: dict) -> None:
     print(OUT_MD)
 
 
+def render_round31(report: dict) -> str:
+    block = report["round31"]
+    texts = dict(ROUND31)
+    now = datetime.now(timezone.utc)
+    clock = now.strftime("%H:%M")
+    day = f"{now.day} December {now.year}"
+    inside = 8 <= now.hour < 20
+    lines_out = ["## Round 31", ""]
+    lines_out.append(
+        "Appended on 13 December 2026. These five rules were fixed before this 2026/27 column was used. "
+        "None of them is a rule already in the tables above. "
+        "A previous game is one already played this season. Tonight's score is not in it. "
+        "A season opener has no previous game. "
+        "Three wins are the home club's previous three games, and the bet is the visitor. The earlier row bought the home team. "
+        "Three losses are the home club's previous three games, not two. "
+        "Two or more goals is the home club's previous winning margin, not any win. "
+        "One goal is that same previous game won by a single goal. It is not the two-goal win. "
+        "Two or more goals for the visitor is the visitor's own previous winning margin, not the home club's. "
+        "The fill, the fee, the delay draw, and the as-of prices are unchanged. "
+        "A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, "
+        "and 2026/27 was scored and that return is positive or zero. "
+        "A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. "
+        "Any other pass is labeled watching. "
+        "A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored."
+    )
+    lines_out.append("")
+    lines_out.append(SHARED)
+    lines_out.append("")
+    header = "| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |"
+    lines_out.append(header)
+    lines_out.append("| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |")
+    strict = set(block["strict"])
+    for rule_id, text in ROUND31:
+        inn = block["in"][rule_id]
+        out = block["out"][rule_id]
+        label = block["labels"].get(rule_id) or ""
+        if rule_id in strict and label:
+            label = label + ", old"
+        elif rule_id in strict:
+            label = "old"
+        lines_out.append(
+            "| {rule} | {inn_night} | {inn_rec} | {inn_roi} | {inn_band} | {inn_clv} | {out_night} | {out_rec} | {out_roi} | {out_band} | {out_clv} | {needed} | {label} |".format(
+                rule=text,
+                inn_night=_night(inn, report["nights"]["20252026"]),
+                inn_rec=_record(inn),
+                inn_roi=_pct(inn["roi"]),
+                inn_band=_band(inn["roi_low"], inn["roi_high"]),
+                inn_clv=_cents(inn["mean_clv"]),
+                out_night=_night(out, report["nights"]["20262027"]),
+                out_rec=_record(out),
+                out_roi=_pct(out["roi"]),
+                out_band=_band(out["roi_low"], out["roi_high"]),
+                out_clv=_cents(out["mean_clv"]),
+                needed="" if inn["needed"] is None else str(inn["needed"]),
+                label=label,
+            )
+        )
+    lines_out.append("")
+    lines_out.append("## What to freeze after round 31")
+    lines_out.append("")
+    dropped = [rule_id for rule_id in block["nominated"] if rule_id not in block["kept"]]
+    if dropped:
+        lines_out.append(
+            "Nominated on 2025/26 and then dropped, because 2026/27 was negative: "
+            + "; ".join(texts[rule_id] for rule_id in dropped)
+        )
+        lines_out.append("")
+    ranked = sorted(block["kept"], key=lambda rule_id: block["in"][rule_id]["roi"], reverse=True)
+    if not ranked:
+        lines_out.append("No round-31 rule cleared the looser bar. Nothing further should be frozen from this round.")
+    else:
+        quiet = inside and _board_is_pre(now.strftime("%Y%m%d"))
+        if quiet:
+            lines_out.append(
+                f"The clock was {clock} UTC on {day}, inside 08:00 to 20:00 UTC, and no NHL game was in progress, "
+                "so a pass here is frozen as a live paper row."
+            )
+            lines_out.append("")
+            lines_out.append(f"{len(ranked)} round-31 rule(s) cleared the looser bar. They are paper rows, not a claim the backtest was proven.")
+        elif inside:
+            lines_out.append(
+                f"The clock was {clock} UTC on {day}, inside 08:00 to 20:00 UTC, and an NHL game was in progress, "
+                "so a pass here is waiting to freeze."
+            )
+            lines_out.append("")
+            lines_out.append(f"{len(ranked)} round-31 rule(s) cleared the looser bar. This pass is not a live paper row.")
+        else:
+            lines_out.append(
+                f"The clock was {clock} UTC on {day}, outside 08:00 to 20:00, "
+                "so a pass here is waiting to freeze."
+            )
+            lines_out.append("")
+            lines_out.append(f"{len(ranked)} round-31 rule(s) cleared the looser bar. This pass is not a live paper row.")
+        for rule_id in ranked:
+            label = block["labels"].get(rule_id) or "watching"
+            mark = " It would also have cleared the old bar." if rule_id in strict else " It would not have cleared the old bar."
+            lines_out.append("")
+            lines_out.append(
+                f"{label}. 2025/26 return {_pct(block['in'][rule_id]['roi'])} on {block['in'][rule_id]['bets']} bets. "
+                f"2026/27 return {_pct(block['out'][rule_id]['roi'])} on {block['out'][rule_id]['bets']} bets.{mark}"
+            )
+            lines_out.append("")
+            lines_out.append(texts[rule_id])
+        lines_out.append("")
+        lines_out.append(SHARED)
+    lines_out.append("")
+    return "\n".join(lines_out)
+
+
+def _write_round31(report: dict) -> None:
+    published = json.loads(OUT_JSON.read_text(encoding="utf-8"))
+    section = render_round31(report)
+    current = OUT_MD.read_text(encoding="utf-8")
+    marker = "## Round 31"
+    if marker in current:
+        current = current[:current.index(marker)].rstrip() + "\n\n"
+    elif not current.endswith("\n"):
+        current += "\n"
+    OUT_MD.write_text(current.rstrip() + "\n\n" + section, encoding="utf-8")
+    published["round31"] = {
+        "in": report["round31"]["in"],
+        "out": report["round31"]["out"],
+        "nominated": report["round31"]["nominated"],
+        "kept": report["round31"]["kept"],
+        "strict": report["round31"]["strict"],
+        "labels": report["round31"]["labels"],
+        "bets": [
+            {key: bet[key] for key in ("id", "game_id", "season", "date", "price", "won", "profit", "fee", "clv")}
+            for bet in report["bets"]
+            if bet["id"] in dict(ROUND31)
+        ],
+    }
+    OUT_JSON.write_text(json.dumps(published, indent=2), encoding="utf-8")
+    print(OUT_MD)
+
+
 def render_round30(report: dict) -> str:
     block = report["round30"]
     texts = dict(ROUND30)
@@ -8717,6 +8938,7 @@ def main():
     parser.add_argument("--round28", action="store_true")
     parser.add_argument("--round29", action="store_true")
     parser.add_argument("--round30", action="store_true")
+    parser.add_argument("--round31", action="store_true")
     args = parser.parse_args()
     report = run(
         args.limit, round2=args.round2, round3=args.round3, round4=args.round4,
@@ -8726,8 +8948,11 @@ def main():
         round17=args.round17, round18=args.round18, round19=args.round19, round20=args.round20,
         round21=args.round21, round22=args.round22, round23=args.round23, round24=args.round24,
         round25=args.round25, round26=args.round26, round27=args.round27, round28=args.round28,
-        round29=args.round29, round30=args.round30,
+        round29=args.round29, round30=args.round30, round31=args.round31,
     )
+    if args.round31 and not args.limit:
+        _write_round31(report)
+        return
     if args.round30 and not args.limit:
         _write_round30(report)
         return
