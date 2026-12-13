@@ -133,6 +133,7 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.friday_visitor_decision(game, now) is None, "a started Friday visitor was backfilled")
     check(paper_collect.slate_visitor_decision(game, now) is None, "a started slate visitor was backfilled")
     check(paper_collect.meeting_visitor_decision(game, now) is None, "a started meeting visitor was backfilled")
+    check(paper_collect.even_visitor_decision(game, now) is None, "a started even visitor was backfilled")
 
 
 def test_rested_visitor_needs_three_days():
@@ -207,6 +208,44 @@ def test_slate_visitor_is_the_seven_pm_window():
     check(slate["also"] == "rested visitor", "the slate did not name the rested visitor")
 
 
+def test_even_visitor_matches_days_off_and_ignores_tonight():
+    from datetime import datetime, timezone
+    check(paper_collect.matched_rest(2, 2) is True, "two matching days were skipped")
+    check(paper_collect.matched_rest(4, 4) is True, "four matching days were skipped")
+    check(paper_collect.matched_rest(1, 1) is False, "a shared back-to-back was an even visitor")
+    check(paper_collect.matched_rest(2, 3) is False, "unequal rest was an even visitor")
+    check(paper_collect.matched_rest(None, 2) is False, "an opener was an even visitor")
+    check(paper_collect.EVEN_FROM == "2026-12-13", "the even visitor start date moved")
+    check(paper_collect.SEED[paper_collect.EVEN] == 9412, "the even visitor seed moved")
+    check(paper_collect.SEED[paper_collect.MEET] == 9411, "the meeting visitor seed moved")
+    game = {
+        "id": 9,
+        "gameDate": "2026-12-13",
+        "startTimeUTC": "2026-12-13T23:00:00Z",
+        "gameState": "FUT",
+        "awayTeam": {"abbrev": "FLA"},
+        "homeTeam": {"abbrev": "BOS"},
+    }
+    puck = int(datetime(2026, 12, 13, 23, 0, tzinfo=timezone.utc).timestamp())
+    now = puck - 10 * 60
+    original = paper_collect._prior_trip
+    def fake(abbrev, date, game_id):
+        return {"BOS": {"date": "2026-12-11"}, "FLA": {"date": "2026-12-10"}}.get(abbrev)
+    paper_collect._prior_trip = fake
+    try:
+        row = paper_collect.even_visitor_decision(game, now)
+        check(row["reason"] == "the days off do not match", "unequal days were bought")
+        check(row.get("filled") is not True, "a mismatch was filled")
+        check(row["home_days"] == 2 and row["days"] == 3, "tonight's date was used as a previous game")
+    finally:
+        paper_collect._prior_trip = original
+    meet = {"filled": True, "reason": None}
+    even = {"filled": True, "reason": None}
+    check(paper_collect._stamp_same_side(meet, even, paper_collect.MEET, paper_collect.EVEN) is True, "the shared visitor was not named")
+    check(meet["also"] == "even visitor", "the meeting did not name the even visitor")
+    check(even["also"] == "meeting visitor", "the even visitor did not name the meeting")
+
+
 def test_meeting_visitor_uses_the_last_finished_meeting():
     games = [
         {"id": 1, "gameType": 2, "gameDate": "2026-10-07", "gameState": "OFF", "homeTeam": {"abbrev": "BOS", "score": 3}, "awayTeam": {"abbrev": "FLA", "score": 1}},
@@ -238,5 +277,6 @@ if __name__ == "__main__":
     test_sunday_home_is_sunday_only()
     test_weekday_visitors_are_one_day_each()
     test_slate_visitor_is_the_seven_pm_window()
+    test_even_visitor_matches_days_off_and_ignores_tonight()
     test_meeting_visitor_uses_the_last_finished_meeting()
     print("paper collect checks passed")

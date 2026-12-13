@@ -60,13 +60,16 @@ WED = "wednesday visitor"
 FRI = "friday visitor"
 SLATE = "slate visitor"
 MEET = "meeting visitor"
+EVEN = "even visitor"
 WED_FROM = "2026-12-10"
 FRI_FROM = "2026-12-10"
 SLATE_FROM = "2026-12-11"
 MEET_FROM = "2026-12-12"
+EVEN_FROM = "2026-12-13"
 SEED = {
     INTERMISSION: 9401, TRAVEL: 9402, POWER: 9403, ROAD: 9404, DOG: 9405,
     REST: 9406, SUN: 9407, WED: 9408, FRI: 9409, SLATE: 9410, MEET: 9411,
+    EVEN: 9412,
 }
 
 ZONES = {
@@ -197,6 +200,18 @@ MEET_TEXT = (
     "is not backfilled. One bet a game. There is no stale-price gate on this row. A game "
     "that is also a rested visitor, a Wednesday visitor, a Friday visitor, or a slate visitor "
     "is logged under each name, and each row says so."
+)
+
+EVEN_TEXT = (
+    "Buy the visitor at the 15-minute Kalshi ask when both clubs have had the same number "
+    "of days off since their previous game this season, and that number is at least two. "
+    "The ask has to be between 5 and 95 cents and no more than 6 cents above the last trade. "
+    "A quote older than 15 minutes is skipped. The fill is a later taker buy within a cent "
+    "of that ask, not above it, with $25 trading there inside 120 seconds. The fee is the "
+    "published taker fee. A game that has already started is not backfilled. One bet a game. "
+    "There is no stale-price gate on this row. A game that is also a rested visitor, a "
+    "Wednesday visitor, a Friday visitor, a slate visitor, or a meeting visitor is logged "
+    "under each name, and each row says so."
 )
 
 
@@ -1107,6 +1122,39 @@ def meeting_visitor_decision(game, now: int):
     return _fill_visitor(base, ticker, base["action"])
 
 
+def matched_rest(home_days, away_days) -> bool:
+    """Both clubs have the same days off, and that number is at least two."""
+    return (
+        home_days is not None
+        and away_days is not None
+        and home_days == away_days
+        and home_days >= 2
+    )
+
+
+def even_visitor_decision(game, now: int):
+    """The matched-rest visitor at 15 minutes, or None outside that window."""
+    base = _pregame_base(game, now, "even-visitor", EVEN)
+    if base is None:
+        return None
+    base["side"] = "away"
+    base["replay"] = str(base["date"]) < EVEN_FROM
+    home_prior = _prior_trip(base["home"], base["date"], game.get("id"))
+    away_prior = _prior_trip(base["away"], base["date"], game.get("id"))
+    if not home_prior or not away_prior:
+        base["reason"] = "no previous game"
+        return base
+    home_days = _days(home_prior["date"], base["date"])
+    away_days = _days(away_prior["date"], base["date"])
+    base["home_days"] = home_days
+    base["days"] = away_days
+    if not matched_rest(home_days, away_days):
+        base["reason"] = "the days off do not match"
+        return base
+    ticker = kalshi.ticker(base["date"], base["away"], base["home"], base["away"])
+    return _fill_visitor(base, ticker, base["action"])
+
+
 def slate_visitor_decision(game, now: int):
     """The 7:00 PM Eastern visitor at 15 minutes, or None outside that window."""
     base = _pregame_base(game, now, "slate-visitor", SLATE)
@@ -1234,6 +1282,7 @@ def travel_on_fade(log, games, now: int) -> int:
     fri_rows = log.setdefault("friday_visitor", [])
     slate_rows = log.setdefault("slate_visitor", [])
     meet_rows = log.setdefault("meeting_visitor", [])
+    even_rows = log.setdefault("even_visitor", [])
     travel_by = {row.get("id"): row for row in travel_rows}
     road_by = {row.get("id"): row for row in road_rows}
     dog_by = {row.get("id"): row for row in dog_rows}
@@ -1243,6 +1292,7 @@ def travel_on_fade(log, games, now: int) -> int:
     fri_by = {row.get("id"): row for row in fri_rows}
     slate_by = {row.get("id"): row for row in slate_rows}
     meet_by = {row.get("id"): row for row in meet_rows}
+    even_by = {row.get("id"): row for row in even_rows}
     opened = 0
     for game in games or []:
         travel_key = f"{game.get('id')}:travel"
@@ -1254,6 +1304,7 @@ def travel_on_fade(log, games, now: int) -> int:
         fri_key = f"{game.get('id')}:friday-visitor"
         slate_key = f"{game.get('id')}:slate-visitor"
         meet_key = f"{game.get('id')}:meeting-visitor"
+        even_key = f"{game.get('id')}:even-visitor"
         travel_row = travel_by.get(travel_key)
         road_row = road_by.get(road_key)
         dog_row = dog_by.get(dog_key)
@@ -1263,6 +1314,7 @@ def travel_on_fade(log, games, now: int) -> int:
         fri_row = fri_by.get(fri_key)
         slate_row = slate_by.get(slate_key)
         meet_row = meet_by.get(meet_key)
+        even_row = even_by.get(even_key)
         if travel_row is None:
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
@@ -1317,6 +1369,12 @@ def travel_on_fade(log, games, now: int) -> int:
                 meet_rows.append(meet_row)
                 meet_by[meet_key] = meet_row
                 opened += 1
+        if even_row is None:
+            even_row = even_visitor_decision(game, int(now))
+            if even_row is not None:
+                even_rows.append(even_row)
+                even_by[even_key] = even_row
+                opened += 1
         _stamp_with_dog(travel_row, road_row, dog_row)
         _stamp_with_sunday(travel_row, road_row, dog_row, sun_row)
         _stamp_same_side(rest_row, wed_row, REST, WED)
@@ -1328,6 +1386,11 @@ def travel_on_fade(log, games, now: int) -> int:
         _stamp_same_side(wed_row, meet_row, WED, MEET)
         _stamp_same_side(fri_row, meet_row, FRI, MEET)
         _stamp_same_side(slate_row, meet_row, SLATE, MEET)
+        _stamp_same_side(rest_row, even_row, REST, EVEN)
+        _stamp_same_side(wed_row, even_row, WED, EVEN)
+        _stamp_same_side(fri_row, even_row, FRI, EVEN)
+        _stamp_same_side(slate_row, even_row, SLATE, EVEN)
+        _stamp_same_side(meet_row, even_row, MEET, EVEN)
     settle_travel(log, games)
     settle_road(log, games)
     settle_home_dog(log, games)
@@ -1337,6 +1400,7 @@ def travel_on_fade(log, games, now: int) -> int:
     settle_friday_visitor(log, games)
     settle_slate_visitor(log, games)
     settle_meeting_visitor(log, games)
+    settle_even_visitor(log, games)
     return opened
 
 
@@ -1624,6 +1688,10 @@ def settle_slate_visitor(log, games) -> int:
 
 def settle_meeting_visitor(log, games) -> int:
     return _settle_away(log, games, "meeting_visitor", SEED[MEET])
+
+
+def settle_even_visitor(log, games) -> int:
+    return _settle_away(log, games, "even_visitor", SEED[EVEN])
 
 
 def _situation_timeline(pbp: dict) -> dict:
@@ -1943,6 +2011,7 @@ def travel_from_watcher(games, now: float, alert_log: dict | None = None) -> Non
     log.setdefault("friday_visitor", [])
     log.setdefault("slate_visitor", [])
     log.setdefault("meeting_visitor", [])
+    log.setdefault("even_visitor", [])
     travel_on_fade(log, games, int(now))
     if alert_log is not None:
         log["intermission"] = [
@@ -1988,6 +2057,8 @@ def report(log) -> None:
         _print_summary(SLATE, log.get("slate_visitor_summary") or {})
     if log.get("meeting_visitor_summary"):
         _print_summary(MEET, log.get("meeting_visitor_summary") or {})
+    if log.get("even_visitor_summary"):
+        _print_summary(EVEN, log.get("even_visitor_summary") or {})
 
 
 def report_travel(log) -> None:
@@ -2000,6 +2071,7 @@ def report_travel(log) -> None:
     _print_summary(FRI, log.get("friday_visitor_summary") or {})
     _print_summary(SLATE, log.get("slate_visitor_summary") or {})
     _print_summary(MEET, log.get("meeting_visitor_summary") or {})
+    _print_summary(EVEN, log.get("even_visitor_summary") or {})
 
 
 def dry_run(now: datetime | None = None) -> int:
@@ -2257,6 +2329,10 @@ def self_check() -> None:
         raise RuntimeError("The slate-visitor freeze moved.")
     if MEET_FROM != "2026-12-12" or SEED[MEET] != 9411:
         raise RuntimeError("The meeting-visitor freeze moved.")
+    if EVEN_FROM != "2026-12-13" or SEED[EVEN] != 9412:
+        raise RuntimeError("The even-visitor freeze moved.")
+    if not matched_rest(2, 2) or not matched_rest(4, 4) or matched_rest(1, 1) or matched_rest(2, 3) or matched_rest(None, 2):
+        raise RuntimeError("The matched-rest day count moved.")
 
 
 if __name__ == "__main__":
