@@ -331,6 +331,10 @@ def blank_log() -> dict:
         "seen": {},
         "joined": {},
         "games": {},
+        # Which games this watcher has seen live, and when each left.
+        # A chained window reads these back from the log.
+        "saw_live": {},
+        "left_live": {},
         "runs": [],
         "summary": {},
         # The two paper strategies. Kept off the goal-alert list on purpose.
@@ -350,7 +354,7 @@ def load_log() -> dict:
     base.update(data)
     for key in ("alerts", "goals", "pending", "runs", "edges"):
         base[key] = data.get(key) or []
-    for key in ("seen", "joined", "games", "edge_decided"):
+    for key in ("seen", "joined", "games", "edge_decided", "saw_live", "left_live"):
         base[key] = data.get(key) or {}
     base["rules"] = RULES_PLAIN
     return base
@@ -957,30 +961,59 @@ def _note(games: list, new_goals: int, opened: int) -> str:
     return f"Watched {names}. New goals: {new_goals}. Alerts opened: {opened}."
 
 
+def _to_poll(games: list, log: dict, now: float) -> list:
+    """Play-by-play still worth a fetch.
+
+    `_lingering` runs first. That call is what records a live game in
+    `saw_live`. A game that then flips to FINAL or OFF stays on the sheet
+    for LINGER_SECONDS, long enough for an overtime or last-minute goal.
+    """
+    return [
+        game for game in games
+        if _lingering(log, game, now) or game.get("gameState") in LIVE_STATES
+    ]
+
+
 def _still_needed(games: list, log: dict, now: float, started: float, budget: float) -> bool:
     """Stay up while a game is live, already started, or due within ten minutes.
 
-    A fill that is still open keeps the job up too. A puck drop that is
-    further out does not. When the budget runs out with a game still on,
-    the chain starts the next window. `started` and `budget` belong to
-    that chain clock.
+    A game that just left live stays up through the grace window, so the
+    last pass still has a sheet for a late goal. A fill that is still open
+    keeps the job up too. A puck drop that is further out does not. When
+    the budget runs out with a game still on, the chain starts the next
+    window. `started` and `budget` belong to that chain clock.
     """
     del started, budget
     if log["pending"] or log.get("edge_waiting"):
+        for game in games:
+            _lingering(log, game, now)
         return True
+    needed = False
     for game in games:
+        if _lingering(log, game, now):
+            needed = True
+            continue
         if (game.get("gameState") or "") in FINAL_STATES:
             continue
         if in_window(game, now):
-            return True
-    return False
+            needed = True
+    return needed
 
 
-def _pause(games: list, log: dict) -> int:
-    """Once a minute before the games, and every few seconds once one has started."""
-    if log.get("edge_waiting") or log["pending"] or any(game.get("gameState") in LIVE_STATES for game in games):
+def _pause(games: list, log: dict, now: float | None = None) -> int:
+    """Once a minute before the games, and every few seconds once one has started.
+
+    A game inside the post-live grace window stays on the fast loop.
+    """
+    if now is None:
+        now = time.time()
+    fast = bool(log.get("edge_waiting") or log["pending"])
+    for game in games:
+        # `_lingering` first so a LIVE or CRIT game writes saw_live.
+        if _lingering(log, game, now) or game.get("gameState") in LIVE_STATES:
+            fast = True
+    if fast:
         return FAST_SECONDS
-    now = time.time()
     for game in games:
         if (game.get("gameState") or "") in FINAL_STATES:
             continue
@@ -1014,9 +1047,11 @@ def _chain(started: float, budget: float, once: bool, chain: int, games: list, l
         return
     if time.time() - started + 30 < budget:
         return
+    now = time.time()
     still = [
         game for game in games
-        if game.get("gameState") not in FINAL_STATES and in_window(game, time.time())
+        if _lingering(log, game, now)
+        or (game.get("gameState") not in FINAL_STATES and in_window(game, now))
     ]
     if not still and not log["pending"]:
         return
@@ -1074,10 +1109,7 @@ def run() -> dict:
             if not announced:
                 print(_note(watched, 0, 0), flush=True)
                 announced = True
-            live_games = [
-                game for game in watched
-                if game.get("gameState") in LIVE_STATES or _lingering(log, game, now)
-            ]
+            live_games = _to_poll(watched, log, now)
             payloads = _prefetch_pbp(live_games) if len(live_games) > 1 else {}
             polling = {game.get("id") for game in live_games}
             for game in watched:

@@ -1,7 +1,11 @@
 """The runner matches the frozen rules. The rules themselves stay put."""
 
 import os
+import shutil
 import sys
+import tempfile
+import time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -123,6 +127,112 @@ def test_goal_row_receives_the_skip():
     check(not alert._lingering(log, final, 1_010 + alert.LINGER_SECONDS + 1), "the sheet was polled long after the buzzer")
 
 
+def _sheet(game_id):
+    log = alert.blank_log()
+    log["joined"][str(game_id)] = "seen"
+    log["edge_waiting"] = False
+    return log
+
+
+def test_a_late_flip_keeps_polling_through_the_grace_window():
+    source = open(alert.__file__, encoding="utf-8").read()
+    check(
+        "live_games = _to_poll(watched, log, now)" in source,
+        "the watcher no longer uses the sheet picker",
+    )
+    start = 1_700_000_000
+    for live_state, final_state, game_id in (("LIVE", "OFF", 7), ("CRIT", "FINAL", 8)):
+        log = _sheet(game_id)
+        game = {"id": game_id, "gameState": live_state}
+        cold = {"id": game_id + 20, "gameState": final_state}
+        polled = alert._to_poll([game, cold], log, start)
+        check([item["id"] for item in polled] == [game_id], "a live game was not the one polled")
+        check(log["saw_live"].get(str(game_id)) is True, "a live game left saw_live empty")
+        check(str(game_id) not in log["left_live"], "a live game was marked as having left")
+
+        game["gameState"] = final_state
+        flip = start + 5
+        polled = alert._to_poll([game, cold], log, flip)
+        check([item["id"] for item in polled] == [game_id], "the sheet dropped the moment the game left live")
+        check(log["left_live"].get(str(game_id)) == flip, "the grace window started at the wrong moment")
+        check(alert._still_needed([game, cold], log, flip, start, 1), "the job exited inside the grace window")
+        check(alert._pause([game, cold], log, flip) == alert.FAST_SECONDS, "the grace window slowed to a minute")
+
+        alert._to_poll([game], log, flip + 50)
+        check(log["left_live"].get(str(game_id)) == flip, "a later poll restarted the grace window")
+
+        edge = flip + alert.LINGER_SECONDS
+        check(alert._to_poll([game], log, edge), "polling stopped on the last second of the grace window")
+        check(alert._still_needed([game], log, edge, start, 1), "the job exited on the last second of the grace window")
+        check(
+            alert._pause([game], log, edge) == alert.FAST_SECONDS,
+            "the last second of the grace window slowed down",
+        )
+
+        after = edge + 1
+        check(not alert._to_poll([game, cold], log, after), "polling continued after the grace window")
+        check(not alert._still_needed([game, cold], log, after, start, 1), "the job stayed up after the grace window")
+        check(alert._pause([game, cold], log, after) == 60, "the fast loop kept running after the grace window")
+
+    missed = _sheet(4)
+    gone = {"id": 4, "gameState": "OFF"}
+    check(not alert._to_poll([gone], missed, start), "a final that was never live was polled")
+    check(not missed["saw_live"], "a final that was never live wrote saw_live")
+    check(not alert._still_needed([gone], missed, start, start, 1), "a final that was never live held the job")
+    check(alert._pause([gone], missed, start) == 60, "a final that was never live stayed on the fast loop")
+
+
+def test_a_lingering_game_holds_the_chain_and_reloads():
+    now = time.time()
+    log = _sheet(11)
+    game = {"id": 11, "gameState": "LIVE"}
+    check(alert._to_poll([game], log, now), "a live game was not polled")
+    game["gameState"] = "FINAL"
+    check(
+        [item["id"] for item in alert._to_poll([game], log, now)] == [11],
+        "the sheet dropped when the game went final",
+    )
+
+    previous_flag = alert.CHAIN_FLAG
+    previous_log = alert.LOG_PATH
+    folder = tempfile.mkdtemp(prefix="alert-linger-")
+    flag = os.path.join(folder, "continue")
+    alert.CHAIN_FLAG = flag
+    alert.LOG_PATH = Path(folder) / "alerts.json"
+    try:
+        alert._chain(now - 100, 10, False, 0, [game], log)
+        check(os.path.exists(flag), "a game inside the grace window did not chain")
+        check(open(flag, encoding="utf-8").read().strip() == "1", "the chain asked for the wrong window")
+
+        alert._chain(now - 100, 10, False, alert.MAX_CHAIN, [game], log)
+        check(not os.path.exists(flag), "the last allowed window chained from the grace period")
+
+        stale = _sheet(11)
+        stale["saw_live"]["11"] = True
+        stale["left_live"]["11"] = time.time() - alert.LINGER_SECONDS - 2
+        alert._chain(time.time() - 100, 10, False, 0, [game], stale)
+        check(not os.path.exists(flag), "a game past the grace window chained")
+
+        alert.save_log(log)
+        loaded = alert.load_log()
+        check(loaded["saw_live"].get("11") is True, "the next window lost saw_live")
+        check(float(loaded["left_live"]["11"]) == float(log["left_live"]["11"]), "the next window lost left_live")
+        check(alert._to_poll([game], loaded, now + 10), "the next window dropped a game still in the grace period")
+        check(alert._still_needed([game], loaded, now + 10, now, 1), "the next window exited inside the grace period")
+        check(
+            alert._pause([game], loaded, now + 10) == alert.FAST_SECONDS,
+            "the next window slowed inside the grace period",
+        )
+        past = float(loaded["left_live"]["11"]) + alert.LINGER_SECONDS + 1
+        check(not alert._to_poll([game], loaded, past), "the next window polled after the grace period")
+        check(not alert._still_needed([game], loaded, past, now, 1), "the next window stayed up after the grace period")
+        check(alert._pause([game], loaded, past) == 60, "the next window stayed fast after the grace period")
+    finally:
+        alert.CHAIN_FLAG = previous_flag
+        alert.LOG_PATH = previous_log
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def test_period_decide_posts_without_a_three_minute_quote():
     sides = paper_periods.winner_sides((0.40, 0.35, 0.25), {"home": "H", "away": "A", "tie": "T"})
     check(len(sides) == 6, "a period bid did not post all six sides")
@@ -141,5 +251,7 @@ if __name__ == "__main__":
     test_schedule_asks_for_yesterday()
     test_billing_ignores_a_fast_success()
     test_goal_row_receives_the_skip()
+    test_a_late_flip_keeps_polling_through_the_grace_window()
+    test_a_lingering_game_holds_the_chain_and_reloads()
     test_period_decide_posts_without_a_three_minute_quote()
     print("rule match checks passed")
