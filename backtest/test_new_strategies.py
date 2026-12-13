@@ -130,6 +130,335 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round34_even_rest_and_four_goals_ignore_tonight():
+    rest = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "DET", "away_abbrev": "VGK"},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA"},
+        {"id": 3, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "VGK"},
+        {"id": 4, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BOS", "away_abbrev": "VGK"},
+        {"id": 5, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "BOS", "away_abbrev": "VGK"},
+    ]
+    priors = ns.build_priors(rest, {})
+    assert priors[3]["home_days"] == 2 and priors[3]["away_days"] == 3
+    assert priors[4]["home_days"] == 2 and priors[4]["away_days"] == 2
+    assert priors[5]["home_days"] == 1 and priors[5]["away_days"] == 1
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 5, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 3},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "MTL", "away_abbrev": "OTT", "home_score": 5, "away_score": 4},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "WSH", "away_abbrev": "OTT", "home_score": 2, "away_score": 0},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "TOR", "away_abbrev": "NYR", "home_score": 3, "away_score": 2},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BUF", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["home_scored_four"] is False
+    assert form[2]["home_scored_four"] is True
+    assert form[4]["away_scored_four"] is True
+    assert form[6]["away_scored_four"] is False
+    prior = []
+    for number in range(2, 34):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND34:
+        assert text not in seen
+    assert ns.ROUND34_SEEDS["even_rest_home"] == 12601
+    assert ns.ROUND34_SEEDS["four_away"] == 12605
+
+
+def test_round33_rest_edge_and_one_goal_loss_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 2, "away_score": 3},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "CHI", "away_abbrev": "FLA", "home_score": 4, "away_score": 1},
+        {"id": 3, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 5, "away_score": 0},
+        {"id": 4, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "TOR", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BUF", "away_abbrev": "NYR", "home_score": 0, "away_score": 4},
+    ]
+    form = ns.season_form(games)
+    priors = ns.build_priors(games, {})
+    assert priors[1]["home_days"] is None and priors[1]["away_days"] is None
+    assert priors[3]["home_days"] == 3 and priors[3]["away_days"] == 2
+    assert form[1]["home_lost_by_one"] is False
+    assert form[3]["home_lost_by_one"] is True and form[3]["home_lost_by_two"] is False
+    assert form[3]["away_lost_by_one"] is False and form[3]["away_lost_by_two"] is True
+    assert form[5]["away_lost_by_one"] is True and form[5]["away_won_by_two"] is False
+    prior = []
+    for number in range(2, 33):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND33:
+        assert text not in seen
+    assert ns.ROUND33_SEEDS["rest_home"] == 12501
+    assert ns.ROUND33_SEEDS["one_loss_away"] == 12505
+
+
+def test_round32_visitor_margin_and_streaks_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "ANA", "away_abbrev": "VGK", "home_score": 1, "away_score": 4},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "SEA", "away_abbrev": "VGK", "home_score": 2, "away_score": 3},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "VAN", "away_abbrev": "VGK", "home_score": 0, "away_score": 5},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 4},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "TOR", "away_abbrev": "NYR", "home_score": 3, "away_score": 1},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "BUF", "away_abbrev": "NYR", "home_score": 2, "away_score": 0},
+        {"id": 8, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "PIT", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+        {"id": 9, "season": 20252026, "date": "2025-10-15", "start": 1, "home_abbrev": "PHI", "away_abbrev": "NYR", "home_score": 1, "away_score": 4},
+        {"id": 10, "season": 20252026, "date": "2025-10-16", "start": 1, "home_abbrev": "STL", "away_abbrev": "DET", "home_score": 1, "away_score": 3},
+        {"id": 11, "season": 20252026, "date": "2025-10-17", "start": 1, "home_abbrev": "NSH", "away_abbrev": "DET", "home_score": 0, "away_score": 2},
+        {"id": 12, "season": 20252026, "date": "2025-10-18", "start": 1, "home_abbrev": "DAL", "away_abbrev": "DET", "home_score": 1, "away_score": 4},
+        {"id": 13, "season": 20252026, "date": "2025-10-19", "start": 1, "home_abbrev": "MIN", "away_abbrev": "DET", "home_score": 2, "away_score": 0},
+    ]
+    form = ns.season_form(games)
+    assert form[2]["away_won_by_two"] is True and form[2]["away_won_by_one"] is False
+    assert form[3]["away_won_by_one"] is True and form[3]["away_won_by_two"] is False
+    assert form[4]["home_lost_by_two"] is False
+    assert form[5]["home_lost_by_two"] is True
+    assert form[7]["away_lost_by_two"] is True and form[7]["away_lost_three"] is False
+    assert form[8]["away_lost_three"] is False
+    assert form[9]["away_lost_three"] is True
+    assert form[12]["away_won_three"] is False
+    assert form[13]["away_won_three"] is True
+    prior = []
+    for number in range(2, 32):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND32:
+        assert text not in seen
+    assert ns.ROUND32_SEEDS["one_goal_away"] == 12401
+    assert ns.ROUND32_SEEDS["drop_away"] == 12405
+
+
+def test_round31_margin_and_three_losses_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 4, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 3, "away_score": 0},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 1, "away_score": 0},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "NYR", "away_abbrev": "TOR", "home_score": 1, "away_score": 3},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "NYR", "away_abbrev": "BUF", "home_score": 0, "away_score": 2},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "NYR", "away_abbrev": "PIT", "home_score": 1, "away_score": 2},
+        {"id": 8, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "NYR", "away_abbrev": "PHI", "home_score": 2, "away_score": 1},
+        {"id": 9, "season": 20252026, "date": "2025-10-15", "start": 1, "home_abbrev": "ANA", "away_abbrev": "VGK", "home_score": 1, "away_score": 4},
+        {"id": 10, "season": 20252026, "date": "2025-10-16", "start": 1, "home_abbrev": "SEA", "away_abbrev": "VGK", "home_score": 2, "away_score": 3},
+    ]
+    form = ns.season_form(games)
+    assert form[2]["home_won_by_two"] is True and form[2]["home_won_by_one"] is False
+    assert form[3]["home_won_by_one"] is True and form[3]["home_won_by_two"] is False
+    assert form[3]["home_won_three"] is False
+    assert form[4]["home_won_three"] is True
+    assert form[7]["home_lost_three"] is False
+    assert form[8]["home_lost_three"] is True
+    assert form[10]["away_won_by_two"] is True
+    prior = []
+    for number in range(2, 31):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND31:
+        assert text not in seen
+    assert ns.ROUND31_SEEDS["won_three_away"] == 12301
+    assert ns.ROUND31_SEEDS["blowout_away"] == 12305
+    assert "by one goal" in dict(ns.ROUND31)["one_goal_home"]
+    assert "by two or more goals" in dict(ns.ROUND31)["blowout_home"]
+
+
+def test_round30_three_wins_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "FLA", "away_abbrev": "BOS", "home_score": 1, "away_score": 3},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "CHI", "away_abbrev": "NYR", "home_score": 1, "away_score": 4},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "FLA", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 3, "away_score": 0},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 2, "away_score": 1},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "MTL", "away_abbrev": "CHI", "home_score": 1, "away_score": 2},
+    ]
+    form = ns.season_form(games)
+    assert form[3]["home_won_last"] is False and form[3]["away_won_last"] is False
+    assert form[3]["home_gd"] == -2 and form[3]["away_gd"] == -3
+    assert form[4]["home_won_last"] is True and form[4]["away_won_last"] is True
+    assert form[4]["home_gd"] == 2
+    assert form[5]["home_won_two"] is True and form[5]["home_won_three"] is False
+    assert form[6]["home_won_three"] is True
+    assert form[7]["away_gd"] == -4
+    prior = []
+    for number in range(2, 30):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND30:
+        assert text not in seen
+    assert ns.ROUND30_SEEDS["both_lost_away"] == 12201
+    assert ns.ROUND30_SEEDS["won_three_home"] == 12205
+    assert "previous three games" in dict(ns.ROUND30)["won_three_home"]
+    assert "both teams lost" in dict(ns.ROUND30)["both_lost_away"]
+
+
+def test_round29_both_lost_and_the_other_side_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "FLA", "away_abbrev": "BOS", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "NYR", "away_abbrev": "CHI", "home_score": 4, "away_score": 1},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 3, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 2, "away_score": 0},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BOS", "away_abbrev": "TOR", "home_score": 1, "away_score": 0},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "DET", "away_abbrev": "CHI", "home_score": 2, "away_score": 0},
+        {"id": 8, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "MTL", "away_abbrev": "CHI", "home_score": 1, "away_score": 2},
+        {"id": 9, "season": 20252026, "date": "2025-10-15", "start": 1, "home_abbrev": "DET", "away_abbrev": "NYR", "home_score": 1, "away_score": 3},
+    ]
+    form = ns.season_form(games)
+    assert form[3]["home_won_last"] is False and form[3]["away_won_last"] is False
+    assert form[3]["home_gd"] == -2
+    assert form[4]["home_won_two"] is False
+    assert form[6]["home_won_two"] is True
+    assert form[8]["away_lost_two"] is True
+    assert form[9]["away_gd"] == 3
+    prior = []
+    for number in range(2, 29):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND29:
+        assert text not in seen
+    assert ns.ROUND29_SEEDS["both_lost_home"] == 12101
+    assert ns.ROUND29_SEEDS["minus_home_away"] == 12105
+    assert "both teams lost" in dict(ns.ROUND29)["both_lost_home"]
+    assert "below zero" in dict(ns.ROUND29)["minus_home_away"]
+
+
+def test_round28_meeting_win_and_split_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "CHI", "away_abbrev": "NYR", "home_score": 4, "away_score": 1},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "MTL", "away_abbrev": "DET", "home_score": 3, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "FLA", "away_abbrev": "BOS", "home_score": 1, "away_score": 4},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "CHI", "away_abbrev": "NYR", "home_score": 3, "away_score": 0},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "DET", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 8, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "BOS", "away_abbrev": "NYR", "home_score": 1, "away_score": 0},
+        {"id": 9, "season": 20252026, "date": "2025-10-15", "start": 1, "home_abbrev": "NYR", "away_abbrev": "DET", "home_score": 2, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["away_won_meeting"] is False
+    assert form[4]["home_won_last"] is True and form[4]["away_won_last"] is True
+    assert form[5]["away_won_meeting"] is True
+    assert form[5]["home_won_meeting"] is False
+    assert form[7]["away_won_two"] is True
+    assert form[8]["home_gd"] == 6 and form[8]["away_gd"] == -6
+    assert form[9]["home_lost_two"] is True
+    assert form[9]["home_gd"] == -7
+    prior = []
+    for number in range(2, 28):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND28:
+        assert text not in seen
+    assert ns.ROUND28_SEEDS["won_meet_away"] == 12001
+    assert ns.ROUND28_SEEDS["both_won_away"] == 12005
+    assert "both teams won" in dict(ns.ROUND28)["both_won_away"]
+    assert "below zero" in dict(ns.ROUND28)["split_home"]
+
+
+def test_round27_spots_and_a_won_meeting_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "CHI", "away_abbrev": "BOS", "home_score": 1, "away_score": 4},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 2, "away_score": 0},
+        {"id": 4, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 1, "away_score": 2},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["home_won_meeting"] is False
+    assert form[1]["away_prev_home"] is None
+    assert form[2]["away_prev_home"] is True
+    assert form[2]["home_prev_road"] is None
+    assert form[3]["home_prev_road"] is True
+    assert form[3]["home_prev_home"] is False
+    assert form[3]["home_won_meeting"] is True
+    assert form[3]["home_lost_meeting"] is False
+    assert form[3]["away_gd"] == -2
+    assert form[3]["home_gd"] == 5
+    assert form[4]["home_prev_home"] is True
+    assert form[4]["home_won_meeting"] is False
+    assert form[4]["home_gd"] == 7
+    prior = []
+    for number in range(2, 27):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND27:
+        assert text not in seen
+    assert ns.ROUND27_SEEDS["depart_away"] == 11901
+    assert ns.ROUND27_SEEDS["won_meet_home"] == 11905
+    assert "won its previous meeting" in dict(ns.ROUND27)["won_meet_home"]
+    assert "below zero" in dict(ns.ROUND27)["minus_away"]
+
+
+def test_round26_visitor_loss_and_negative_home_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 3},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "CHI", "away_abbrev": "FLA", "home_score": 2, "away_score": 0},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "DET", "away_abbrev": "FLA", "home_score": 4, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "NYR", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-16", "start": 1, "home_abbrev": "BOS", "away_abbrev": "TOR", "home_score": 2, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["away_prev_road"] is None
+    assert form[1]["home_gd"] is None
+    assert form[1]["away_lost_two"] is False
+    assert form[2]["away_prev_road"] is True
+    assert form[2]["away_won_last"] is True
+    assert form[2]["away_gd"] == 2
+    assert form[2]["away_lost_two"] is False
+    assert form[3]["away_won_last"] is False
+    assert form[3]["away_lost_two"] is False
+    assert form[3]["away_gd"] == 0
+    assert form[4]["away_lost_two"] is True
+    assert form[4]["away_won_last"] is False
+    assert form[4]["away_gd"] < 0
+    assert form[5]["home_gd"] == -2
+    assert form[5]["home_gd"] < 0
+    prior = []
+    for number in range(2, 26):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND26:
+        assert text not in seen
+    assert ns.ROUND26_SEEDS["road_away"] == 11801
+    assert ns.ROUND26_SEEDS["minus_home"] == 11805
+    assert "below zero" in dict(ns.ROUND26)["minus_home"]
+    assert "lost its previous game" in dict(ns.ROUND26)["lost_away"]
+
+
+def test_round25_visitor_spot_and_streaks_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "BOS", "away_abbrev": "DET", "home_score": 2, "away_score": 0},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "CHI", "away_abbrev": "BOS", "home_score": 1, "away_score": 4},
+        {"id": 4, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "NYR", "away_abbrev": "FLA", "home_score": 2, "away_score": 1},
+        {"id": 5, "season": 20252026, "date": "2025-10-16", "start": 1, "home_abbrev": "BOS", "away_abbrev": "MTL", "home_score": 0, "away_score": 2},
+        {"id": 6, "season": 20252026, "date": "2025-10-18", "start": 1, "home_abbrev": "BOS", "away_abbrev": "OTT", "home_score": 1, "away_score": 3},
+        {"id": 7, "season": 20252026, "date": "2025-10-20", "start": 1, "home_abbrev": "BOS", "away_abbrev": "TOR", "home_score": 4, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["away_prev_road"] is None
+    assert form[1]["home_gd"] is None
+    assert form[1]["away_won_two"] is False
+    assert form[3]["away_prev_home"] is True
+    assert form[3]["away_prev_road"] is False
+    assert form[3]["away_won_two"] is True
+    assert form[3]["home_gd"] is None
+    assert form[4]["away_prev_road"] is True
+    assert form[4]["away_prev_home"] is False
+    assert form[6]["home_lost_two"] is False
+    assert form[7]["home_lost_two"] is True
+    assert form[7]["home_gd"] is not None and form[7]["home_gd"] > 0
+    assert form[7]["home_won_two"] is False
+    prior = []
+    for number in range(2, 25):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND25:
+        assert text not in seen
+    assert ns.ROUND25_SEEDS["chase_home"] == 11701
+    assert ns.ROUND25_SEEDS["plus_home"] == 11705
+    assert "visitor's previous game" in dict(ns.ROUND25)["chase_home"]
+    assert "above zero" in dict(ns.ROUND25)["plus_home"]
+
+
 def test_round24_schedule_spots_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 1},
@@ -481,6 +810,16 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round34_even_rest_and_four_goals_ignore_tonight()
+    test_round33_rest_edge_and_one_goal_loss_ignore_tonight()
+    test_round32_visitor_margin_and_streaks_ignore_tonight()
+    test_round31_margin_and_three_losses_ignore_tonight()
+    test_round30_three_wins_ignore_tonight()
+    test_round29_both_lost_and_the_other_side_ignore_tonight()
+    test_round28_meeting_win_and_split_ignore_tonight()
+    test_round27_spots_and_a_won_meeting_ignore_tonight()
+    test_round26_visitor_loss_and_negative_home_ignore_tonight()
+    test_round25_visitor_spot_and_streaks_ignore_tonight()
     test_round24_schedule_spots_ignore_tonight()
     test_round23_last_result_and_texts_are_new()
     test_round22_form_ignores_tonight_and_the_texts_are_new()
