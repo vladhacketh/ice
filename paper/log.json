@@ -13,8 +13,8 @@
       "clv_high": 0.0027,
       "noise": "The profit sits inside the noise. A 90% range for the ROI is -23.5% to +5.1%. Closing-line value of -0.2 cents is inside the noise too.",
       "clv_bets": 62,
-      "logged": 84,
-      "open": 11,
+      "logged": 85,
+      "open": 12,
       "settled": 73
     },
     "kalshi": {
@@ -28,8 +28,8 @@
       "clv_high": 0.0087,
       "noise": "The loss is larger than the noise of these bets. A 90% range for the ROI is -46.5% to -7.0%. Closing-line value of -0.0 cents is inside the noise too.",
       "clv_bets": 47,
-      "logged": 53,
-      "open": 6,
+      "logged": 54,
+      "open": 7,
       "settled": 47
     }
   },
@@ -473,6 +473,14 @@
       "settled_now": 7,
       "logged": 137,
       "missed": 26
+    },
+    {
+      "at": "2026-12-13T00:09:20.698689+00:00",
+      "runner": "github-actions",
+      "opened": 2,
+      "settled_now": 0,
+      "logged": 139,
+      "missed": 30
     }
   ],
   "missed": [
@@ -681,6 +689,38 @@
       "date": "2026-12-12",
       "away": "MTL",
       "home": "CBJ",
+      "book": "kalshi",
+      "reason": "no trade at the 24h mark"
+    },
+    {
+      "id": "2026020518:kalshi",
+      "date": "2026-12-12",
+      "away": "ANA",
+      "home": "BUF",
+      "book": "kalshi",
+      "reason": "no trade at the 24h mark"
+    },
+    {
+      "id": "2026020519:kalshi",
+      "date": "2026-12-12",
+      "away": "VGK",
+      "home": "TOR",
+      "book": "kalshi",
+      "reason": "no trade at the 24h mark"
+    },
+    {
+      "id": "2026020520:kalshi",
+      "date": "2026-12-12",
+      "away": "EDM",
+      "home": "OTT",
+      "book": "kalshi",
+      "reason": "no trade at the 24h mark"
+    },
+    {
+      "id": "2026020522:kalshi",
+      "date": "2026-12-12",
+      "away": "UTA",
+      "home": "CHI",
       "book": "kalshi",
       "reason": "no trade at the 24h mark"
     }
@@ -3652,6 +3692,54 @@
       "fair": 0.6842,
       "fair_source": "pregame cover model",
       "liquidity": 4.78,
+      "liquidity_source": "last trade size"
+    },
+    {
+      "id": "2026020529:polymarket",
+      "book": "polymarket",
+      "date": "2026-12-13",
+      "away": "ANA",
+      "home": "TOR",
+      "side": "home",
+      "question": "Spread: Maple Leafs (-1.5)",
+      "puck": 1797206400,
+      "entry_yes": 0.335,
+      "entry_no": 0.665,
+      "fee": 0.0167,
+      "close_yes": null,
+      "home_goals": null,
+      "away_goals": null,
+      "covered": null,
+      "profit": null,
+      "clv": null,
+      "status": "open",
+      "fair": 0.7186,
+      "fair_source": "pregame cover model",
+      "liquidity": null,
+      "liquidity_reason": "no trades at the entry price before the cutoff"
+    },
+    {
+      "id": "2026020529:kalshi",
+      "book": "kalshi",
+      "date": "2026-12-13",
+      "away": "ANA",
+      "home": "TOR",
+      "side": "home",
+      "question": "Toronto wins by over 1.5 goals",
+      "puck": 1797206400,
+      "entry_yes": 0.27,
+      "entry_no": 0.73,
+      "fee": 0.02,
+      "close_yes": null,
+      "home_goals": null,
+      "away_goals": null,
+      "covered": null,
+      "profit": null,
+      "clv": null,
+      "status": "open",
+      "fair": 0.7186,
+      "fair_source": "pregame cover model",
+      "liquidity": 3.51,
       "liquidity_source": "last trade size"
     }
   ],
