@@ -130,6 +130,30 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round37_middle_total_ignores_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 3, "away_score": 2},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 1, "away_score": 0},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "ANA", "away_abbrev": "VGK", "home_score": 4, "away_score": 3},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "SEA", "away_abbrev": "VGK", "home_score": 1, "away_score": 0},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "TOR", "away_abbrev": "NYR", "home_score": 3, "away_score": 1},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BUF", "away_abbrev": "NYR", "home_score": 2, "away_score": 3},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["home_mid_total"] is False
+    assert form[2]["home_mid_total"] is True and form[2]["home_low_total"] is False and form[2]["home_high_total"] is False
+    assert form[4]["away_high_total"] is True and form[4]["away_mid_total"] is False
+    assert form[6]["away_low_total"] is True and form[6]["away_mid_total"] is False
+    prior = []
+    for number in range(2, 37):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND37:
+        assert text not in seen
+    assert ns.ROUND37_SEEDS["mid_home"] == 12901
+    assert ns.ROUND37_SEEDS["take_high_away"] == 12905
+
+
 def test_round36_combined_total_ignores_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 4, "away_score": 3},
@@ -855,6 +879,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round37_middle_total_ignores_tonight()
     test_round36_combined_total_ignores_tonight()
     test_round35_allowed_four_ignores_tonight()
     test_round34_even_rest_and_four_goals_ignore_tonight()
