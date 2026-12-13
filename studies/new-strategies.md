@@ -782,3 +782,21 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 35
 
 No round-35 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 36
+
+Appended on 13 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. A previous game is one already played this season. Tonight's score is not in it. A season opener has no previous game. Combined goals are the two scores in that previous game added together. Seven is not four goals by one club. A four-goal game can still fall short of seven. At most four combined is the low game. It is not four goals by one club. The visitor bet on a home club's seven-goal game is the other side of the home bet. The visitor's own previous total is a different game from the home club's. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when the home team's previous game this season had at least seven combined goals. | 388 / 2.32 | 207-181 | -5.3% | -13.2% to +2.2% | -0.1c | 150 / 2.17 | 84-66 | -3.1% | -15.3% to +8.9% | -0.1c | 244 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor's previous game this season had at least seven combined goals. | 355 / 2.13 | 166-189 | -9.9% | -18.6% to -0.0% | +0.0c | 164 / 2.38 | 79-85 | -10.9% | -24.0% to +2.4% | +0.1c | 292 |  |
+| Buy the home team at the 15-minute Kalshi ask when the home team's previous game this season had at most four combined goals. | 141 / 0.84 | 73-68 | -7.3% | -19.7% to +5.5% | -0.1c | 72 / 1.04 | 38-34 | -8.5% | -28.0% to +9.7% | -0.0c | 250 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor's previous game this season had at most four combined goals. | 142 / 0.85 | 69-73 | -1.3% | -15.8% to +13.5% | +0.1c | 63 / 0.91 | 33-30 | +0.0% | -21.4% to +19.6% | +0.1c | 329 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the home team's previous game this season had at least seven combined goals. | 385 / 2.31 | 184-201 | -6.2% | -15.5% to +2.7% | -0.0c | 145 / 2.10 | 68-77 | -12.0% | -26.1% to +2.5% | +0.1c | 311 |  |
+
+## What to freeze after round 36
+
+No round-36 rule cleared the looser bar. Nothing further should be frozen from this round.
