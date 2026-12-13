@@ -1,11 +1,13 @@
 """The two collecting rules keep the frozen cutoffs and the detection clock."""
 
+import ast
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 
 import paper_collect
+import paper_merge
 
 
 def check(ok, message):
@@ -265,6 +267,143 @@ def test_meeting_visitor_uses_the_last_finished_meeting():
     check(meet["also"] == "slate visitor", "the meeting did not name the slate")
 
 
+def _read_tree(name):
+    path = os.path.join(os.path.dirname(__file__), name)
+    with open(path, encoding="utf-8") as handle:
+        return ast.parse(handle.read(), filename=name)
+
+
+def _setdefault_lists(tree):
+    """Names installed with log.setdefault(name, [])."""
+    found = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+            continue
+        if node.func.attr != "setdefault" or len(node.args) < 2:
+            continue
+        receiver = node.func.value
+        if not isinstance(receiver, ast.Name) or receiver.id != "log":
+            continue
+        key, default = node.args[0], node.args[1]
+        if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+            continue
+        if isinstance(default, ast.List) and not default.elts:
+            found.add(key.value)
+    return found
+
+
+def _summary_prefixes(tree):
+    """List names that have a name_summary constant in this file."""
+    found = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Constant) or not isinstance(node.value, str):
+            continue
+        text = node.value
+        if text.endswith("_summary") and text != "_summary":
+            found.add(text[: -len("_summary")])
+    return found
+
+
+def _dynamic_summary_lists(tree):
+    """String keys passed into a function that stores log[key + '_summary']."""
+    param_by_func = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef):
+            continue
+        for child in ast.walk(node):
+            if not isinstance(child, ast.Assign):
+                continue
+            for target in child.targets:
+                if not isinstance(target, ast.Subscript) or not isinstance(target.value, ast.Name):
+                    continue
+                if target.value.id != "log" or not isinstance(target.slice, ast.BinOp):
+                    continue
+                if not isinstance(target.slice.op, ast.Add):
+                    continue
+                left, right = target.slice.left, target.slice.right
+                if not isinstance(left, ast.Name) or not isinstance(right, ast.Constant):
+                    continue
+                if right.value != "_summary":
+                    continue
+                param_by_func.setdefault(node.name, set()).add(left.id)
+    args_of = {
+        node.name: [arg.arg for arg in node.args.args]
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef)
+    }
+    found = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+            continue
+        params = param_by_func.get(node.func.id)
+        if not params:
+            continue
+        positions = args_of.get(node.func.id) or []
+        for name in params:
+            if name not in positions:
+                continue
+            index = positions.index(name)
+            if index < len(node.args):
+                value = node.args[index]
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    found.add(value.value)
+        for keyword in node.keywords:
+            if keyword.arg in params and isinstance(keyword.value, ast.Constant):
+                if isinstance(keyword.value.value, str):
+                    found.add(keyword.value.value)
+    return found
+
+
+def _expr_is_list(node):
+    if isinstance(node, (ast.List, ast.ListComp)):
+        return True
+    if isinstance(node, ast.BoolOp):
+        return any(_expr_is_list(item) for item in node.values)
+    return False
+
+
+def _exported_lists_with_summary(tree):
+    """List keys paper.py exports in the same dict as name_summary."""
+    found = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Dict):
+            continue
+        pairs = {}
+        for key, value in zip(node.keys, node.values):
+            if isinstance(key, ast.Constant) and isinstance(key.value, str):
+                pairs[key.value] = value
+        for name, value in pairs.items():
+            if name.endswith("_summary"):
+                continue
+            if name + "_summary" not in pairs:
+                continue
+            if _expr_is_list(value):
+                found.add(name)
+    return found
+
+
+def watcher_lists_from_code():
+    """Pregame and other watcher lists, read from the collectors.
+
+    A log.setdefault(name, []) list counts when the collectors store
+    name_summary for it. A paper.py export counts when that list sits
+    beside name_summary. bets, missed, runs, and edges have no summary
+    sibling, so they stay with the fade job.
+    """
+    collect = _read_tree("paper_collect.py")
+    paper = _read_tree("paper.py")
+    summaries = _summary_prefixes(collect) | _summary_prefixes(paper) | _dynamic_summary_lists(collect)
+    from_collect = _setdefault_lists(collect) & summaries
+    return from_collect | _exported_lists_with_summary(paper)
+
+
+def test_watcher_lists_cover_every_collected_log():
+    expected = watcher_lists_from_code()
+    check(len(expected) > 1, "no watcher lists were read from the collectors")
+    missing = sorted(expected - set(paper_merge.WATCHER_LISTS))
+    check(not missing, "the watcher merge drops " + ", ".join(missing))
+
+
 if __name__ == "__main__":
     test_action_is_the_detection()
     test_fill_does_not_use_the_detection_print()
@@ -279,4 +418,5 @@ if __name__ == "__main__":
     test_slate_visitor_is_the_seven_pm_window()
     test_even_visitor_matches_days_off_and_ignores_tonight()
     test_meeting_visitor_uses_the_last_finished_meeting()
+    test_watcher_lists_cover_every_collected_log()
     print("paper collect checks passed")
