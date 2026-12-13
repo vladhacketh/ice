@@ -130,6 +130,42 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round32_visitor_margin_and_streaks_ignore_tonight():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "ANA", "away_abbrev": "VGK", "home_score": 1, "away_score": 4},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "SEA", "away_abbrev": "VGK", "home_score": 2, "away_score": 3},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "VAN", "away_abbrev": "VGK", "home_score": 0, "away_score": 5},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 4},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 1},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "TOR", "away_abbrev": "NYR", "home_score": 3, "away_score": 1},
+        {"id": 7, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "BUF", "away_abbrev": "NYR", "home_score": 2, "away_score": 0},
+        {"id": 8, "season": 20252026, "date": "2025-10-14", "start": 1, "home_abbrev": "PIT", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+        {"id": 9, "season": 20252026, "date": "2025-10-15", "start": 1, "home_abbrev": "PHI", "away_abbrev": "NYR", "home_score": 1, "away_score": 4},
+        {"id": 10, "season": 20252026, "date": "2025-10-16", "start": 1, "home_abbrev": "STL", "away_abbrev": "DET", "home_score": 1, "away_score": 3},
+        {"id": 11, "season": 20252026, "date": "2025-10-17", "start": 1, "home_abbrev": "NSH", "away_abbrev": "DET", "home_score": 0, "away_score": 2},
+        {"id": 12, "season": 20252026, "date": "2025-10-18", "start": 1, "home_abbrev": "DAL", "away_abbrev": "DET", "home_score": 1, "away_score": 4},
+        {"id": 13, "season": 20252026, "date": "2025-10-19", "start": 1, "home_abbrev": "MIN", "away_abbrev": "DET", "home_score": 2, "away_score": 0},
+    ]
+    form = ns.season_form(games)
+    assert form[2]["away_won_by_two"] is True and form[2]["away_won_by_one"] is False
+    assert form[3]["away_won_by_one"] is True and form[3]["away_won_by_two"] is False
+    assert form[4]["home_lost_by_two"] is False
+    assert form[5]["home_lost_by_two"] is True
+    assert form[7]["away_lost_by_two"] is True and form[7]["away_lost_three"] is False
+    assert form[8]["away_lost_three"] is False
+    assert form[9]["away_lost_three"] is True
+    assert form[12]["away_won_three"] is False
+    assert form[13]["away_won_three"] is True
+    prior = []
+    for number in range(2, 32):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND32:
+        assert text not in seen
+    assert ns.ROUND32_SEEDS["one_goal_away"] == 12401
+    assert ns.ROUND32_SEEDS["drop_away"] == 12405
+
+
 def test_round31_margin_and_three_losses_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 4, "away_score": 1},
@@ -713,6 +749,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round32_visitor_margin_and_streaks_ignore_tonight()
     test_round31_margin_and_three_losses_ignore_tonight()
     test_round30_three_wins_ignore_tonight()
     test_round29_both_lost_and_the_other_side_ignore_tonight()
