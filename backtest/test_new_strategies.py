@@ -130,6 +130,41 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round34_even_rest_and_four_goals_ignore_tonight():
+    rest = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "DET", "away_abbrev": "VGK"},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA"},
+        {"id": 3, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "BOS", "away_abbrev": "VGK"},
+        {"id": 4, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BOS", "away_abbrev": "VGK"},
+        {"id": 5, "season": 20252026, "date": "2025-10-13", "start": 1, "home_abbrev": "BOS", "away_abbrev": "VGK"},
+    ]
+    priors = ns.build_priors(rest, {})
+    assert priors[3]["home_days"] == 2 and priors[3]["away_days"] == 3
+    assert priors[4]["home_days"] == 2 and priors[4]["away_days"] == 2
+    assert priors[5]["home_days"] == 1 and priors[5]["away_days"] == 1
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 5, "away_score": 1},
+        {"id": 2, "season": 20252026, "date": "2025-10-08", "start": 1, "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 3},
+        {"id": 3, "season": 20252026, "date": "2025-10-09", "start": 1, "home_abbrev": "MTL", "away_abbrev": "OTT", "home_score": 5, "away_score": 4},
+        {"id": 4, "season": 20252026, "date": "2025-10-10", "start": 1, "home_abbrev": "WSH", "away_abbrev": "OTT", "home_score": 2, "away_score": 0},
+        {"id": 5, "season": 20252026, "date": "2025-10-11", "start": 1, "home_abbrev": "TOR", "away_abbrev": "NYR", "home_score": 3, "away_score": 2},
+        {"id": 6, "season": 20252026, "date": "2025-10-12", "start": 1, "home_abbrev": "BUF", "away_abbrev": "NYR", "home_score": 2, "away_score": 1},
+    ]
+    form = ns.season_form(games)
+    assert form[1]["home_scored_four"] is False
+    assert form[2]["home_scored_four"] is True
+    assert form[4]["away_scored_four"] is True
+    assert form[6]["away_scored_four"] is False
+    prior = []
+    for number in range(2, 34):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND34:
+        assert text not in seen
+    assert ns.ROUND34_SEEDS["even_rest_home"] == 12601
+    assert ns.ROUND34_SEEDS["four_away"] == 12605
+
+
 def test_round33_rest_edge_and_one_goal_loss_ignore_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 2, "away_score": 3},
@@ -775,6 +810,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round34_even_rest_and_four_goals_ignore_tonight()
     test_round33_rest_edge_and_one_goal_loss_ignore_tonight()
     test_round32_visitor_margin_and_streaks_ignore_tonight()
     test_round31_margin_and_three_losses_ignore_tonight()
