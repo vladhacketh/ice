@@ -32,6 +32,7 @@ WATCHER_LISTS = (
     "slate_visitor",
     "meeting_visitor",
     "even_visitor",
+    "middle_visitor",
     "intermission",
     "power_play",
 )

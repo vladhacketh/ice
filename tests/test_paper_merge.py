@@ -82,6 +82,56 @@ def test_watcher_merge_keeps_an_added_even_visitor_row():
     check(merged.get("bets") == [{"id": "fade-bos-car"}], "the fade bets were replaced")
 
 
+def test_watcher_merge_keeps_an_added_middle_visitor_row():
+    even = {
+        "id": "2026020124:even-visitor",
+        "strategy": "even visitor",
+        "game_id": 2026020124,
+        "date": "2026-12-14",
+        "away": "FLA",
+        "home": "BOS",
+    }
+    row = {
+        "id": "2026020124:middle-visitor",
+        "strategy": "middle visitor",
+        "game_id": 2026020124,
+        "date": "2026-12-14",
+        "away": "FLA",
+        "home": "BOS",
+        "side": "away",
+        "filled": False,
+        "bet": False,
+        "status": "open",
+    }
+    start = {"even_visitor": [even], "bets": []}
+    ours = {"even_visitor": [even], "middle_visitor": [row], "bets": []}
+    latest = {"even_visitor": [even], "bets": [{"id": "fade-fla-bos"}]}
+    with tempfile.TemporaryDirectory() as directory:
+        start_path = _dump(directory, "start.json", start)
+        ours_path = _dump(directory, "ours.json", ours)
+        latest_path = _dump(directory, "latest.json", latest)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = paper_merge.main([
+                "watcher",
+                "--start",
+                start_path,
+                "--ours",
+                ours_path,
+                "--latest",
+                latest_path,
+            ])
+        check(code == 0, "the watcher merge failed")
+        check(output.getvalue().strip() == "write", "the middle visitor row was left off the log")
+        with open(latest_path, encoding="utf-8") as handle:
+            merged = json.load(handle)
+    rows = merged.get("middle_visitor") or []
+    check(rows == [row], "the merged log does not have the middle visitor row")
+    check(merged.get("even_visitor") == [even], "the even visitor row was dropped")
+    check(merged.get("bets") == [{"id": "fade-fla-bos"}], "the fade bets were replaced")
+
+
 if __name__ == "__main__":
     test_watcher_merge_keeps_an_added_even_visitor_row()
+    test_watcher_merge_keeps_an_added_middle_visitor_row()
     print("paper merge checks passed")
