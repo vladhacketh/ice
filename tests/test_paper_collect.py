@@ -145,6 +145,7 @@ def test_a_started_game_is_not_backfilled():
     check(paper_collect.slate_visitor_decision(game, now) is None, "a started slate visitor was backfilled")
     check(paper_collect.meeting_visitor_decision(game, now) is None, "a started meeting visitor was backfilled")
     check(paper_collect.even_visitor_decision(game, now) is None, "a started even visitor was backfilled")
+    check(paper_collect.middle_visitor_decision(game, now) is None, "a started middle visitor was backfilled")
 
 
 def test_rested_visitor_needs_three_days():
@@ -255,6 +256,57 @@ def test_even_visitor_matches_days_off_and_ignores_tonight():
     check(paper_collect._stamp_same_side(meet, even, paper_collect.MEET, paper_collect.EVEN) is True, "the shared visitor was not named")
     check(meet["also"] == "even visitor", "the meeting did not name the even visitor")
     check(even["also"] == "meeting visitor", "the even visitor did not name the meeting")
+
+
+def test_middle_visitor_uses_the_previous_total_and_ignores_tonight():
+    games = [
+        {"id": 1, "gameType": 2, "gameDate": "2026-12-10", "gameState": "OFF", "homeTeam": {"abbrev": "BOS", "score": 3}, "awayTeam": {"abbrev": "FLA", "score": 2}},
+        {"id": 9, "gameType": 2, "gameDate": "2026-12-14", "gameState": "FUT", "homeTeam": {"abbrev": "BOS", "score": 1}, "awayTeam": {"abbrev": "FLA", "score": 0}},
+    ]
+    check(paper_collect._previous_total(games, "FLA", "2026-12-14", 9) == 5, "a five-goal previous game was skipped")
+    check(paper_collect.middle_span(5) is True and paper_collect.middle_span(6) is True, "five or six was skipped")
+    check(paper_collect.middle_span(4) is False and paper_collect.middle_span(7) is False, "four or seven counted as five or six")
+    check(paper_collect.middle_span(None) is False, "a missing total was a bet")
+    wide = [
+        {"id": 1, "gameType": 2, "gameDate": "2026-12-10", "gameState": "OFF", "homeTeam": {"abbrev": "BOS", "score": 4}, "awayTeam": {"abbrev": "FLA", "score": 3}},
+        {"id": 9, "gameType": 2, "gameDate": "2026-12-14", "gameState": "FUT", "homeTeam": {"abbrev": "BOS", "score": 3}, "awayTeam": {"abbrev": "FLA", "score": 2}},
+    ]
+    check(paper_collect._previous_total(wide, "FLA", "2026-12-14", 9) == 7, "tonight's five-goal score was used")
+    check(paper_collect.MID_FROM == "2026-12-14", "the middle visitor start date moved")
+    check(paper_collect.SEED[paper_collect.MID] == 9413, "the middle visitor seed moved")
+    check(paper_collect.SEED[paper_collect.EVEN] == 9412, "the even visitor seed moved")
+    game = {
+        "id": 9,
+        "gameDate": "2026-12-14",
+        "startTimeUTC": "2026-12-14T23:00:00Z",
+        "gameState": "FUT",
+        "awayTeam": {"abbrev": "FLA"},
+        "homeTeam": {"abbrev": "BOS"},
+    }
+    from datetime import datetime, timezone
+    puck = int(datetime(2026, 12, 14, 23, 0, tzinfo=timezone.utc).timestamp())
+    now = puck - 10 * 60
+    original_schedule = paper_collect._club_schedule
+    original_fill = paper_collect._fill_visitor
+    def fake_schedule(abbrev, date):
+        return wide
+    def fake_fill(*_args, **_kwargs):
+        raise AssertionError("Kalshi was called")
+    paper_collect._club_schedule = fake_schedule
+    paper_collect._fill_visitor = fake_fill
+    try:
+        row = paper_collect.middle_visitor_decision(game, now)
+        check(row["reason"] == "the previous game was not five or six goals", "a seven-goal game was bought")
+        check(row.get("filled") is not True, "a mismatch was filled")
+        check(row["previous_total"] == 7, "tonight's score was the previous total")
+    finally:
+        paper_collect._club_schedule = original_schedule
+        paper_collect._fill_visitor = original_fill
+    even = {"filled": True, "reason": None}
+    mid = {"filled": True, "reason": None}
+    check(paper_collect._stamp_same_side(even, mid, paper_collect.EVEN, paper_collect.MID) is True, "the shared visitor was not named")
+    check(even["also"] == "middle visitor", "the even visitor did not name the middle visitor")
+    check(mid["also"] == "even visitor", "the middle visitor did not name the even visitor")
 
 
 def test_meeting_visitor_uses_the_last_finished_meeting():
@@ -427,6 +479,7 @@ if __name__ == "__main__":
     test_weekday_visitors_are_one_day_each()
     test_slate_visitor_is_the_seven_pm_window()
     test_even_visitor_matches_days_off_and_ignores_tonight()
+    test_middle_visitor_uses_the_previous_total_and_ignores_tonight()
     test_meeting_visitor_uses_the_last_finished_meeting()
     test_watcher_lists_cover_every_collected_log()
     print("paper collect checks passed")

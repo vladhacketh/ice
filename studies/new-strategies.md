@@ -819,9 +819,11 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the home team's previous game this season had at most four combined goals.
 
-The clock was 21:52 UTC on 13 December 2026, outside 08:00 to 20:00, so a pass here is waiting to freeze.
+The clock was 21:52 UTC on 13 December 2026, outside 08:00 to 20:00, so a pass here waited overnight.
 
-1 round-37 rule(s) cleared the looser bar. This pass is not a live paper row.
+Frozen on 14 December 2026 at 10:36 UTC, inside 08:00 to 20:00, with no NHL game in progress. It is a live paper row from that date. Dates before 14 December 2026 are not part of the live tally.
+
+1 round-37 rule(s) cleared the looser bar. They are paper rows, not a claim the backtest was proven.
 
 proven. 2025/26 return +4.3% on 290 bets. 2026/27 return +1.8% on 111 bets. It would not have cleared the old bar.
 
