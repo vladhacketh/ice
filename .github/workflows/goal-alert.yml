@@ -62,7 +62,7 @@ jobs:
         env:
           ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
           ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
-        run: python3 backtest/webhook.py --test
+        run: python3 watcher/webhook.py --test
       - name: Stop if a watcher is already running
         id: decide
         env:
@@ -81,13 +81,16 @@ jobs:
             echo "start=yes" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          me="${{ github.run_id }}"
-          if ! ids="$(gh run list --repo "$GH_REPO" --workflow goal-alert.yml --limit 40 --json databaseId,status \
-            --jq '.[] | select(.status=="in_progress" or .status=="queued" or .status=="waiting" or .status=="requested" or .status=="pending") | "\(.databaseId)"')"; then
-            echo "Could not list runs. Starting anyway."
-            echo "start=yes" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
+          me="${GITHUB_RUN_ID}"
+          ids=""
+          for status in in_progress queued; do
+            if ! batch="$(gh run list --repo "$GH_REPO" --workflow goal-alert.yml --status "$status" --limit 20 --json databaseId --jq '.[].databaseId')"; then
+              echo "Could not list runs. Starting anyway."
+              echo "start=yes" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            ids="${ids} ${batch}"
+          done
           busy=0
           for id in $ids; do
             if [ "$id" = "$me" ]; then
@@ -110,7 +113,7 @@ jobs:
             echo "start=no" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          due="$(python3 backtest/slate_due.py)"
+          due="$(python3 watcher/slate_due.py)"
           if [ "$due" = "yes" ]; then
             echo "A game is live or within 10 minutes."
             echo "start=yes" >> "$GITHUB_OUTPUT"
@@ -128,9 +131,9 @@ jobs:
         run: |
           set +e
           mkdir -p /tmp/ice-main
-          if ! git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py; then
+          if ! git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py; then
             git fetch origin main
-            git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py
+            git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py
           fi
           export PYTHONPATH=/tmp/ice-main
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
@@ -213,7 +216,7 @@ jobs:
             fi
           fi
       - name: Watch the slate
-        run: python3 backtest/alert.py
+        run: python3 watcher/alert.py
         env:
           ALERT_RUNNER: github-actions
           ALERT_LOG: paper/alerts.json
@@ -233,7 +236,7 @@ jobs:
         if: always()
         run: |
           set -e
-          cp backtest/paper_merge.py /tmp/paper_merge.py
+          cp watcher/paper_merge.py /tmp/paper_merge.py
           if [ -f paper/alerts.json ]; then
             cp paper/alerts.json /tmp/alerts.json
             rm -f paper/alerts.json
@@ -366,9 +369,9 @@ jobs:
         run: |
           set +e
           mkdir -p /tmp/ice-main
-          if ! git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py; then
+          if ! git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py; then
             git fetch origin main
-            git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py
+            git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py
           fi
           export PYTHONPATH=/tmp/ice-main
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
