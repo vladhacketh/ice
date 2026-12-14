@@ -139,6 +139,29 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round41_meeting_count_ignores_the_winner_and_utah_is_not_canadian():
+    games = [
+        {"id": 2, "season": 20252026, "date": "2025-11-01", "start": "20:00", "home_abbrev": "FLA", "away_abbrev": "BOS"},
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": "23:00", "home_abbrev": "BOS", "away_abbrev": "FLA"},
+        {"id": 3, "season": 20252026, "date": "2025-10-07", "start": "18:00", "home_abbrev": "TOR", "away_abbrev": "MTL"},
+        {"id": 4, "season": 20262027, "date": "2026-10-07", "start": "23:00", "home_abbrev": "BOS", "away_abbrev": "FLA"},
+        {"id": 5, "season": 20252026, "date": "2025-10-09", "start": "02:00", "home_abbrev": "UTA", "away_abbrev": "COL"},
+    ]
+    counts = ns.prior_meetings(games)
+    assert counts[1] == 0 and counts[2] == 1
+    assert counts[3] == 0 and counts[4] == 0 and counts[5] == 0
+    assert "TOR" in ns.CANADIAN and "MTL" in ns.CANADIAN and "WPG" in ns.CANADIAN
+    assert "UTA" not in ns.CANADIAN and "BOS" not in ns.CANADIAN
+    prior = []
+    for number in range(2, 41):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND41:
+        assert text not in seen
+    assert ns.ROUND41_SEEDS["first_meet_home"] == 13301
+    assert ns.ROUND41_SEEDS["canada_home"] == 13305
+
+
 def test_round40_slate_counts_the_date_and_a_local_broadcast_is_not_national():
     games = []
     for number in range(1, 9):
@@ -968,6 +991,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round41_meeting_count_ignores_the_winner_and_utah_is_not_canadian()
     test_round40_slate_counts_the_date_and_a_local_broadcast_is_not_national()
     test_round39_opening_goal_is_not_a_tie_and_overtime_is_left_out()
     test_round38_other_side_margin_ignores_tonight()
