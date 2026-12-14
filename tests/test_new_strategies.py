@@ -139,6 +139,32 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round40_slate_counts_the_date_and_a_local_broadcast_is_not_national():
+    games = []
+    for number in range(1, 9):
+        games.append({"id": number, "season": 20252026, "date": "2025-10-07"})
+    for number in range(9, 16):
+        games.append({"id": number, "season": 20252026, "date": "2025-10-08"})
+    games.append({"id": 16, "season": 20262027, "date": "2026-10-07"})
+    sizes = ns.slate_sizes(games)
+    assert sizes[1] == 8 and sizes[8] == 8
+    assert sizes[9] == 7 and sizes[15] == 7
+    assert sizes[16] == 1
+    assert ns.is_us_national([{"market": "N", "countryCode": "US"}]) is True
+    assert ns.is_us_national([{"market": "H", "countryCode": "US"}]) is False
+    assert ns.is_us_national([{"market": "N", "countryCode": "CA"}]) is False
+    assert ns.is_us_national(None) is False
+    assert ns.BUSY_SLATE == 8
+    prior = []
+    for number in range(2, 40):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND40:
+        assert text not in seen
+    assert ns.ROUND40_SEEDS["busy_home"] == 13201
+    assert ns.ROUND40_SEEDS["national_home"] == 13205
+
+
 def test_round39_opening_goal_is_not_a_tie_and_overtime_is_left_out():
     sequence = [
         {"kind": "Faceoff", "period": 1, "elapsed": 0, "wall": 1000, "home": 0, "away": 0, "goal": False},
@@ -942,6 +968,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round40_slate_counts_the_date_and_a_local_broadcast_is_not_national()
     test_round39_opening_goal_is_not_a_tie_and_overtime_is_left_out()
     test_round38_other_side_margin_ignores_tonight()
     test_round37_middle_total_ignores_tonight()
