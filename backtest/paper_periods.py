@@ -7,9 +7,9 @@ puck-line fade.
 After a regulation goal the watcher has just seen, bid the Poisson price
 minus 8 cents for 60 seconds. The Poisson rates are the usual-goalie
 walk-forward win probability, split the way the wave 2 study split it.
-Only trades after we see the goal can fill the bid. The fill price is the
-average of the first $50 printed at or below the bid. One bet per game
-per strategy, the earliest fill.
+Only trades after we see the goal can fill the bid. The fill price is
+our bid once $50 has printed at or below it. 2026-12-14: fills at our
+bid, owner-approved. One bet per game per strategy, the earliest fill.
 
 A period total is not a bet once that period already has 2 goals. The
 over is already won and the under is already lost. A period winner is
@@ -53,6 +53,7 @@ PERIOD_RULES = (
     "Frozen on 3 December 2026. The rules are in the README. "
     "Bid the Poisson model minus 8 cents for 60 seconds. "
     "Fill on later trades at or below the bid once $50 prints there. "
+    "The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. "
     "Skip a total once the period already has 2 goals. "
     "One bet per game per strategy. The goal alert's own rows are separate."
 )
@@ -335,6 +336,7 @@ def decide(prints, sides: list, start: int, window: int | None = None):
         "label": side["label"],
         "ticker": side["ticker"],
         "fill_at": filled["t"],
+        "fill_model": "bid",
     }
 
 
@@ -465,7 +467,7 @@ def _row(strategy, game, goal, outcome, bet: bool, fee_type: str, multiplier: fl
     if filled and price is not None:
         fee = round(maker_fee(price, fee_type, multiplier), 4)
     detect = goal.get("detect_time")
-    return {
+    row = {
         "id": f"{game['id']}:{strategy}:{goal.get('event_id')}",
         "strategy": strategy,
         "game_id": game["id"],
@@ -495,6 +497,9 @@ def _row(strategy, game, goal, outcome, bet: bool, fee_type: str, multiplier: fl
         "period_home": None,
         "period_away": None,
     }
+    if filled:
+        row["fill_model"] = "bid"
+    return row
 
 
 def _feature_game(game: dict, home_score: int, away_score: int) -> dict:
@@ -1035,8 +1040,8 @@ def self_check() -> None:
         raise RuntimeError("$40 is not $50.")
     enough = [{"t": 70, "token": "M:yes", "p": 0.40, "s": 200}]
     filled = decide(enough, sides, 60)
-    if not filled["filled"] or filled["price"] != 0.40 or filled["our_price"] != 0.50:
-        raise RuntimeError("The fill price is the print, and the bid is the model minus 8 cents.")
+    if not filled["filled"] or filled["price"] != 0.50 or filled["our_price"] != 0.50 or filled.get("fill_model") != "bid":
+        raise RuntimeError("The fill price is our bid, and the bid is the model minus 8 cents.")
     above = [{"t": 70, "token": "M:yes", "p": 0.55, "s": 200}]
     if decide(above, sides, 60)["filled"]:
         raise RuntimeError("A trade above the bid does not fill it.")

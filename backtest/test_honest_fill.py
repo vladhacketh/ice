@@ -41,7 +41,9 @@ def test_frozen_fill_stays_and_the_honest_score_waits_for_detection():
     check(row["detected_at"].endswith("Z"), "detected_at was not logged")
     check(row["fill_at_detection"]["filled"] is True, "fill_at_detection did not log the later fill")
     check(row["fill_at_detection"]["fill_at"] != row["detected_at"], "fill_at_detection used the detection second")
-    check(row["fill_at_detection"]["price"] != row["price"], "the honest price collapsed into the frozen price")
+    check(frozen["price"] == frozen["our_price"] and honest["price"] == honest["our_price"], "a bid fill was not scored at our bid")
+    check(frozen.get("fill_model") == "bid" and row["fill_at_detection"].get("fill_model") == "bid", "the bid fill was not marked")
+    check(row["fill_at_detection"]["fill_at"] != paper_edges.iso(frozen["fill_at"]), "the honest fill used the frozen second")
 
 
 def test_detection_bid_ignores_the_detection_second():

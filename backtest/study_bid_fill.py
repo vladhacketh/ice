@@ -1,10 +1,10 @@
 """Resting bids fill at our price, not at the average of cheaper prints.
 
-`vwap_through` scores a maker bid at the average of the first stake
-dollars that printed at or below the bid. A resting bid at that price
-trades at that price when someone sweeps the level. This study reprices
-those fills at the posted bid. It does not change a live rule, a frozen
-cutoff, a workflow, `web/`, or the ice-paper log.
+`vwap_through` now records a maker fill at our bid once the size test
+passes. 2026-12-14: fills at our bid, owner-approved. This study compared
+the old print average with that bid. Re-running it no longer reproduces
+the old column, because the helper already returns the bid. It does not
+rewrite `web/` or the ice-paper log.
 
     python backtest/study_bid_fill.py
     python backtest/study_bid_fill.py --paper-only
@@ -560,7 +560,7 @@ def _positive(rows: list[dict], roi_key: str, bets_key: str) -> list[str]:
 
 def _callers() -> list[str]:
     return [
-        "The shared helper is `paper_edges.vwap_through`. It averages the first stake dollars printed at or below the bid, buys and sells both. `edge_hunt.vwap_through` is the same average, used only by the older edge study.",
+        "The shared helper is `paper_edges.vwap_through`. It used to average the first stake dollars printed at or below the bid, buys and sells both. It now returns our bid once that size prints. `edge_hunt.vwap_through` calls the same helper. `wave10.rest_fill` and `replay_honest` score through it too.",
         "",
         "Live paper, in-game, this fill:",
         "",
@@ -637,17 +637,19 @@ def render(paper: dict | None, replay: dict | None) -> str:
     lines = [
         "# Resting bids at our price",
         "",
-        "A resting bid filled by `vwap_through` is scored at the average of prints at or below the bid. "
-        "A bid we posted at `our_price` would have traded at `our_price` when a sweep went through that level. "
+        "2026-12-14: fills at our bid, owner-approved. Live paper and the search scoring that uses `vwap_through` now record a maker fill at our bid. "
+        "The tables below are the study that compared the old print average with that bid. "
+        "A resting bid filled by `vwap_through` was scored at the average of prints at or below the bid. "
+        "A bid we posted at `our_price` trades at `our_price` when a sweep goes through that level. "
         "The size test is unchanged: the same dollars still have to print at or below the bid. "
         "Profit is still on a $1 stake. The fee is the same rule, evaluated at the price we use. "
         "A series that charges takers only still pays nothing on the bid.",
         "",
         "An inflated fill is a counted bet whose recorded price is more than 1 cent under our bid.",
         "",
-        "This file is a study. It does not change a live rule.",
+        "This file is the study. The live rule changed after it was written.",
         "",
-        "## Who uses the print average",
+        "## Who uses this fill",
         "",
     ]
     lines.extend(_callers())

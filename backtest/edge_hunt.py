@@ -100,8 +100,8 @@ def self_check() -> None:
     if thin is not None:
         raise RuntimeError("Trades above the resting bid do not fill it, and $40 is not $50.")
     filled = vwap_through(trades, "home", 60, FILL_WINDOW, 0.52, STAKE)
-    if filled is None or not 0.50 <= filled["price"] <= 0.52:
-        raise RuntimeError("The resting bid should fill at the prints that crossed 0.52.")
+    if filled is None or abs(filled["price"] - 0.52) > 1e-9:
+        raise RuntimeError("The resting bid should fill at our bid when prints cross 0.52.")
     if verdict_word({"bets": 19, "roi_low": 0.2}) != "not enough data":
         raise RuntimeError("Under 20 bets is not enough data, even when the range is high.")
     if verdict_word({"bets": 40, "roi_low": 0.01}) != "real":
@@ -183,37 +183,14 @@ def verdict_word(cell: dict) -> str:
 
 
 def vwap_through(trades: list[dict], token: str, start: int, window: int, limit: float, stake: float):
-    """Average price of the first `stake` dollars that printed at or below `limit`."""
-    if window <= 0:
-        return None
-    deadline = start + window
-    cost = 0.0
-    shares = 0.0
-    done_at = None
-    for trade in trades:
-        if trade.get("token") != token:
-            continue
-        stamp = trade["t"]
-        if stamp < start or stamp > deadline:
-            continue
-        price = trade["p"]
-        size = trade["s"]
-        if price > limit + 1e-9 or price <= 0 or size <= 0:
-            continue
-        notional = size * price
-        room = stake - cost
-        if notional <= room + 1e-9:
-            cost += notional
-            shares += size
-        else:
-            cost += room
-            shares += size * (room / notional)
-        done_at = stamp
-        if cost + 1e-9 >= stake:
-            break
-    if cost + 1e-9 < stake or shares <= 0 or done_at is None:
-        return None
-    return {"price": cost / shares, "t": done_at}
+    """Fill at our bid once `stake` dollars print at or below `limit`.
+
+    Same size test as the live paper helper. The price is the bid.
+    2026-12-14: fills at our bid, owner-approved.
+    """
+    import paper_edges
+
+    return paper_edges.vwap_through(trades, token, start, window, limit, stake)
 
 
 def last_price(trades: list[dict], cutoff: int, earliest: int, token: str | None = None, key: str = "p"):
@@ -1210,8 +1187,9 @@ def study() -> dict:
     intro = (
         "Six in-game moments on the 2025/26 season and the finished 2026/27 games, "
         "scored only after the rules in `studies/edge-hunt-live-rules.md` were written down. "
-        "We act 45 seconds after the event. A bet needs $50 traded at or below our price within 60 seconds, "
-        f"and it pays the fee on that market's own file ({rate_bits}). "
+        "We act 45 seconds after the event. A bet needs $50 traded at or below our price within 60 seconds. "
+        "A resting bid is scored at that bid. 2026-12-14: fills at our bid, owner-approved. "
+        f"It pays the fee on that market's own file ({rate_bits}). "
         "The range is 1,000 redraws of the bets. Real means that 90% range is above zero. "
         "The goal alert and the puck-line log were not touched."
     )

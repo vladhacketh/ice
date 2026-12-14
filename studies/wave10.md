@@ -138,7 +138,7 @@ Four new names, each starting at zero. The old frozen rules are unchanged.
 
 Goal alert 6c. Act at the later of 80 seconds after the goal and 30 seconds after we detect it. Buy the first taker ask in the next 30 seconds when it is more than 6 cents under the model, and only when $25 traded at or below that ask in the 60 seconds after we act. A second goal within 2 minutes cancels it. About 0.7 fills a night.
 
-Resting bid 6c. Forty-five seconds after the goal, bid the model minus 6 cents for 60 seconds. The fill is the first $25 printed at or below the bid. A second goal within 2 minutes cancels it. The 2026/27 return range clears zero by a tenth of a percent, from +0.1% to +35.4%. The closing line is +7.2 cents, and that range is +5.8 to +8.6 cents. About 1.9 fills a night.
+Resting bid 6c. Forty-five seconds after the goal, bid the model minus 6 cents for 60 seconds. The fill is the first $25 printed at or below the bid. 2026-12-14: fills at our bid, owner-approved. The returns in this file were scored at the print average, before that change. A second goal within 2 minutes cancels it. The 2026/27 return range clears zero by a tenth of a percent, from +0.1% to +35.4%. The closing line is +7.2 cents, and that range is +5.8 to +8.6 cents. About 1.9 fills a night.
 
 Price jump 4c. The 10 cent jump is unchanged. Forty-five seconds later, buy when the ask is more than 4 cents under the model and $25 trades at or below it within 60 seconds. The return range includes zero. It goes live because the closing-line range is +3.9 to +15.6 cents, on 22 bets. About 0.6 fills a night.
 

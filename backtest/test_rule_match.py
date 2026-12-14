@@ -22,6 +22,39 @@ def check(ok, message):
         raise SystemExit(message)
 
 
+def test_sweep_fills_at_our_bid():
+    bid = 0.40
+    sweep = [
+        {"t": 70, "p": 0.15, "s": 80, "side": "SELL", "token": "home"},
+        {"t": 80, "p": 0.32, "s": 200, "side": "BUY", "token": "home"},
+    ]
+    filled = paper_edges.vwap_through(sweep, "home", 60, 60, bid, 50)
+    check(filled is not None and abs(filled["price"] - bid) < 1e-9, "a sweep below the bid did not fill at our bid")
+    check(filled["t"] == 80 and filled.get("fill_model") == "bid", "the sweep did not fill when the size was met")
+    above = [{"t": 70, "p": 0.41, "s": 500, "side": "BUY", "token": "home"}]
+    check(paper_edges.vwap_through(above, "home", 60, 60, bid, 50) is None, "a print above the bid filled")
+    trades = [
+        {"t": 30, "p": 0.30, "s": 10, "side": "BUY", "token": "home"},
+        {"t": 70, "p": 0.15, "s": 100, "side": "SELL", "token": "home"},
+        {"t": 80, "p": 0.32, "s": 200, "side": "BUY", "token": "home"},
+    ]
+    outcome = paper_edges.decide_rest(trades, 0.48, 60, None)
+    check(outcome.get("filled") and outcome["price"] == outcome["our_price"] == 0.40, "the resting bid did not fill at our bid")
+    check(outcome.get("fill_model") == "bid", "the resting fill was not marked")
+    game = {
+        "game_id": 1, "away": "A", "home": "B", "date": "2026-12-14",
+        "fee_rate": 0.0, "taker_only": True, "multiplier": 1.0,
+    }
+    row = paper_edges._row("resting bid", game, "g", 10, 60, 60, outcome, True, True, None)
+    check(row.get("fill_model") == "bid" and row["price"] == 0.40, "the logged bet was not marked fill_model bid")
+    ask = [
+        {"t": 10, "p": 0.40, "s": 10, "side": "BUY", "token": "home"},
+        {"t": 70, "p": 0.30, "s": 200, "side": "BUY", "token": "home"},
+    ]
+    taken = paper_edges.decide_taker(ask, 0.50, 60, None)
+    check(taken.get("filled") and taken["price"] == 0.30 and "fill_model" not in taken, "a taker fill moved to the bid")
+
+
 def test_fill_skips_the_signal_second():
     trade = [{"t": 60, "p": 0.40, "s": 200, "token": "home"}]
     kept = paper_edges.vwap_through(trade, "home", 60, 60, 0.50, 50)
@@ -239,11 +272,13 @@ def test_period_decide_posts_without_a_three_minute_quote():
     prints = [{"t": 70, "token": "H:yes", "p": 0.30, "s": 200}]
     filled = paper_periods.decide(prints, sides, 60, 60)
     check(filled.get("filled") and filled.get("label") == "home", "the period bid ignored a print with no older quote")
+    check(filled.get("price") == filled.get("our_price") and filled.get("fill_model") == "bid", "the period fill was not our bid")
     cut = paper_periods.decide(prints, sides, 60, 5)
     check(not cut.get("filled"), "a print after the horn still filled")
 
 
 if __name__ == "__main__":
+    test_sweep_fills_at_our_bid()
     test_fill_skips_the_signal_second()
     test_fast_goal_lead_is_forward()
     test_phantom_does_not_cancel()
