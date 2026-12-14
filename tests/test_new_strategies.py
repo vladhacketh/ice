@@ -139,6 +139,24 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round42_home_rink_distance_ignores_the_previous_game_and_the_islanders_are_not_original_six():
+    assert ns.rink_hours_apart("BOS", "NYR", "2025-10-07") == 0
+    assert ns.rink_hours_apart("LAK", "BOS", "2025-10-07") == 3
+    assert ns.rink_hours_apart("CHI", "BOS", "2025-10-07") == 1
+    assert ns.rink_hours_apart("COL", "BOS", "2025-10-07") == 2
+    assert ns.LONG_TRIP == 2
+    assert "NYR" in ns.ORIGINAL_SIX and "TOR" in ns.ORIGINAL_SIX and "CHI" in ns.ORIGINAL_SIX
+    assert "NYI" not in ns.ORIGINAL_SIX and "UTA" not in ns.ORIGINAL_SIX
+    prior = []
+    for number in range(2, 42):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND42:
+        assert text not in seen
+    assert ns.ROUND42_SEEDS["long_home"] == 13401
+    assert ns.ROUND42_SEEDS["six_away"] == 13405
+
+
 def test_round41_meeting_count_ignores_the_winner_and_utah_is_not_canadian():
     games = [
         {"id": 2, "season": 20252026, "date": "2025-11-01", "start": "20:00", "home_abbrev": "FLA", "away_abbrev": "BOS"},
@@ -991,6 +1009,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round42_home_rink_distance_ignores_the_previous_game_and_the_islanders_are_not_original_six()
     test_round41_meeting_count_ignores_the_winner_and_utah_is_not_canadian()
     test_round40_slate_counts_the_date_and_a_local_broadcast_is_not_national()
     test_round39_opening_goal_is_not_a_tie_and_overtime_is_left_out()

@@ -906,3 +906,21 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 41
 
 No round-41 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 42
+
+Appended on 14 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The distance is the hours between the two clubs' own home rinks. It is not the rink where the visitor played its previous game. There is no stale-price gate, and the visitor does not have to have played yesterday. A long trip is at least two hours. A short trip is under two hours. The earlier travel rows required that previous game and a price that had barely moved. These rows do not. An original-six visitor is Boston, Chicago, Detroit, Montreal, the Rangers, or Toronto. The Islanders are not in that list. A meeting count and a Canadian rink are not in these rules. A previous game's score, margin, rest, and weekday are not in them. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when the visitor's home rink is at least two hours from tonight's rink. | 279 / 1.67 | 149-130 | -5.9% | -15.4% to +3.4% | -0.1c | 118 / 1.71 | 57-61 | -16.1% | -30.8% to -2.0% | -0.0c | 241 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor's home rink is at least two hours from tonight's rink. | 254 / 1.52 | 125-129 | -3.5% | -14.0% to +7.4% | +0.0c | 124 / 1.80 | 68-56 | +4.1% | -11.2% to +18.3% | +0.0c | 306 |  |
+| Buy the home team at the 15-minute Kalshi ask when the visitor's home rink is under two hours from tonight's rink. | 550 / 3.29 | 287-263 | -6.4% | -12.8% to +0.9% | -0.0c | 242 / 3.51 | 131-111 | -7.3% | -17.1% to +2.4% | +0.0c | 250 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor's home rink is under two hours from tonight's rink. | 540 / 3.23 | 264-276 | -3.1% | -10.5% to +4.6% | +0.0c | 227 / 3.29 | 110-117 | -6.4% | -17.7% to +5.6% | +0.1c | 312 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the visitor is Boston, Chicago, Detroit, Montreal, the Rangers, or Toronto. | 143 / 0.86 | 64-79 | -3.8% | -19.1% to +11.5% | +0.1c | 56 / 0.81 | 24-32 | -12.3% | -37.9% to +12.7% | +0.1c | 360 |  |
+
+## What to freeze after round 42
+
+No round-42 rule cleared the looser bar. Nothing further should be frozen from this round.
