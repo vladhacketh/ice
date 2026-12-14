@@ -19,6 +19,7 @@ import bot.intent as intent
 import bot.logbook as logbook
 import bot.risk as risk
 import bot.run as run
+import bot.shadow as shadow
 import webhook
 
 
@@ -140,6 +141,9 @@ def test_dry_run_does_not_call_the_venue():
     entry = run.handle(_log(), _row(), config=_config(), now=now, venue=spy)
     check("dry-run", entry["kind"] == "dry-run")
     check("order logged", entry["order"]["token_id"] == "away-token")
+    check("shadow", entry["shadow"] is True)
+    check("book attached", entry["book"]["best_ask"] == 0.47)
+    check("price held", entry["limit_price"] == 0.46)
     check("no venue call", spy.calls == [])
 
 
@@ -220,20 +224,88 @@ def test_settled_paper_loss_is_scaled():
     check("order closed", closed and closed[0]["status"] == "settled")
 
 
+def _quiet_book(built):
+    return {
+        "best_bid": 0.40,
+        "best_ask": 0.47,
+        "bid_size": 10.0,
+        "ask_size": 8.0,
+        "size_at_limit": 0.0,
+        "likely_fill": False,
+    }
+
+
+def test_shadow_records_the_book_and_never_orders():
+    view = shadow.snapshot([(0.44, 20), (0.45, 5)], [(0.46, 12), (0.50, 3)], 0.46)
+    check("best bid", view["best_bid"] == 0.45)
+    check("best ask", view["best_ask"] == 0.46)
+    check("bid size", view["bid_size"] == 5)
+    check("size at our limit", view["size_at_limit"] == 12.0)
+    check("would trade", view["likely_fill"] is True)
+    missed = shadow.snapshot([(0.44, 20), (0.45, 5)], [(0.46, 12)], 0.45)
+    check("not through", missed["likely_fill"] is False and missed["size_at_limit"] == 0)
+    bids, asks = shadow.contract_book([(0.40, 7)], [(0.54, 9)], "yes")
+    crossed = shadow.snapshot(bids, asks, 0.46)
+    check("yes ask is one minus the no bid", crossed["best_ask"] == 0.46)
+    check("that size", crossed["size_at_limit"] == 9.0)
+    check("does not pay more", shadow.snapshot(bids, asks, 0.45)["likely_fill"] is False)
+
+    spy = Spy()
+    now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
+    calls = []
+
+    def raising(built):
+        calls.append("quote")
+        raise TimeoutError("slow")
+
+    shadow.quote = raising
+    entry = run.handle(
+        _log(),
+        _row(id="shadow-miss", market="shadow-miss"),
+        config=_config(allowlist=[]),
+        now=now,
+        venue=spy,
+    )
+    check("still logged", entry["kind"] == "dry-run" and entry["shadow"] is True)
+    check("error name only", entry["book"] == {"error": "TimeoutError"})
+    check("timeout did not order", spy.calls == [])
+    check("quote ran", calls == ["quote"])
+    shadow.quote = _quiet_book
+
+
 def test_allowlist():
     spy = Spy()
     now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
-    blocked = run.handle(_log(), _row(id="not-listed"), config=_config(allowlist=[]), now=now, venue=spy)
-    check("empty list", blocked["reason"] == "not on the allowlist")
+    logged = run.handle(
+        _log(),
+        _row(id="not-listed", market="not-listed"),
+        config=_config(allowlist=[]),
+        now=now,
+        venue=spy,
+    )
+    check("empty still logged", logged["kind"] == "dry-run")
+    check("empty is shadow", logged["shadow"] is True)
+    check("empty does not reserve", logged["status"] == "shadow")
     check("empty did not send", spy.calls == [])
     other = run.handle(
         _log(),
-        _row(id="other", strategy="price jump"),
+        _row(id="other", strategy="price jump", market="other"),
         config=_config(allowlist=["resting bid"]),
         now=now,
         venue=spy,
     )
-    check("other name", other["reason"] == "not on the allowlist")
+    check("other still logged", other["kind"] == "dry-run" and other["shadow"] is True)
+    os.environ["BOT_ENABLED"] = "true"
+    blocked = run.handle(
+        _log(),
+        _row(id="live-blocked", market="live-blocked"),
+        config=_config(mode="live", allowlist=[]),
+        now=datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc),
+        venue=spy,
+    )
+    check("live allowlist", blocked["reason"] == "not on the allowlist")
+    check("live allowlist did not send", spy.calls == [])
+    os.environ.pop("BOT_ENABLED", None)
 
 
 def test_risk_caps():
@@ -297,8 +369,10 @@ def main():
     _use(folder)
     test_config_starts_empty()
     test_price_never_worse_than_paper()
+    shadow.quote = _quiet_book
     test_dry_run_does_not_call_the_venue()
     test_settled_paper_loss_is_scaled()
+    test_shadow_records_the_book_and_never_orders()
     test_live_calls_the_venue_only_when_allowed()
     test_kill_switch()
     test_allowlist()

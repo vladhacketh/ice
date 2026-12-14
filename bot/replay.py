@@ -21,6 +21,7 @@ if str(_ice_root) not in sys.path:
 import icepath  # noqa: F401
 
 import bot.run as run
+import bot.shadow as shadow
 
 KALSHI = "https://external-api.kalshi.com/trade-api/v2"
 CLOB = "https://clob.polymarket.com"
@@ -73,10 +74,20 @@ def _line(entry: dict) -> str:
     else:
         where = order.get("token_id") or entry.get("market_id")
         book = f"BUY {order.get('price')} x {order.get('size')}"
+    tape = entry.get("book") or {}
+    if tape.get("error"):
+        seen = f"book {tape['error']}"
+    elif tape:
+        seen = (
+            f"book bid {tape.get('best_bid')} ask {tape.get('best_ask')} "
+            f"size_at_limit {tape.get('size_at_limit')} fill {tape.get('likely_fill')}"
+        )
+    else:
+        seen = "book missing"
     return (
         f"{entry.get('kind')}  {entry.get('strategy')}  {entry.get('game')}  "
         f"pays {entry.get('limit_price')}  paper {entry.get('paper_price')}  "
-        f"{entry.get('style')}  {where}  {book}"
+        f"{entry.get('style')}  {where}  {book}  {seen}"
     )
 
 
@@ -159,8 +170,13 @@ def tonight_polymarket() -> str:
     tokens = json.loads(raw) if isinstance(raw, str) else (raw or [])
     if not tokens:
         return f"Polymarket event {slug} has no token."
-    book = quote_polymarket(str(tokens[0]))
-    return f"{away.upper()}@{home.upper()} {book}"
+    tape = shadow.quote({
+        "venue": "polymarket",
+        "market_id": str(tokens[0]),
+        "side": "buy",
+        "limit_price": 0.50,
+    })
+    return f"{away.upper()}@{home.upper()} {json.dumps(tape, sort_keys=True)}"
 
 
 def main() -> int:
@@ -180,9 +196,16 @@ def main() -> int:
     folder = tempfile.mkdtemp(prefix="ice-bot-")
     os.environ["BOT_LOG"] = str(Path(folder) / "empty.json")
     skipped = play(log, rows, live)
-    print(f"With the live config, {len(skipped)} bets were not sent.")
+    orders = [entry for entry in skipped if entry.get("kind") == "dry-run"]
+    print(f"With the live config, {len(orders)} shadow orders and {len(skipped) - len(orders)} skips.")
     for entry in skipped:
-        print(f"  {entry.get('kind')}: {entry.get('strategy')} {entry.get('game')} ({entry.get('reason')})")
+        if entry.get("kind") == "dry-run":
+            print("  " + _line(entry))
+        else:
+            print(f"  {entry.get('kind')}: {entry.get('strategy')} {entry.get('game')} ({entry.get('reason')})")
+    if orders:
+        print("Sample shadow row:")
+        print(json.dumps(orders[0], sort_keys=True))
 
     names = sorted({row.get("strategy") for row in rows if row.get("strategy")})
     proof = dict(live)
