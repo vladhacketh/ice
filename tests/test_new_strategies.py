@@ -139,6 +139,30 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round43_next_game_is_the_schedule_and_a_finale_has_none():
+    games = [
+        {"id": 1, "season": 20252026, "date": "2025-10-07", "start": "23:00", "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 0},
+        {"id": 2, "season": 20252026, "date": "2025-10-09", "start": "23:00", "home_abbrev": "BOS", "away_abbrev": "CHI", "home_score": 2, "away_score": 2},
+        {"id": 3, "season": 20252026, "date": "2025-10-11", "start": "23:00", "home_abbrev": "DET", "away_abbrev": "BOS", "home_score": 4, "away_score": 1},
+        {"id": 4, "season": 20252026, "date": "2025-10-12", "start": "23:00", "home_abbrev": "FLA", "away_abbrev": "TOR", "home_score": 3, "away_score": 2},
+        {"id": 5, "season": 20262027, "date": "2026-10-07", "start": "23:00", "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 1, "away_score": 1},
+    ]
+    spots = ns.next_spots(games)
+    assert spots[1]["home"] == "home" and spots[1]["away"] == "home"
+    assert spots[2]["home"] == "road"
+    assert spots[3]["home"] is None and spots[3]["away"] is None
+    assert spots[4]["home"] is None
+    assert spots[5]["home"] is None and spots[5]["away"] is None
+    prior = []
+    for number in range(2, 43):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND43:
+        assert text not in seen
+    assert ns.ROUND43_SEEDS["nest_home"] == 13501
+    assert ns.ROUND43_SEEDS["trip_end"] == 13505
+
+
 def test_round42_home_rink_distance_ignores_the_previous_game_and_the_islanders_are_not_original_six():
     assert ns.rink_hours_apart("BOS", "NYR", "2025-10-07") == 0
     assert ns.rink_hours_apart("LAK", "BOS", "2025-10-07") == 3
@@ -1009,6 +1033,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round43_next_game_is_the_schedule_and_a_finale_has_none()
     test_round42_home_rink_distance_ignores_the_previous_game_and_the_islanders_are_not_original_six()
     test_round41_meeting_count_ignores_the_winner_and_utah_is_not_canadian()
     test_round40_slate_counts_the_date_and_a_local_broadcast_is_not_national()
