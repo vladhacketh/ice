@@ -35,7 +35,7 @@ The 4 cent venue gap never showed up. Across 2925 quoted sides the widest Kalshi
 
 2025/26 did not put any rule on the short list. Nothing here should be frozen.
 
-A parallel honest-replay harness was not on this branch, so the delay, the fill, the fee, and the as-of prices are applied in `backtest/new_strategies.py`.
+A parallel honest-replay harness was not on this branch, so the delay, the fill, the fee, and the as-of prices are applied in `search/new_strategies.py`.
 
 ## Round 2
 
