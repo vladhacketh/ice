@@ -16706,6 +16706,39 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched CBJ at NYR, ANA at TOR, TBL at STL. New goals: 19. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-14T03:54:07Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 0,
+      "games": [
+        {
+          "id": 2026020528,
+          "away": "CBJ",
+          "home": "NYR",
+          "state": "OFF",
+          "start": "2026-12-13T23:00:00Z"
+        },
+        {
+          "id": 2026020529,
+          "away": "ANA",
+          "home": "TOR",
+          "state": "OFF",
+          "start": "2026-12-14T00:00:00Z"
+        },
+        {
+          "id": 2026020530,
+          "away": "TBL",
+          "home": "STL",
+          "state": "FINAL",
+          "start": "2026-12-14T01:00:00Z"
+        }
+      ],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No game was live. Watched the slate (CBJ at NYR, ANA at TOR, TBL at STL). No goal, so no detection delay."
     }
   ],
   "summary": {
@@ -192542,6 +192575,30 @@
       "reason": "under a minute left",
       "detected_at": "2026-12-14T03:49:38Z",
       "wall_at": "2026-12-14T03:48:50Z"
+    },
+    {
+      "strategy": "power play",
+      "game_id": 2026020530,
+      "date": "2026-12-13",
+      "away": "TBL",
+      "home": "STL",
+      "action": 1797220427,
+      "action_at": "2026-12-14T03:53:47Z",
+      "filled": false,
+      "bet": false,
+      "replay": false,
+      "status": "closed",
+      "fee": 0.0,
+      "period": 3,
+      "elapsed": 1123,
+      "wall": 1797220089,
+      "detected": 1797220427,
+      "home_score": 2,
+      "away_score": 7,
+      "side": "away",
+      "reason": "whistle seen after the fill window",
+      "detected_at": "2026-12-14T03:53:47Z",
+      "wall_at": "2026-12-14T03:48:09Z"
     }
   ],
   "edge_decided": {
@@ -242840,10 +242897,10 @@
       "roi_high": null
     },
     "power play": {
-      "decisions": 155,
+      "decisions": 156,
       "bets": 0,
       "fills": 0,
-      "no_fills": 155,
+      "no_fills": 156,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -244190,6 +244247,11 @@
     "2026020530:1797220130": {
       "wall": 1797220130,
       "detected": 1797220178,
+      "done": true
+    },
+    "2026020530:1797220089": {
+      "wall": 1797220089,
+      "detected": 1797220427,
       "done": true
     }
   },
