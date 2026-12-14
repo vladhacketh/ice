@@ -944,3 +944,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the home team's next regular-season game is on the road.
 
 No round-43 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 44
+
+Appended on 14 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The total price is the over's ask at the same 15-minute mark. The bet is the moneyline, not the total. The earlier over and under rows bought the total. These rows do not. A game with no fresh total quote is not in the four price rows. Fifty cents is the coarse cut. At 50 cents or higher, the over is the favored side. Under 50 cents, it is not. One club in Canada means Montreal, Toronto, Ottawa, Winnipeg, Calgary, Edmonton, or Vancouver, and the other club is not one of those. The Canadian-rink row was the building. This row is the two clubs' home countries. Utah is not a Canadian club. The next game on the schedule is not in these rules. A previous game's score, margin, rest, and weekday are not in them. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when the listed total's over is priced at 50 cents or higher. | 113 / 0.68 | 60-53 | -5.6% | -20.4% to +10.3% | +0.0c | 82 / 1.19 | 39-43 | -17.7% | -33.5% to -1.0% | +0.0c | 247 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the listed total's over is priced at 50 cents or higher. | 108 / 0.65 | 55-53 | +3.6% | -14.0% to +20.8% | -0.0c | 78 / 1.13 | 38-40 | -2.9% | -22.9% to +18.7% | -0.0c | 355 |  |
+| Buy the home team at the 15-minute Kalshi ask when the listed total's over is priced under 50 cents. | 228 / 1.37 | 113-115 | -11.8% | -21.4% to -1.2% | -0.1c | 111 / 1.61 | 58-53 | -10.2% | -25.2% to +4.5% | -0.0c | 249 |  |
+| Buy the visitor at the 15-minute Kalshi ask when the listed total's over is priced under 50 cents. | 217 / 1.30 | 114-103 | +2.2% | -9.1% to +13.1% | +0.0c | 113 / 1.64 | 58-55 | -4.7% | -20.4% to +11.2% | +0.0c | 296 |  |
+| Buy the home team at the 15-minute Kalshi ask when one club is based in Canada and the other is not. | 258 / 1.54 | 141-117 | -3.9% | -13.7% to +6.3% | -0.0c | 134 / 1.94 | 67-67 | -11.7% | -25.4% to +1.9% | -0.1c | 237 |  |
+
+## What to freeze after round 44
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the listed total's over is priced at 50 cents or higher.; Buy the visitor at the 15-minute Kalshi ask when the listed total's over is priced under 50 cents.
+
+No round-44 rule cleared the looser bar. Nothing further should be frozen from this round.
