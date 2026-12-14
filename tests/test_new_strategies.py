@@ -139,6 +139,32 @@ def test_fee_matches_the_published_schedule():
     assert ns.maker_fee(0.50, "quadratic") == 0.0
 
 
+def test_round39_opening_goal_is_not_a_tie_and_overtime_is_left_out():
+    sequence = [
+        {"kind": "Faceoff", "period": 1, "elapsed": 0, "wall": 1000, "home": 0, "away": 0, "goal": False},
+        {"kind": "Goal", "period": 1, "elapsed": 40, "wall": 1100, "home": 1, "away": 0, "goal": True},
+        {"kind": "Goal", "period": 1, "elapsed": 200, "wall": 1300, "home": 1, "away": 1, "goal": True},
+        {"kind": "Goal", "period": 2, "elapsed": 10, "wall": 2000, "home": 2, "away": 1, "goal": True},
+        {"kind": "Goal", "period": 4, "elapsed": 10, "wall": 4000, "home": 2, "away": 2, "goal": True},
+    ]
+    marks = ns.regulation_marks(sequence)
+    assert [mark["wall"] for mark in marks] == [1100, 1300, 2000]
+    assert marks[0]["first"] is True and marks[0]["home_scored"] is True and marks[0]["tied"] is False
+    assert marks[1]["tied"] is True and marks[1]["away_scored"] is True and marks[1]["first"] is False
+    assert marks[2]["tied"] is False and marks[2]["home_scored"] is True
+    assert ns.power_play_side((1.0, 1.0), (1.8, 0.55)) is True
+    assert ns.power_play_side((1.0, 1.0), (0.55, 1.8)) is False
+    assert ns.power_play_side((1.8, 0.55), (1.8, 0.55)) is None
+    prior = []
+    for number in range(2, 39):
+        prior.extend(getattr(ns, f"ROUND{number}"))
+    seen = {text for _rule_id, text in prior}
+    for _rule_id, text in ns.ROUND39:
+        assert text not in seen
+    assert ns.ROUND39_SEEDS["first_for"] == 13101
+    assert ns.ROUND39_SEEDS["pp_plain"] == 13105
+
+
 def test_round38_other_side_margin_ignores_tonight():
     games = [
         {"id": 1, "season": 20252026, "date": "2025-10-07", "start": 1, "home_abbrev": "BOS", "away_abbrev": "FLA", "home_score": 4, "away_score": 1},
@@ -916,6 +942,7 @@ if __name__ == "__main__":
     test_total_price_matches_a_market_it_was_inverted_from()
     test_candle_reads_the_dollar_field_names()
     test_fee_matches_the_published_schedule()
+    test_round39_opening_goal_is_not_a_tie_and_overtime_is_left_out()
     test_round38_other_side_margin_ignores_tonight()
     test_round37_middle_total_ignores_tonight()
     test_round36_combined_total_ignores_tonight()
