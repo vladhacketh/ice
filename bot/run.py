@@ -114,6 +114,24 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         logbook.mark(saved, key)
         logbook.save(saved)
         return entry
+    book = _book(built)
+    blocked = shadow.skip_reason(built, book)
+    if blocked:
+        shown = dict(book)
+        shown["likely_fill"] = False
+        entry = {
+            **base,
+            "kind": "skip",
+            "reason": blocked,
+            "status": "skip",
+            "order": built["order"],
+            "book": shown,
+            **_prices(built),
+        }
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
     if not live:
         entry = {
             **base,
@@ -122,7 +140,7 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
             "status": "open" if _listed(config, built) else "shadow",
             "shadow": True,
             "order": built["order"],
-            "book": _book(built),
+            "book": book,
             **_prices(built),
         }
         logbook.add(saved, entry)

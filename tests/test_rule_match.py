@@ -275,6 +275,53 @@ def test_a_lingering_game_holds_the_chain_and_reloads():
         shutil.rmtree(folder, ignore_errors=True)
 
 
+def test_a_decided_or_far_book_is_not_a_period_fill():
+    sides = [{
+        "token": "M:no", "bid": 0.2304, "fair": 0.3104, "rank": 1,
+        "side": "no", "label": "under", "ticker": "M",
+    }]
+    prints = [{"t": 70, "token": "M:no", "p": 0.07, "s": 1000}]
+    plain = paper_periods.decide(prints, sides, 60)
+    check(plain.get("filled") and plain.get("price") == 0.2304, "prints at or below the bid did not fill")
+    decided = {"best_bid": None, "best_ask": 0.01}
+    blocked = paper_periods.decide(prints, sides, 60, book=decided)
+    check(not blocked.get("filled") and blocked.get("reason") == "decided market", "a 1 cent book still filled")
+    far = {"best_bid": 0.40, "best_ask": 0.42}
+    stale = paper_periods.decide(prints, sides, 60, book=far)
+    check(not stale.get("filled") and stale.get("reason") == "stale price", "a book 17 cents away still filled")
+    touch = {"best_bid": 0.1304, "best_ask": 0.1304}
+    check(paper_periods.decide(prints, sides, 60, book=touch).get("filled"), "a book 10 cents away was dropped")
+    near = {"best_bid": 0.22, "best_ask": 0.24}
+    kept = paper_periods.decide(prints, sides, 60, book=near)
+    check(kept.get("filled") and kept.get("price") == 0.2304, "a book next to the bid was dropped")
+    other = {
+        "id": "1:period total:9", "strategy": "period total", "filled": True, "bet": True,
+        "status": "settled", "price": 0.40, "our_price": 0.40, "won": True, "profit": 1.5,
+        "fill_model": "bid",
+    }
+    stale_row = {
+        "id": "2026020531:period total:144", "strategy": "period total", "filled": True, "bet": True,
+        "status": "settled", "price": 0.2304, "our_price": 0.2304, "fair": 0.3104,
+        "won": False, "profit": -1.0, "fill_model": "bid", "fill_at": "2026-12-14T19:17:19Z",
+        "price_5m": 0.01,
+    }
+    log = {"edges": [dict(stale_row), dict(other)]}
+    check(paper_periods.correct_stale_fill(log), "the stale under was left as a fill")
+    marked = log["edges"][0]
+    untouched = log["edges"][1]
+    check(
+        not marked["filled"] and marked["bet"] is False and marked["reason"] == "decided market",
+        "the stale under was not unmarked",
+    )
+    check(
+        marked["status"] == "no-fill" and marked["price"] is None and "fill_model" not in marked,
+        "the stale under still looks filled",
+    )
+    check(marked["our_price"] == 0.2304 and marked["price_5m"] == 0.01, "the recorded prices were erased")
+    check(untouched["filled"] and untouched["bet"] and untouched["profit"] == 1.5, "another period total was rewritten")
+    check(not paper_periods.correct_stale_fill(log), "the correction ran twice")
+
+
 def test_period_decide_posts_without_a_three_minute_quote():
     sides = paper_periods.winner_sides((0.40, 0.35, 0.25), {"home": "H", "away": "A", "tie": "T"})
     check(len(sides) == 6, "a period bid did not post all six sides")
@@ -297,5 +344,6 @@ if __name__ == "__main__":
     test_goal_row_receives_the_skip()
     test_a_late_flip_keeps_polling_through_the_grace_window()
     test_a_lingering_game_holds_the_chain_and_reloads()
+    test_a_decided_or_far_book_is_not_a_period_fill()
     test_period_decide_posts_without_a_three_minute_quote()
     print("rule match checks passed")

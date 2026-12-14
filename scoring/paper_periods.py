@@ -9,7 +9,10 @@ minus 8 cents for 60 seconds. The Poisson rates are the usual-goalie
 walk-forward win probability, split the way the wave 2 study split it.
 Only trades after we see the goal can fill the bid. The fill price is
 our bid once $50 has printed at or below it. 2026-12-14: fills at our
-bid, owner-approved. One bet per game per strategy, the earliest fill.
+bid, owner-approved. A live book with an empty side, or a best ask at
+2 cents or below or at 98 cents or above, is not a fill. A live book
+more than 10 cents from the bid is not a fill. One bet per game per
+strategy, the earliest fill.
 
 A period total is not a bet once that period already has 2 goals. The
 over is already won and the under is already lost. A period winner is
@@ -63,6 +66,9 @@ PERIOD_RULES = (
     "Bid the Poisson model minus 8 cents for 60 seconds. "
     "Fill on later trades at or below the bid once $50 prints there. "
     "The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. "
+    "A live book with an empty side, or a best ask at 2 cents or below or at "
+    "98 cents or above, is not a fill. A live book more than 10 cents from "
+    "the bid is not a fill. "
     "Skip a total once the period already has 2 goals. "
     "One bet per game per strategy. The goal alert's own rows are separate."
 )
@@ -292,7 +298,13 @@ def _in_band(price: float) -> bool:
     return live.PRICE_FLOOR <= price <= 1.0 - live.PRICE_FLOOR
 
 
-def decide(prints, sides: list, start: int, window: int | None = None):
+# BUF@OTT period 1 under on 14 Dec 2026. The bid was 0.2304. The live
+# book was an empty bid and a 1 cent ask, and the paper row was scored
+# as a fill at that stale bid.
+STALE_FILL_ID = "2026020531:period total:144"
+
+
+def decide(prints, sides: list, start: int, window: int | None = None, book=None):
     """The earliest side that gets $50 at or below its bid, or why none did.
 
     `sides` is the contracts we actually post. Each has token, bid, fair,
@@ -335,7 +347,7 @@ def decide(prints, sides: list, start: int, window: int | None = None):
             "label": side["label"],
             "ticker": side["ticker"],
         }
-    return {
+    result = {
         "filled": True,
         "reason": None,
         "our_price": round(side["bid"], 4),
@@ -347,6 +359,74 @@ def decide(prints, sides: list, start: int, window: int | None = None):
         "fill_at": filled["t"],
         "fill_model": "bid",
     }
+    if book is not None:
+        return apply_book(result, book)
+    return result
+
+
+def apply_book(outcome: dict, book) -> dict:
+    """Drop a fill the live book will not stand behind."""
+    if not outcome.get("filled"):
+        return outcome
+    import bot.shadow as shadow
+
+    reason = shadow.paper_block(book, outcome.get("our_price"))
+    if not reason:
+        return outcome
+    return {
+        "filled": False,
+        "reason": reason,
+        "our_price": outcome.get("our_price"),
+        "fair": outcome.get("fair"),
+        "side": outcome.get("side"),
+        "label": outcome.get("label"),
+        "ticker": outcome.get("ticker"),
+    }
+
+
+def _guard_live(outcome: dict, check_book: bool) -> dict:
+    """Read the public book once, when the watcher is scoring a live fill."""
+    if not check_book or not outcome.get("filled") or not outcome.get("ticker"):
+        return outcome
+    import bot.shadow as shadow
+
+    price = outcome.get("our_price")
+    try:
+        limit = float(price) if price is not None else 0.5
+    except (TypeError, ValueError):
+        limit = 0.5
+    book = shadow.quote({
+        "venue": "kalshi",
+        "market_id": str(outcome["ticker"]),
+        "side": outcome.get("side") or "yes",
+        "limit_price": limit,
+    })
+    return apply_book(outcome, book)
+
+
+def correct_stale_fill(log: dict) -> bool:
+    """Unmark the one 14 Dec under that filled at 0.2304 against a 1 cent book.
+
+    Other rows stay as they were. The model bid and the later 1 cent
+    print stay on the row so the price is still visible.
+    """
+    changed = False
+    for row in log.get("edges") or []:
+        if row.get("id") != STALE_FILL_ID or not row.get("filled"):
+            continue
+        row["filled"] = False
+        row["bet"] = False
+        row["status"] = "no-fill"
+        row["reason"] = "decided market"
+        row["price"] = None
+        row["won"] = None
+        row["profit"] = None
+        row["fill_at"] = None
+        row.pop("fill_model", None)
+        changed = True
+    if changed:
+        tally(log)
+    return changed
 
 
 def _blank(reason, **extra):
@@ -674,6 +754,7 @@ def advance(log: dict, games: list, now: float) -> None:
     import alert
     import nhl
 
+    correct_stale_fill(log)
     log.setdefault("edges", [])
     log.setdefault("period_decided", {})
     log["period_rules"] = PERIOD_RULES
@@ -776,7 +857,7 @@ def _one(log, game, goals, probability, now, books, tapes) -> None:
                     _finish_missing(log, game, goal, decided, "goal not on the play-by-play")
                     continue
                 break
-            if not _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp):
+            if not _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp, check_book=True):
                 break
     return
 
@@ -790,7 +871,7 @@ def _finish_missing(log, game, goal, decided, reason) -> None:
         decided[bucket].append(event)
 
 
-def _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp=None) -> bool:
+def _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp=None, check_book=False) -> bool:
     """Write the rows. False means try this goal again on the next pass."""
     import alert
 
@@ -813,6 +894,7 @@ def _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp=None)
     if event not in decided["winner"]:
         outcome = _winner_outcome(
             state, left, cancelled, (table.get("winner") or {}).get(str(period)) or {}, detect, complete,
+            check_book=check_book,
         )
         if _defer(outcome, final):
             return False
@@ -821,6 +903,7 @@ def _finish_goal(log, game, goal, scored, lam, table, decided, detect, pbp=None)
         outcome = _total_outcome(
             state, left, cancelled, home_goals + away_goals,
             (table.get("total") or {}).get(str(period)), detect, complete,
+            check_book=check_book,
         )
         if _defer(outcome, final):
             return False
@@ -839,7 +922,7 @@ def alert_regulation(goal: dict) -> bool:
     return alert.regulation(goal)
 
 
-def _winner_outcome(state, left, cancelled, tickers, detect, complete=True):
+def _winner_outcome(state, left, cancelled, tickers, detect, complete=True, check_book=False):
     if cancelled:
         return _blank("another goal within 60 seconds")
     if left is None:
@@ -856,10 +939,10 @@ def _winner_outcome(state, left, cancelled, tickers, detect, complete=True):
     trades, ready = _load_sides(sides, detect)
     if trades is None or not ready:
         return _blank("trade list incomplete")
-    return decide(trades, sides, detect)
+    return _guard_live(decide(trades, sides, detect), check_book)
 
 
-def _total_outcome(state, left, cancelled, already, ticker, detect, complete=True):
+def _total_outcome(state, left, cancelled, already, ticker, detect, complete=True, check_book=False):
     if already >= 2:
         return _blank("already decided")
     if cancelled:
@@ -878,7 +961,7 @@ def _total_outcome(state, left, cancelled, already, ticker, detect, complete=Tru
     trades, ready = _load_sides(sides, detect)
     if trades is None or not ready:
         return _blank("trade list incomplete")
-    return decide(trades, sides, detect)
+    return _guard_live(decide(trades, sides, detect), check_book)
 
 
 def _load_sides(sides: list, detect: int):
@@ -937,6 +1020,7 @@ def settle(log: dict, games: list) -> int:
     import alert
     import nhl
 
+    correct_stale_fill(log)
     by_id = {}
     for game in games or []:
         by_id[game.get("id")] = game
