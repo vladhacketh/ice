@@ -1,6 +1,6 @@
 # Honest season replay
 
-Scored by `python backtest/replay_honest.py`. A re-run keeps cached tapes and adds games that have gone final, through the latest finished date. Run it again on the morning of 19 December 2026 so the 20 December verdict includes games through 18 December.
+Scored by `python studies/replay_honest.py`. A re-run keeps cached tapes and adds games that have gone final, through the latest finished date. Run it again on the morning of 19 December 2026 so the 20 December verdict includes games through 18 December.
 
 The live rules are not edited. `paper/log.json` is not written.
 
@@ -156,7 +156,7 @@ Out of sample for the rules frozen on 6 December. Earlier games in 2026/27 were 
 - The delay is the live watcher's distribution, sampled onto old games. It is not that night's actual feed lag. One live delay is several minutes. That draw makes the wall-clock minute expire.
 - A second goal detected after we would have sent the order does not void the fill. The goal-alert rule keeps an alert that is already logged. The resting-bid logger waits the full two minutes and would void it. A real working order cannot.
 - A price jump is cancelled only by a goal we have already detected. A goal that caused the jump but is still unseen at 45 seconds can leave a fill. The frozen logger waits two minutes and then looks back.
-- The frozen fast goal and the wall-clock period winner in periods 1-2 are marked not tradable in the README because they act before detection. This replay keeps only the part of their minute that is still open after detection. Fast goal at confirm and the detection row are the versions that open then.
+- The frozen fast goal and the wall-clock period winner in periods 1-2 are marked not tradable in docs/paper-rules.md because they act before detection. This replay keeps only the part of their minute that is still open after detection. Fast goal at confirm and the detection row are the versions that open then.
 - A resting fill still needs later prints at or below the bid, buys and sells, up to $50. The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. The returns in this file were scored at the print average, before that change. It is not proof our order would have been the one matched.
 - Closing-line value for a fade uses the public price history. Polymarket's history is about one point a minute. Kalshi's is the minute's close.
 - A trade list that did not finish downloading is skipped. It is not scored as a miss. Period markets that do not exist, which wave 10 already noted for 2025/26, add no moments.

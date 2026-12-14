@@ -57,7 +57,7 @@ jobs:
             cp paper/log.json /tmp/log-start.json
           fi
       - name: Log today's paper bets
-        run: python3 backtest/paper.py
+        run: python3 scoring/paper.py
         env:
           PAPER_RUNNER: github-actions
           PAPER_LOG: paper/log.json
@@ -66,7 +66,7 @@ jobs:
       - name: Commit the log on ice-paper
         run: |
           set -e
-          cp backtest/paper_merge.py /tmp/paper_merge.py
+          cp watcher/paper_merge.py /tmp/paper_merge.py
           cp paper/log.json /tmp/paper-log.json
           rm -f paper/log.json
           git config user.name "ice-paper"
@@ -121,9 +121,9 @@ jobs:
         run: |
           set +e
           mkdir -p /tmp/ice-main
-          if ! git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py; then
+          if ! git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py; then
             git fetch origin main
-            git show origin/main:backtest/webhook.py > /tmp/ice-main/webhook.py
+            git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py
           fi
           export PYTHONPATH=/tmp/ice-main
           start=$(cat /tmp/job-start 2>/dev/null || date +%s)
