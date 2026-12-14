@@ -870,3 +870,21 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: When a regulation goal ties the score, plus the detection delay, buy the home team. The opening goal is not a tie.
 
 No round-39 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 40
+
+Appended on 14 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. The slate is the number of regular-season games on that date. Tonight's score is not in it. A busy night has at least eight games. A quiet night has seven or fewer. The national row buys the home team when the schedule lists a United States national broadcast. A local broadcast is not that row. A previous game's score, margin, rest, and weekday are not in these rules. A goal and a power play are not in them. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when at least eight regular-season games are scheduled that day. | 552 / 3.31 | 287-265 | -8.3% | -15.0% to -1.7% | -0.1c | 237 / 3.43 | 129-108 | -7.2% | -17.0% to +2.4% | +0.1c | 241 |  |
+| Buy the visitor at the 15-minute Kalshi ask when at least eight regular-season games are scheduled that day. | 533 / 3.19 | 265-268 | -2.5% | -10.2% to +4.5% | +0.0c | 228 / 3.30 | 113-115 | -6.5% | -18.5% to +5.2% | -0.0c | 305 |  |
+| Buy the home team at the 15-minute Kalshi ask when at most seven regular-season games are scheduled that day. | 277 / 1.66 | 149-128 | -2.0% | -12.3% to +7.5% | +0.0c | 123 / 1.78 | 59-64 | -16.1% | -30.3% to -2.4% | -0.1c | 259 |  |
+| Buy the visitor at the 15-minute Kalshi ask when at most seven regular-season games are scheduled that day. | 261 / 1.56 | 124-137 | -4.7% | -15.3% to +6.6% | -0.0c | 123 / 1.78 | 65-58 | +4.4% | -13.5% to +20.4% | +0.1c | 321 |  |
+| Buy the home team at the 15-minute Kalshi ask when a United States national broadcast is listed for the game. | 196 / 1.17 | 100-96 | -7.3% | -18.8% to +4.3% | +0.0c | 80 / 1.16 | 40-40 | -18.4% | -34.2% to -2.1% | +0.1c | 256 |  |
+
+## What to freeze after round 40
+
+No round-40 rule cleared the looser bar. Nothing further should be frozen from this round.
