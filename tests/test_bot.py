@@ -1,0 +1,311 @@
+"""Risk caps, the kill switch, the allowlist, dry-run, and the paper price."""
+
+import sys
+from pathlib import Path
+
+_ice_root = Path(__file__).resolve().parents[1]
+if str(_ice_root) not in sys.path:
+    sys.path.insert(0, str(_ice_root))
+import icepath  # noqa: F401
+
+import os
+import tempfile
+from datetime import datetime, timezone
+
+import bot.books as books
+import bot.gate as gate
+import bot.hook as hook
+import bot.intent as intent
+import bot.logbook as logbook
+import bot.risk as risk
+import bot.run as run
+import webhook
+
+
+def check(name, ok):
+    if not ok:
+        raise SystemExit(name)
+
+
+class Spy(books.Book):
+    """Stands in for the venue. place_order is the order endpoint."""
+
+    def __init__(self):
+        self.calls = []
+
+    def place_order(self, order):
+        self.calls.append("place_order")
+        return {"order_id": "test-order", "status": "resting"}
+
+    def cancel(self, order_id, ticker=""):
+        self.calls.append("cancel")
+        return {"order_id": order_id}
+
+    def positions(self):
+        self.calls.append("positions")
+        return []
+
+    def balance(self):
+        self.calls.append("balance")
+        return 100.0
+
+
+def _row(**extra):
+    row = {
+        "id": "game:resting bid:1",
+        "strategy": "resting bid",
+        "game_id": "game",
+        "away": "WPG",
+        "home": "MIN",
+        "date": "2026-12-12",
+        "side": "away",
+        "our_price": 0.4648,
+        "price": 0.45,
+        "bet": True,
+        "market": "",
+    }
+    row.update(extra)
+    return row
+
+
+def _log():
+    return {
+        "games": {
+            "game": {"token": "home-token", "away_token": "away-token", "condition": "cond"},
+        },
+        "line_markets": {},
+        "edges": [],
+    }
+
+
+def _config(**extra):
+    config = {
+        "mode": "dry-run",
+        "stake": 5,
+        "daily_loss_cap": 20,
+        "max_open_exposure": 50,
+        "allowlist": ["resting bid"],
+    }
+    config.update(extra)
+    return config
+
+
+def _use(directory):
+    os.environ["BOT_LOG"] = os.path.join(directory, "log.json")
+    os.environ.pop("BOT_ENABLED", None)
+    os.environ.pop("BOT_KILL_PATH", None)
+
+
+def test_config_starts_empty():
+    config = run.load_config()
+    check("allowlist", config["allowlist"] == [])
+    check("mode", config["mode"] == "dry-run")
+    check("stake", config["stake"] == 5.0)
+    check("loss", config["daily_loss_cap"] == 20)
+    check("exposure", config["max_open_exposure"] == 50)
+
+
+def test_price_never_worse_than_paper():
+    maker = intent.build(_log(), _row(), 5)
+    check("maker pays the bid", maker["limit_price"] == 0.46)
+    check("maker not worse", maker["limit_price"] <= maker["paper_price"])
+    check("maker posts", maker["order"]["post_only"] is True)
+    taker = intent.build(_log(), _row(
+        id="game:goal alert:1",
+        strategy="goal alert",
+        side="home",
+        our_price=0.556,
+        price=0.55,
+        fill_model=None,
+    ), 5)
+    check("taker pays the ask", taker["limit_price"] == 0.55)
+    check("taker not worse", taker["limit_price"] <= 0.556)
+    check("taker can take", taker["order"]["post_only"] is False)
+    no = intent.build(_log(), _row(
+        id="game:period:1",
+        strategy="period winner",
+        side="no",
+        ticker="KXNHL1P-26DEC13TBSTL-STL",
+        our_price=0.6761,
+        price=0.71,
+    ), 5)
+    check("no not worse", no["limit_price"] <= 0.6761)
+    check("no order pays", intent.order_pays(no) <= 0.6761)
+    check("no is an ask", no["order"]["side"] == "ask")
+
+
+def test_dry_run_does_not_call_the_venue():
+    spy = Spy()
+    now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
+    entry = run.handle(_log(), _row(), config=_config(), now=now, venue=spy)
+    check("dry-run", entry["kind"] == "dry-run")
+    check("order logged", entry["order"]["token_id"] == "away-token")
+    check("no venue call", spy.calls == [])
+
+
+def test_live_calls_the_venue_only_when_allowed():
+    spy = Spy()
+    os.environ["BOT_ENABLED"] = "true"
+    now = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc)
+    entry = run.handle(
+        _log(),
+        _row(id="live-1", market="live"),
+        config=_config(mode="live"),
+        now=now,
+        venue=spy,
+    )
+    check("sent", entry["kind"] == "live")
+    check("balance then order", spy.calls == ["balance", "place_order"])
+    os.environ.pop("BOT_ENABLED", None)
+
+
+def test_kill_switch():
+    spy = Spy()
+    now = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc)
+    os.environ["BOT_ENABLED"] = "true"
+    early = run.handle(
+        _log(),
+        _row(id="early", market="early"),
+        config=_config(mode="live"),
+        now=datetime(2026, 12, 21, 23, 0, tzinfo=timezone.utc),
+        venue=spy,
+    )
+    check("before the 22nd", early["kind"] == "dry-run")
+    os.environ.pop("BOT_ENABLED", None)
+    off = run.handle(
+        _log(),
+        _row(id="off", market="off"),
+        config=_config(mode="live"),
+        now=now,
+        venue=spy,
+    )
+    check("enabled required", off["kind"] == "dry-run")
+    os.environ["BOT_ENABLED"] = "true"
+    flagged = run.handle(
+        _log(),
+        _row(id="flagged", market="flagged"),
+        config=_config(mode="dry-run"),
+        now=now,
+        venue=spy,
+    )
+    check("mode required", flagged["kind"] == "dry-run")
+    folder = tempfile.mkdtemp()
+    flag = os.path.join(folder, "KILL")
+    Path(flag).write_text("", encoding="utf-8")
+    os.environ["BOT_KILL_PATH"] = flag
+    stopped = run.handle(
+        _log(),
+        _row(id="killed", market="killed"),
+        config=_config(mode="live"),
+        now=now,
+        venue=spy,
+    )
+    check("kill file", stopped["kind"] == "stopped")
+    check("kill did not send", spy.calls == [])
+    os.environ.pop("BOT_KILL_PATH", None)
+    os.environ.pop("BOT_ENABLED", None)
+
+
+def test_settled_paper_loss_is_scaled():
+    row = _row(profit=-1.0, status="settled")
+    hook.settle_open({"edges": [row], "alerts": [], "games": {}})
+    saved = logbook.load()
+    fills = [entry for entry in saved["entries"] if entry.get("kind") == "fill"]
+    check("one fill", len(fills) == 1)
+    check("scaled loss", fills[0]["profit"] == -5.0)
+    closed = [
+        entry for entry in saved["entries"]
+        if entry.get("kind") == "dry-run" and entry.get("paper_id") == row["id"]
+    ]
+    check("order closed", closed and closed[0]["status"] == "settled")
+
+
+def test_allowlist():
+    spy = Spy()
+    now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
+    blocked = run.handle(_log(), _row(id="not-listed"), config=_config(allowlist=[]), now=now, venue=spy)
+    check("empty list", blocked["reason"] == "not on the allowlist")
+    check("empty did not send", spy.calls == [])
+    other = run.handle(
+        _log(),
+        _row(id="other", strategy="price jump"),
+        config=_config(allowlist=["resting bid"]),
+        now=now,
+        venue=spy,
+    )
+    check("other name", other["reason"] == "not on the allowlist")
+
+
+def test_risk_caps():
+    now = datetime(2026, 12, 22, 3, 0, tzinfo=timezone.utc)
+    book = {"entries": [], "seen": []}
+    built = intent.build(_log(), _row(), 10)
+    worse = dict(built)
+    worse["limit_price"] = worse["paper_price"] + 0.01
+    check("worse price", risk.reject(worse, book, _config(), now) == "price is worse than the paper bet")
+    for index in range(5):
+        book["entries"].append({
+            "kind": "dry-run",
+            "status": "open",
+            "stake": 10,
+            "game_id": f"g{index}",
+            "strategy": "resting bid",
+            "market": "",
+        })
+    check("exposure", risk.reject(built, book, _config(stake=10, max_open_exposure=50), now) == "open exposure cap")
+    book["entries"] = [{
+        "kind": "fill",
+        "day": "2026-12-22",
+        "profit": -20,
+        "status": "settled",
+    }]
+    check("loss", risk.reject(built, book, _config(), now) == "daily loss cap")
+    book["entries"] = [{
+        "kind": "dry-run",
+        "status": "open",
+        "stake": 5,
+        "game_id": "game",
+        "strategy": "resting bid",
+        "market": "",
+    }]
+    check("one per game", risk.reject(built, book, _config(), now) == "already ordered this game")
+    fast = dict(built)
+    fast["market"] = "period"
+    fast["strategy"] = "fast goal"
+    book["entries"][0]["strategy"] = "fast goal"
+    book["entries"][0]["market"] = "moneyline"
+    check("fast goal period", risk.reject(fast, book, _config(allowlist=["fast goal"]), now) is None)
+
+
+def test_hook_cannot_break_the_watcher():
+    def boom(*args, **kwargs):
+        raise RuntimeError("bot broke")
+
+    original = hook.on_paper_bet
+    hook.on_paper_bet = boom
+    try:
+        webhook._hand_bot({"edges": []}, {"id": "x", "strategy": "resting bid"})
+        webhook._hand_bot_rest({"edges": []})
+    finally:
+        hook.on_paper_bet = original
+    check("gate file", gate.LIVE_START == "2026-12-22")
+    check("log still a log", isinstance(logbook.load(), dict))
+
+
+def main():
+    folder = tempfile.mkdtemp(prefix="ice-bot-test-")
+    _use(folder)
+    test_config_starts_empty()
+    test_price_never_worse_than_paper()
+    test_dry_run_does_not_call_the_venue()
+    test_settled_paper_loss_is_scaled()
+    test_live_calls_the_venue_only_when_allowed()
+    test_kill_switch()
+    test_allowlist()
+    test_risk_caps()
+    test_hook_cannot_break_the_watcher()
+    print("bot checks passed")
+
+
+if __name__ == "__main__":
+    main()

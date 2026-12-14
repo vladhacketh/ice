@@ -205,7 +205,8 @@ jobs:
       - run: pip install numpy
       - name: Start from the ice-paper alert log
         run: |
-          mkdir -p paper
+          mkdir -p paper bot
+          rm -f /tmp/bot-KILL
           if git fetch origin ice-paper; then
             if git cat-file -e origin/ice-paper:paper/alerts.json; then
               git show origin/ice-paper:paper/alerts.json > paper/alerts.json
@@ -213,6 +214,13 @@ jobs:
             if git cat-file -e origin/ice-paper:paper/log.json; then
               git show origin/ice-paper:paper/log.json > paper/log.json
               cp paper/log.json /tmp/log-start.json
+            fi
+            if git cat-file -e origin/ice-paper:bot/log.json; then
+              git show origin/ice-paper:bot/log.json > bot/log.json
+            fi
+            if git cat-file -e origin/ice-paper:bot/KILL; then
+              echo "Bot kill file is on ice-paper."
+              touch /tmp/bot-KILL
             fi
           fi
       - name: Watch the slate
@@ -225,6 +233,13 @@ jobs:
           ALERT_BUDGET_SECONDS: "18900"
           ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
           ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+          BOT_KILL_PATH: /tmp/bot-KILL
+          BOT_ENABLED: ${{ secrets.BOT_ENABLED }}
+          POLYMARKET_PRIVATE_KEY: ${{ secrets.POLYMARKET_PRIVATE_KEY }}
+          POLYMARKET_FUNDER: ${{ secrets.POLYMARKET_FUNDER }}
+          POLYMARKET_SIGNATURE_TYPE: ${{ secrets.POLYMARKET_SIGNATURE_TYPE }}
+          KALSHI_API_KEY_ID: ${{ secrets.KALSHI_API_KEY_ID }}
+          KALSHI_PRIVATE_KEY: ${{ secrets.KALSHI_PRIVATE_KEY }}
       - name: Upload the alert log
         if: always()
         uses: actions/upload-artifact@v4
@@ -245,7 +260,11 @@ jobs:
             cp paper/log.json /tmp/log.json
             rm -f paper/log.json
           fi
-          if [ ! -f /tmp/alerts.json ] && [ ! -f /tmp/log.json ]; then
+          if [ -f bot/log.json ]; then
+            cp bot/log.json /tmp/bot-log.json
+            rm -f bot/log.json
+          fi
+          if [ ! -f /tmp/alerts.json ] && [ ! -f /tmp/log.json ] && [ ! -f /tmp/bot-log.json ]; then
             echo "No alert log to commit."
             exit 0
           fi
@@ -278,6 +297,15 @@ jobs:
               if [ "$decision" = "write" ]; then
                 git add paper/log.json
               fi
+            fi
+          fi
+          if [ -f /tmp/bot-log.json ]; then
+            mkdir -p bot
+            if [ ! -f bot/log.json ] || ! cmp -s /tmp/bot-log.json bot/log.json; then
+              cp /tmp/bot-log.json bot/log.json
+              git add bot/log.json
+            else
+              echo "Bot log did not change."
             fi
           fi
           if git diff --cached --quiet; then
