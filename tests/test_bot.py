@@ -273,6 +273,136 @@ def test_shadow_records_the_book_and_never_orders():
     shadow.quote = _quiet_book
 
 
+def test_cross_and_decided_market_are_not_sent():
+    """A post-only maker that crosses, and a decided book, are skips. Neither is sent."""
+    spy = Spy()
+    now = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc)
+    os.environ["BOT_ENABLED"] = "true"
+
+    def crossing(_built):
+        return {
+            "best_bid": 0.40,
+            "best_ask": 0.46,
+            "bid_size": 10.0,
+            "ask_size": 12.0,
+            "size_at_limit": 12.0,
+            "likely_fill": True,
+        }
+
+    shadow.quote = crossing
+    try:
+        entry = run.handle(
+            _log(),
+            _row(id="cross-1", market="cross"),
+            config=_config(mode="live"),
+            now=now,
+            venue=spy,
+        )
+        check("cross status", entry["status"] == "skip" and entry["kind"] == "skip")
+        check("cross reason", entry["reason"] == "would cross")
+        check("cross not a fill", entry["book"]["likely_fill"] is False)
+        check("cross not sent", spy.calls == [])
+
+        def decided(_built):
+            return {
+                "best_bid": None,
+                "best_ask": 0.01,
+                "bid_size": 0.0,
+                "ask_size": 36837.85,
+                "size_at_limit": 64753.72,
+                "likely_fill": True,
+            }
+
+        shadow.quote = decided
+        night = run.handle(
+            _log(),
+            _row(
+                id="decided-1",
+                market="decided",
+                strategy="period total",
+                side="no",
+                ticker="KXNHL1PTOTAL-26DEC14BUFOTT-2",
+                our_price=0.2304,
+                price=0.2304,
+            ),
+            config=_config(mode="dry-run"),
+            now=datetime(2026, 12, 14, 19, 18, tzinfo=timezone.utc),
+            venue=spy,
+        )
+        check("decided status", night["status"] == "skip")
+        check("decided reason", night["reason"] == "decided market")
+        check("decided not a fill", night["book"]["likely_fill"] is False)
+        check("decided not sent", spy.calls == [])
+
+        live_decided = run.handle(
+            _log(),
+            _row(
+                id="decided-live",
+                market="decided-live",
+                strategy="period total",
+                side="no",
+                ticker="KXNHL1PTOTAL-26DEC14BUFOTT-2",
+                our_price=0.2304,
+                price=0.2304,
+            ),
+            config=_config(mode="live", allowlist=["period total"]),
+            now=now,
+            venue=spy,
+        )
+        check("live decided", live_decided["reason"] == "decided market")
+        check("live decided not sent", spy.calls == [])
+
+        def cheap(_built):
+            return {
+                "best_bid": 0.30,
+                "best_ask": 0.40,
+                "bid_size": 5.0,
+                "ask_size": 8.0,
+                "size_at_limit": 8.0,
+                "likely_fill": True,
+            }
+
+        shadow.quote = cheap
+        taken = run.handle(
+            _log(),
+            _row(
+                id="taker-cross",
+                strategy="goal alert",
+                side="home",
+                our_price=0.55,
+                price=0.55,
+                fill_model=None,
+                market="take",
+            ),
+            config=_config(mode="live", allowlist=["goal alert"]),
+            now=now,
+            venue=spy,
+        )
+        check("taker still sent", taken["kind"] == "live")
+        check("taker called", spy.calls == ["balance", "place_order"])
+    finally:
+        os.environ.pop("BOT_ENABLED", None)
+        shadow.quote = _quiet_book
+
+    bids, asks = shadow.contract_book([(0.99, 36837)], [], "no")
+    view = shadow.snapshot(bids, asks, 0.23)
+    check("no bid stays empty", view["best_bid"] is None)
+    check("no ask is one minus the yes bid", view["best_ask"] == 0.01)
+    maker = {"style": "maker", "limit_price": 0.23, "order": {"post_only": True}}
+    check("empty no book is decided", shadow.skip_reason(maker, view) == "decided market")
+    yes_bids, yes_asks = shadow.contract_book([(0.99, 100)], [], "yes")
+    yes_view = shadow.snapshot(yes_bids, yes_asks, 0.50)
+    check("yes bid is kept", yes_view["best_bid"] == 0.99)
+    check("yes ask is empty without a no bid", yes_view["best_ask"] is None)
+    check("two cents is decided", shadow.decided_book({"best_bid": 0.01, "best_ask": 0.02}))
+    check("98 cents is decided", shadow.decided_book({"best_bid": 0.97, "best_ask": 0.98}))
+    check("a normal book is open", shadow.decided_book({"best_bid": 0.90, "best_ask": 0.92}) is False)
+    check(
+        "an empty side is decided",
+        shadow.skip_reason(maker, {"best_bid": None, "best_ask": 0.50}) == "decided market",
+    )
+
+
 def test_allowlist():
     spy = Spy()
     now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
@@ -373,6 +503,7 @@ def main():
     test_dry_run_does_not_call_the_venue()
     test_settled_paper_loss_is_scaled()
     test_shadow_records_the_book_and_never_orders()
+    test_cross_and_decided_market_are_not_sent()
     test_live_calls_the_venue_only_when_allowed()
     test_kill_switch()
     test_allowlist()

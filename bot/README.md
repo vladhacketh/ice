@@ -54,7 +54,7 @@ On your own machine, the same file at `bot/KILL` stops it. Deleting the file tur
 
 In dry-run the bot writes every paper strategy, including names that are not on the allowlist. The allowlist still decides what can be sent live.
 
-Each of those rows is marked `shadow`. Next to the order is the public book at that moment: the best bid, the best ask, and how many contracts are offered at our price or better. `likely_fill` is true when that size is above zero, so a limit order could have traded immediately. A maker order is post-only. If the book is already at our price, the exchange would turn that order away rather than let it cross.
+Each of those rows is marked `shadow`. Next to the order is the public book at that moment: the best bid, the best ask, and how many contracts are offered at our price or better. `likely_fill` is true when that size is above zero and the order is allowed to trade there. A maker order is post-only. If its limit is at or above the best ask, that crosses, the exchange would reject it, and the row is a skip with reason `would cross` and `likely_fill` false. It is not sent. A book with an empty side, or a best ask at 2 cents or below or at 98 cents or above, is a decided market. That row is a skip with reason `decided market`, and it is not sent either.
 
 The book read uses the public price only, gives up after three seconds, and a failure is just a short name on the row. The paper log still saves.
 
