@@ -14,7 +14,9 @@ and the goal alert still uses live.py. These two strategies do not.
 
 We act 45 seconds after the event's ESPN wall clock. A fill has to be a
 real trade at or after that second, at a price between 5 and 95 cents,
-with at least $50 traded at or below our price. One bet per game per
+with at least $50 traded at or below our price. A resting bid is recorded
+at our bid, not at the average of the prints that went through it.
+2026-12-14: fills at our bid, owner-approved. One bet per game per
 strategy: the earliest moment that fills. Polymarket is the bet. Kalshi
 is the same moment, written beside it.
 
@@ -155,10 +157,13 @@ def last_price(trades: list, cutoff: int, earliest: int, token: str):
 
 
 def vwap_through(trades: list, token: str, start: int, window: int, limit: float, stake: float):
-    """Average price of the first `stake` dollars that printed at or below `limit`.
+    """Fill at our bid once `stake` dollars print at or below `limit`.
 
     Buys and sells both count. A print above the bid does not.
     A print before `start` does not count. A print on `start` does.
+    The size test is unchanged. The price is `limit`, our bid, not the
+    average of the prints that swept through it.
+    2026-12-14: fills at our bid, owner-approved.
     The fast-goal window drops the jump second before it calls this,
     the same way a period bid opens one second after the goal.
     """
@@ -191,7 +196,7 @@ def vwap_through(trades: list, token: str, start: int, window: int, limit: float
             break
     if cost + 1e-9 < stake or shares <= 0 or done_at is None:
         return None
-    return {"price": cost / shares, "t": done_at}
+    return {"price": float(limit), "t": done_at, "fill_model": "bid"}
 
 
 def first_buy(trades: list, token: str, start: int, wait: int):
@@ -288,6 +293,7 @@ def decide_rest(trades: list, model: float, act: int, game_end):
         "reason": "filled",
         "price": round(price, 4),
         "fill_at": filled["t"],
+        "fill_model": "bid",
     }
 
 
@@ -694,7 +700,9 @@ def _row(strategy, game, event_id, event_at, action_at, detect_at, outcome, make
             "fill_at": iso(book.get("fill_at")),
             "fee": kalshi_fee,
         }
-    return {
+        if maker and kalshi_filled:
+            kalshi_row["fill_model"] = "bid"
+    row = {
         "id": f"{game['game_id']}:{strategy}:{event_id}",
         "strategy": strategy,
         "game_id": game["game_id"],
@@ -721,6 +729,9 @@ def _row(strategy, game, event_id, event_at, action_at, detect_at, outcome, make
         "away_goals": None,
         "kalshi": kalshi_row,
     }
+    if maker and filled:
+        row["fill_model"] = "bid"
+    return row
 
 
 def _blank(reason, fair=None):
@@ -1298,8 +1309,18 @@ def self_check() -> None:
         {"t": 80, "p": 0.52, "s": 40, "side": "BUY", "token": "home"},
     ]
     filled = vwap_through(mixed, "home", 60, FILL_WINDOW, 0.52, STAKE)
-    if filled is None or not 0.50 <= filled["price"] <= 0.52:
-        raise RuntimeError("The resting bid should fill on the prints that crossed 0.52, sales included.")
+    if filled is None or abs(filled["price"] - 0.52) > 1e-9 or filled.get("fill_model") != "bid":
+        raise RuntimeError("The resting bid should fill at our bid on the prints that crossed 0.52, sales included.")
+    sweep = [
+        {"t": 70, "p": 0.15, "s": 80, "side": "SELL", "token": "home"},
+        {"t": 80, "p": 0.32, "s": 200, "side": "BUY", "token": "home"},
+    ]
+    swept = vwap_through(sweep, "home", 60, FILL_WINDOW, 0.40, STAKE)
+    if swept is None or abs(swept["price"] - 0.40) > 1e-9 or swept["t"] != 80:
+        raise RuntimeError("A sweep that printed below the bid did not fill at our bid.")
+    above_bid = [{"t": 70, "p": 0.41, "s": 500, "side": "BUY", "token": "home"}]
+    if vwap_through(above_bid, "home", 60, FILL_WINDOW, 0.40, STAKE) is not None:
+        raise RuntimeError("A print above the bid filled it.")
     on_the_second = [{"t": 60, "p": 0.50, "s": 200, "side": "BUY", "token": "home"}]
     if vwap_through(on_the_second, "home", 60, FILL_WINDOW, 0.52, STAKE) is None:
         raise RuntimeError("A print on the opening second no longer fills.")
@@ -1309,8 +1330,10 @@ def self_check() -> None:
         {"t": 100, "p": 0.50, "s": 200, "side": "BUY", "token": "home"},
     ]
     outcome = decide_rest(trades, 0.70, 90, None)
-    if not outcome["filled"] or outcome["our_price"] != 0.62 or outcome["side"] != "home":
-        raise RuntimeError("A last trade 20 cents under the model should post a bid at model minus 8 cents.")
+    if not outcome["filled"] or outcome["our_price"] != 0.62 or outcome["price"] != 0.62 or outcome["side"] != "home":
+        raise RuntimeError("A last trade 20 cents under the model should post a bid at model minus 8 cents and fill there.")
+    if outcome.get("fill_model") != "bid":
+        raise RuntimeError("A new resting fill was not marked fill_model bid.")
     if later_goal(100, [100, 200]) is not True or later_goal(100, [100, 230]) is not False:
         raise RuntimeError("Another goal within 2 minutes cancels the resting bid. One after that does not.")
 
@@ -1354,6 +1377,11 @@ def self_check() -> None:
         raise RuntimeError("One resting fill per game, and a taker-only market does not charge the bid.")
     if rest_rows[0]["filled"] is not True or rest_rows[1]["filled"] is not True:
         raise RuntimeError("Both moments filled. Only the earliest one is the bet.")
+    if rest_rows[0].get("fill_model") != "bid" or rest_rows[0]["price"] != rest_rows[0]["our_price"]:
+        raise RuntimeError("The logged resting bet was not filled at our bid.")
+    jump_rows = [row for row in decided if row["strategy"] == JUMP]
+    if any(row.get("fill_model") == "bid" for row in jump_rows):
+        raise RuntimeError("A taker fill was marked as a bid fill.")
 
     log = alert.blank_log()
     log["edges"].append({

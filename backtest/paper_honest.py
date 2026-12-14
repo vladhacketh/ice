@@ -52,6 +52,8 @@ def attach(row: dict, detected_at, honest) -> dict:
         "our_price": honest.get("our_price"),
         "side": honest.get("side"),
     }
+    if honest.get("fill_model"):
+        row["fill_at_detection"]["fill_model"] = honest["fill_model"]
     return row
 
 

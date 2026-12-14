@@ -19,7 +19,7 @@ The goal alert is still its own rule: 30 seconds after we detect the goal, the f
 
 ### Resting bid
 
-A regulation goal we see arrive while watching. If another regulation goal lands within 2 minutes, this goal is not an order. The bid is the model minus 8 cents. We post a side only when the last trade of that token in the previous 3 minutes is more than 8 cents under the model. If both sides qualify, we post the wider gap. The bid lasts 60 seconds and dies at the horn. It fills when later trades, buys or sells, print at or below the bid and add up to $50. Our price on a fill is the average paid on the first $50.
+A regulation goal we see arrive while watching. If another regulation goal lands within 2 minutes, this goal is not an order. The bid is the model minus 8 cents. We post a side only when the last trade of that token in the previous 3 minutes is more than 8 cents under the model. If both sides qualify, we post the wider gap. The bid lasts 60 seconds and dies at the horn. It fills when later trades, buys or sells, print at or below the bid and add up to $50. Our price on a fill is our bid. 2026-12-14: fills at our bid, owner-approved.
 
 ### Price jump
 
@@ -33,7 +33,7 @@ Frozen on 3 December 2026, before that night's first game. These rows are paper 
 
 Both are Kalshi. After a regulation goal this watcher sees arrive, the bid is the Poisson price minus 8 cents, left up for 60 seconds. The Poisson rates come from the usual-goalie walk-forward win probability, split with the 2024/25 regulation goal rates (7,707 goals in 1,312 games, and 2,274, 2,623, and 2,810 by period). After the goal, the rate shrinks with the minutes left in that period, and the goals already scored in the period are included. That win probability is the morning state through 2 December 2026, in `backtest/period_prior.json`. When a game goes final, that one game is folded in, so the next night is not still sitting on 2 December. The December shot model stays frozen. This is not the live moneyline model.
 
-We act when we see the goal. A trade stamped earlier does not count. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is the average paid on the first $50. The price has to be between 5 and 95 cents. Home, away, and tie are all posted, yes and no, at each side's own model minus 8 cents. The period total posts the over 1.5 and the under the same way. If two of those fill, the earlier print is the one we take. One bet per game per strategy, the earliest fill. A goal that does not fill is still logged, with the reason.
+We act when we see the goal. A trade stamped earlier does not count. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is our bid. 2026-12-14: fills at our bid, owner-approved. The price has to be between 5 and 95 cents. Home, away, and tie are all posted, yes and no, at each side's own model minus 8 cents. The period total posts the over 1.5 and the under the same way. If two of those fill, the earlier print is the one we take. One bet per game per strategy, the earliest fill. A goal that does not fill is still logged, with the reason.
 
 A period total is not a bet once that period already has 2 goals. The over is already won. A period winner is not a bet with under a minute left, because the period would end while the bid was still up. A winner can still change until the clock hits zero, so a lead with time left is not treated as decided. If another regulation goal lands within 60 seconds, this goal is not an order.
 
@@ -45,7 +45,7 @@ Each row is in the same `edges` list, with `strategy` set to `period winner` or 
 
 Frozen on 3 December 2026, before that night's first game. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the puck-line fade, the schedule, or the kick branches. Nothing is sent and no order is placed.
 
-Both are the resting bid from the second edge study. A regulation goal this watcher sees arrive. We act 45 seconds after that goal's ESPN wall clock. The bid is the fair price minus 8 cents. It lasts 60 seconds and dies at the horn. We post a side only when the last trade of that side in the previous 3 minutes is more than 8 cents under the fair price, and the bid is between 5 and 95 cents. If both sides qualify, we post the wider gap. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is the average paid on the first $50. If another regulation goal lands within 2 minutes, this goal is not an order. One bet per game per strategy, the earliest fill. A goal that does not fill is still logged, with the reason.
+Both are the resting bid from the second edge study. A regulation goal this watcher sees arrive. We act 45 seconds after that goal's ESPN wall clock. The bid is the fair price minus 8 cents. It lasts 60 seconds and dies at the horn. We post a side only when the last trade of that side in the previous 3 minutes is more than 8 cents under the fair price, and the bid is between 5 and 95 cents. If both sides qualify, we post the wider gap. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is our bid. 2026-12-14: fills at our bid, owner-approved. If another regulation goal lands within 2 minutes, this goal is not an order. One bet per game per strategy, the earliest fill. A goal that does not fill is still logged, with the reason.
 
 A side is not posted when its fair price is already 0 or 1. The other side of that contract is 1 or 0, so it is not posted either. A lead that can still be caught is still a bet.
 
@@ -61,7 +61,7 @@ Each row is in the same `edges` list, with `strategy` set to `kalshi moneyline` 
 
 Frozen on 5 December 2026, before that night's first game. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the schedule, or the kick branches. Nothing is sent and no order is placed.
 
-Both are Kalshi resting bids, taken from the wave 8 study and written down before any live score. The bid is the model minus 8 cents. It stays up for 60 seconds and dies at the horn. We post a side only when the last trade of that side in the previous 3 minutes is more than 8 cents under the model, and the bid is between 5 and 95 cents. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is the average paid on the first $50. If two sides fill, the earlier print is the bet, and the wider gap breaks a tie. One bet per game per strategy. A moment that does not fill does not block a later moment of the same strategy.
+Both are Kalshi resting bids, taken from the wave 8 study and written down before any live score. The bid is the model minus 8 cents. It stays up for 60 seconds and dies at the horn. We post a side only when the last trade of that side in the previous 3 minutes is more than 8 cents under the model, and the bid is between 5 and 95 cents. The bid fills when later trades, buys or sells, print at or below it and add up to $50. Our price on a fill is our bid. 2026-12-14: fills at our bid, owner-approved. If two sides fill, the earlier print is the bet, and the wider gap breaks a tie. One bet per game per strategy. A moment that does not fill does not block a later moment of the same strategy.
 
 The fee is that series' published maker fee. These period and total series are quadratic and charge takers only, so a resting bid pays nothing. If the series file says makers pay, the published fee is used. The file wins.
 
@@ -77,7 +77,7 @@ Frozen on 6 December 2026, after the backtest in `studies/wave10.md` and before 
 
 Goal alert 6c. Same buy as the goal alert, with two changes. The gap is 6 cents, and $25 must trade at or below our ask. We act at the later of 80 seconds after the goal's wall clock and 30 seconds after we detect the goal, so a fast detection does not turn this into the 30-second clock. The first taker buy in the next 30 seconds is the price. A sale is not a fill. The $25 is counted over the 60 seconds after we act. A second goal within 2 minutes cancels the moment.
 
-Resting bid 6c. Forty-five seconds after the goal, bid the model minus 6 cents for 60 seconds. The last trade in the previous 3 minutes has to be more than 6 cents under the model. The fill is the first $25 printed at or below that bid, buys or sells. A second goal within 2 minutes cancels the moment.
+Resting bid 6c. Forty-five seconds after the goal, bid the model minus 6 cents for 60 seconds. The last trade in the previous 3 minutes has to be more than 6 cents under the model. The fill is the first $25 printed at or below that bid, buys or sells. The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. A second goal within 2 minutes cancels the moment.
 
 Price jump 4c. The jump itself is unchanged: 10 cents, previous trade 30 to 90 seconds old, and a goal within 2 minutes of the jump cancels it. Forty-five seconds later, buy when the ask is more than 4 cents under the model and $25 trades at or below that ask within 60 seconds.
 
@@ -97,9 +97,9 @@ The jump is not a bet by itself. A regulation goal has to show up on the NHL pla
 
 The bets are placed on the jump's clock, not on the later NHL detection. Both use the same 8 cent, $50, 60 second resting bid as the frozen period winner and the frozen resting bid. The model is the score and the clock of the confirmed goal.
 
-The moneyline bid is the live win model minus 8 cents, home or away. The fill is the first $50 printed at or below that bid in the 60 seconds after the jump. A second regulation goal within 2 minutes of the confirmed goal cancels it.
+The moneyline bid is the live win model minus 8 cents, home or away. The fill is the first $50 printed at or below that bid in the 60 seconds after the jump. The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. A second regulation goal within 2 minutes of the confirmed goal cancels it.
 
-The period bid is home, away, and tie, yes and no, for the period the goal was scored in. The rates are the same Poisson split the other period rows use. The fill is the first $50 printed at or below the bid in the 60 seconds after the jump, or until that period ends. Another goal within 60 seconds cancels it. Under a minute left is not a bet. The period's own score grades it.
+The period bid is home, away, and tie, yes and no, for the period the goal was scored in. The rates are the same Poisson split the other period rows use. The fill is the first $50 printed at or below the bid in the 60 seconds after the jump, or until that period ends. The recorded price is our bid. Another goal within 60 seconds cancels it. Under a minute left is not a bet. The period's own score grades it.
 
 One bet per game on the moneyline, and one bet per game on the period. A moment that does not fill does not block a later moment. A jump that was already on the tape when we first joined the game is not a bet.
 
@@ -111,7 +111,7 @@ Frozen on 9 December 2026, before any of these rows are scored, and before this 
 
 Same rule as fast goal, with one change. Both bids open at the moment the feed confirms the goal, not on the price jump. The moneyline bid and the period bid use that detection time as the clock. A print on the detection second does not count. The fill window is the next 60 seconds.
 
-Eight cents under the model, $50, and a 60-second window. The moneyline bid is the live win model minus 8 cents. A second regulation goal within 2 minutes of the confirmed goal cancels the moneyline. The period bid is home, away, and tie, yes and no, for the period the goal was scored in. Another goal within 60 seconds cancels the period bid. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it.
+Eight cents under the model, $50, and a 60-second window. The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. The moneyline bid is the live win model minus 8 cents. A second regulation goal within 2 minutes of the confirmed goal cancels the moneyline. The period bid is home, away, and tie, yes and no, for the period the goal was scored in. Another goal within 60 seconds cancels the period bid. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it.
 
 One bet per game on the moneyline, and one bet per game on the period. A moment that does not fill does not block a later moment.
 
@@ -257,7 +257,7 @@ The strategy name is `power play`. Rows are in the edges list of the alert log, 
 
 Frozen on 6 December 2026, after the wave 10 audit and before this name had a live bet. These rows are paper only. They do not change the goal alert, the resting bid, the price jump, the period winner, the period total, the Kalshi moneyline, the puck line, the puck-line fade, the period 1 total, the third-period winner, the goal alert 6c, the resting bid 6c, the price jump 4c, the period winner after a goal in periods 1-2, the schedule, or the kick branches. Nothing is sent and no order is placed.
 
-Same bid as the period winner after a goal in periods 1 and 2: 8 cents under the model, $50, 60 seconds. Home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it. One bet per game. A moment that does not fill does not block a later moment.
+Same bid as the period winner after a goal in periods 1 and 2: 8 cents under the model, $50, 60 seconds. The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. Home, away, and tie, yes and no. Another goal within 60 seconds cancels the moment. Under a minute left is not a bet. The horn is the end of that period. The period's own score grades it. One bet per game. A moment that does not fill does not block a later moment.
 
 The bid opens when this watcher detects the goal. A print on that second does not count. This detection row is the counted one. The study that put this name on the list opened the same bid 50 seconds after the goal and counted 33 bets, up 33 percent, with a range from up 11.3 percent to up 54.4 percent. The live row uses the detection time this watcher actually logged. It does not use a fixed 50 second delay. The live tally starts at zero. A game that is already over when the row is written, and any game dated before 7 December 2026, is a replay and stays out of that tally.
 

@@ -11,7 +11,8 @@ or the period rows that were already frozen.
   $25 has traded at or below that ask in the 60 seconds after we act.
 - Resting bid 6c. Forty-five seconds after the goal, bid the model
   minus 6 cents for 60 seconds. The fill is the first $25 printed at
-  or below that bid.
+  or below that bid. The recorded price is our bid.
+  2026-12-14: fills at our bid, owner-approved.
 - Price jump 4c. The same 10 cent jump as the frozen price jump. Act
   45 seconds later. Buy when the ask is more than 4 cents under the
   model and $25 trades at or below it within 60 seconds.
@@ -80,8 +81,8 @@ def self_check() -> None:
         {"t": 110, "p": 0.40, "s": 100, "side": "BUY", "token": "home"},
     ]
     bid = decide_bid(trades, 0.50, 100, None, REST_EDGE, REST_STAKE)
-    if not bid.get("filled") or abs(bid["price"] - 0.40) > 1e-9:
-        raise RuntimeError("The 6 cent bid did not fill on a real print.")
+    if not bid.get("filled") or abs(bid["price"] - 0.44) > 1e-9 or bid.get("fill_model") != "bid":
+        raise RuntimeError("The 6 cent bid did not fill at our bid.")
     thin = decide_bid(trades, 0.50, 100, None, REST_EDGE, 5000.0)
     if thin.get("filled"):
         raise RuntimeError("A thin tape counted as a 6 cent fill.")
@@ -154,7 +155,14 @@ def decide_bid(trades, model, act, horn, edge, stake):
     price = filled["price"]
     if not live.PRICE_FLOOR <= price <= 1.0 - live.PRICE_FLOOR:
         return {**base, "filled": False, "reason": "outside 5 to 95 cents"}
-    return {**base, "filled": True, "reason": "filled", "price": round(price, 4), "fill_at": filled["t"]}
+    return {
+        **base,
+        "filled": True,
+        "reason": "filled",
+        "price": round(price, 4),
+        "fill_at": filled["t"],
+        "fill_model": "bid",
+    }
 
 
 def decide_buy(trades, model, act, horn, edge, stake, wait, size_window):
@@ -244,7 +252,7 @@ def _row(strategy, game, event_id, event_at, action_at, detect_at, outcome, make
     fee = 0.0
     if filled and price is not None:
         fee = paper_edges._fee(price, float(game.get("fee_rate") or 0.0), bool(game.get("taker_only")), maker, 1.0)
-    return {
+    row = {
         "id": f"{game['game_id']}:{strategy}:{event_id}",
         "strategy": strategy,
         "game_id": game["game_id"],
@@ -274,6 +282,9 @@ def _row(strategy, game, event_id, event_at, action_at, detect_at, outcome, make
         "replay": replay,
         "venue": "polymarket" if strategy != P12 else "kalshi",
     }
+    if maker and filled:
+        row["fill_model"] = "bid"
+    return row
 
 
 def _blank(reason, fair=None):

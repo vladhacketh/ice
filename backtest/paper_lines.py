@@ -8,8 +8,8 @@ puck-line fade.
 After a regulation goal the watcher has just seen, wait 45 seconds,
 then bid the fair price minus 8 cents for 60 seconds. The bid fills
 only when later trades, buys or sells, print at or below it and add up
-to $50. The price is the average paid on the first $50. A side whose
-fair price is already 0 or 1 is not posted.
+to $50. The price is our bid. 2026-12-14: fills at our bid, owner-approved.
+A side whose fair price is already 0 or 1 is not posted.
 
 The Kalshi bet is the full-game moneyline. Its fair price is the live
 win model. The Polymarket bet is the puck line -1.5, the home team's
@@ -47,6 +47,7 @@ LINE_RULES = (
     "after a goal we see arrive. Frozen on 3 December 2026. The rules are in the README. "
     "Act 45 seconds after the goal, bid fair minus 8 cents for 60 seconds, "
     "and fill only when later trades cross that bid and $50 prints at or below it. "
+    "The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. "
     "Skip a side the score has already decided. "
     "One bet per game per strategy. The goal alert's own rows are separate."
 )
@@ -260,6 +261,8 @@ def _row(strategy, game, goal, outcome, bet: bool, fee: float, extra: dict | Non
     }
     if extra:
         row.update(extra)
+    if filled:
+        row["fill_model"] = "bid"
     return row
 
 
@@ -642,8 +645,8 @@ def self_check() -> None:
         {"t": 160, "p": 0.40, "s": 200, "side": "BUY", "token": "home"},
     ]
     filled = offer(trades, 0.60, 145, None)
-    if not filled["filled"] or filled["our_price"] != 0.52 or filled["side"] != "home":
-        raise RuntimeError("A last trade 20 cents under the model should bid model minus 8 cents.")
+    if not filled["filled"] or filled["our_price"] != 0.52 or filled["price"] != 0.52 or filled["side"] != "home":
+        raise RuntimeError("A last trade 20 cents under the model should bid model minus 8 cents and fill there.")
     blocked = offer(trades, 1.0, 145, None)
     if blocked.get("filled") or blocked.get("reason") != "already decided":
         raise RuntimeError("An already-decided side was posted.")

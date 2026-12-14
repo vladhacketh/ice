@@ -74,8 +74,8 @@ def _check_fills() -> None:
         {"t": 110, "p": 0.40, "s": 100, "side": "BUY", "token": "home"},
     ]
     filled = rest_fill(trades, 0.50, 100, 400, 0.06, 25.0)
-    if not filled or not filled.get("filled") or abs(filled["price"] - 0.40) > 1e-9:
-        raise RuntimeError("The resting fill did not count a real print at our price.")
+    if not filled or not filled.get("filled") or abs(filled["price"] - 0.44) > 1e-9:
+        raise RuntimeError("The resting fill did not fill at our bid.")
     missed = rest_fill(trades, 0.50, 100, 400, 0.06, 5000.0)
     if missed and missed.get("filled"):
         raise RuntimeError("A thin tape counted as a fill.")
@@ -112,6 +112,10 @@ def choose(model: float, home_ask, away_ask, edge: float):
 
 
 def rest_fill(trades, model, act, horn, edge, stake):
+    """Maker bid for the gap-and-size grid. The price is our bid.
+
+    2026-12-14: fills at our bid, owner-approved.
+    """
     span = _span(act, horn, paper_edges.FILL_WINDOW)
     if model is None or span <= 0:
         return None

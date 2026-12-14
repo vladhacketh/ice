@@ -41,6 +41,7 @@ WAVE_RULES = (
     "Bid the model minus 8 cents for 60 seconds, only when the last trade "
     "in the previous 3 minutes is more than 8 cents under the model. "
     "Fill on later trades at or below the bid once $50 prints there. "
+    "The recorded price is our bid. 2026-12-14: fills at our bid, owner-approved. "
     "One bet per game. A moment that does not fill does not block a later moment. "
     "The goal alert's own rows are separate."
 )
@@ -130,6 +131,7 @@ def offer(prints, sides, act, horn):
         "label": side["label"],
         "ticker": side["ticker"],
         "fill_at": filled["t"],
+        "fill_model": "bid",
     }
 
 
@@ -159,7 +161,7 @@ def _row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period
     fee = 0.0
     if filled and price is not None:
         fee = round(paper_periods.maker_fee(price, fee_type, multiplier), 4)
-    return {
+    row = {
         "id": f"{game['id']}:{strategy}:{moment}",
         "strategy": strategy,
         "game_id": game["id"],
@@ -189,6 +191,9 @@ def _row(strategy, game, moment, act, outcome, bet, fee_type, multiplier, period
         "moment": moment,
         "replay": bool(outcome.get("replay")),
     }
+    if filled:
+        row["fill_model"] = "bid"
+    return row
 
 
 def _have(log, game_id, strategy, replay: bool = False) -> bool:

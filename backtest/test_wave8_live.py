@@ -36,7 +36,8 @@ def test_quote_must_be_more_than_8_cents():
     ]
     filled = paper_wave8.offer(cheap, [side(token, 0.40, 0)], act, 2_000)
     check(filled["filled"], "an 8-cent-plus quote with $50 behind it did not fill")
-    check(filled["price"] == 0.30, "the fill price is not the printed price")
+    check(abs(filled["price"] - 0.32) < 1e-9, "the fill price is not our bid")
+    check(filled.get("fill_model") == "bid", "the wave 8 fill was not marked")
     check(abs(filled["our_price"] - 0.32) < 1e-9, "the bid is not the model minus 8 cents")
 
     exact = [
@@ -115,6 +116,8 @@ def test_one_bet_and_a_miss_does_not_block():
     paper_wave8._write(log, game, paper_wave8.P3_WINNER, "2", 1_100, hit, 3, "2")
     check(log["edges"][-1]["bet"], "the later fill was blocked by the miss")
     check(log["edges"][-1]["fee"] == 0.0, "a quadratic series charged the resting bid")
+    check(log["edges"][-1].get("fill_model") == "bid", "the logged wave 8 bet was not marked")
+    check("fill_model" not in log["edges"][-2], "a no-fill was marked as a bid fill")
     paper_wave8._write(log, game, paper_wave8.P3_WINNER, "3", 1_200, dict(hit, fill_at=1_200), 3, "3")
     check(not log["edges"][-1]["bet"], "a second fill became a second bet")
 

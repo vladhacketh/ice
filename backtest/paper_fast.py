@@ -8,7 +8,8 @@ alert, the resting bid, the price jump, the period rows, or the wave
 The jump is 8 cents against the last home price that is at least 5
 seconds older and at most 60 seconds older. Home and away tokens, and
 Kalshi, fold into one home price. The bet clock is the jump. The score
-comes from the goal the feed confirms.
+comes from the goal the feed confirms. Both bids fill at our price once
+$50 prints at or below that bid. 2026-12-14: fills at our bid, owner-approved.
 """
 
 import evaluate
@@ -814,6 +815,8 @@ def _write(log, game, info, trigger, goal, market, outcome, bet, *, strategy=Non
         "replay": replay,
         "venue": "kalshi" if market == "period" else "polymarket",
     })
+    if filled:
+        log["edges"][-1]["fill_model"] = "bid"
 
 
 def _period_fee(log, price: float) -> float:
