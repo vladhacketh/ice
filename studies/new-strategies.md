@@ -850,3 +850,23 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 Nominated on 2025/26 and then dropped, because 2026/27 was negative: Buy the visitor at the 15-minute Kalshi ask when the home team lost its previous game this season by one goal.
 
 No round-38 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 39
+
+Appended on 14 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. Each one is a moment in tonight's game. A previous game's score, margin, rest, and weekday are not in it. The first goal is the first regulation goal. Overtime is left out. The team that scored and the team that was scored on are the two sides of that goal. A tying goal is a later regulation goal that levels the score. The opening goal is not a tie. A second regulation goal whose clock falls before the detection delay has elapsed is not a bet. The power-play row buys the team that just gained the extra skater. It has no model gap and no band around the pre-whistle trade. A goal in the previous two minutes is skipped, the same way the other whistle rows are skipped. The earlier power-play row required the rates to add at least 4 cents and the ask to sit within 2 cents of the pre-whistle trade. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| At the first goal of the game, plus the detection delay, buy the team that scored. The goal is a regulation goal. | 498 / 2.98 | 329-169 | -2.3% | -8.0% to +3.6% | +1.9c | 242 / 3.51 | 163-79 | -3.3% | -10.7% to +4.7% | +0.0c | 150 |  |
+| At the first goal of the game, plus the detection delay, buy the team that was scored on. The goal is a regulation goal. | 434 / 2.60 | 151-283 | -11.6% | -22.5% to -0.6% | -2.3c | 250 / 3.62 | 81-169 | -12.0% | -26.5% to +2.9% | -0.2c | 509 |  |
+| When a regulation goal ties the score, plus the detection delay, buy the home team. The opening goal is not a tie. | 383 / 2.29 | 212-171 | +0.6% | -7.4% to +9.2% | +0.8c | 197 / 2.86 | 102-95 | -5.9% | -16.0% to +4.9% | -0.7c | 252 |  |
+| When a regulation goal ties the score, plus the detection delay, buy the visitor. The opening goal is not a tie. | 400 / 2.40 | 196-204 | -1.4% | -10.8% to +8.2% | +0.5c | 203 / 2.94 | 102-101 | +1.9% | -11.7% to +15.7% | +0.7c | 319 |  |
+| When a power play starts, plus the detection delay, buy the team on the power play. There is no model gap and no band around the pre-whistle trade. Skip it when a goal was scored in the previous two minutes. | 1157 / 6.93 | 585-572 | -4.8% | -10.7% to +0.9% | +0.3c | 451 / 6.54 | 235-216 | -1.7% | -11.4% to +7.4% | -0.4c | 407 |  |
+
+## What to freeze after round 39
+
+Nominated on 2025/26 and then dropped, because 2026/27 was negative: When a regulation goal ties the score, plus the detection delay, buy the home team. The opening goal is not a tie.
+
+No round-39 rule cleared the looser bar. Nothing further should be frozen from this round.
