@@ -1,6 +1,7 @@
 """One paper bet comes in. The bot logs what it would do, or sends the order.
 
-Dry-run logs the exact order and does not call the venue.
+Dry-run logs the exact order and the public book, and does not call the venue.
+Every paper strategy is logged. The allowlist is checked only for a live order.
 """
 
 import json
@@ -13,6 +14,7 @@ import bot.gate as gate
 import bot.intent as intent
 import bot.logbook as logbook
 import bot.risk as risk
+import bot.shadow as shadow
 
 CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
 
@@ -92,7 +94,8 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         "style": built["style"],
         "status": "seen",
     })
-    reason = risk.reject(built, saved, config, moment)
+    live = gate.live_on(config, moment)
+    reason = risk.reject(built, saved, config, moment, allowlist=live)
     if reason:
         entry = {**base, "kind": "skip", "reason": reason, "status": "skipped", **_prices(built)}
         logbook.add(saved, entry)
@@ -111,13 +114,15 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         logbook.mark(saved, key)
         logbook.save(saved)
         return entry
-    if not gate.live_on(config, moment):
+    if not live:
         entry = {
             **base,
             "kind": "dry-run",
             "reason": "dry-run",
-            "status": "open",
+            "status": "open" if _listed(config, built) else "shadow",
+            "shadow": True,
             "order": built["order"],
+            "book": _book(built),
             **_prices(built),
         }
         logbook.add(saved, entry)
@@ -125,6 +130,21 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         logbook.save(saved)
         return entry
     return _send(saved, base, built, key, venue)
+
+
+def _listed(config: dict, built: dict) -> bool:
+    return built.get("strategy") in (config.get("allowlist") or [])
+
+
+def _book(built: dict) -> dict:
+    """The public book. A miss is recorded and does not stop the dry-run."""
+    try:
+        found = shadow.quote(built)
+    except Exception as failure:
+        return {"error": failure.__class__.__name__}
+    if not isinstance(found, dict):
+        return {"error": "no book"}
+    return found
 
 
 def _prices(built: dict) -> dict:

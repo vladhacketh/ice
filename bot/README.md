@@ -27,7 +27,7 @@ Not before 22 December 2026. Then, all of these have to be true:
 4. Add the account secrets below.
 5. Make sure `bot/KILL` is not on the `ice-paper` branch.
 
-Leave mode as `dry-run` until you mean to send orders. `dry-run` writes the order and does not contact the account.
+Leave mode as `dry-run` until you mean to send orders. `dry-run` writes the order and reads the public price. It does not use the account.
 
 ## Secrets
 
@@ -49,6 +49,16 @@ Before the first live order, install the two libraries on the machine that sends
 Put an empty file named `KILL` in `bot/` on the `ice-paper` branch and push that branch. The next watcher run sees it and stops. No dry-run order is written after that, and no real order is sent.
 
 On your own machine, the same file at `bot/KILL` stops it. Deleting the file turns that switch off. `BOT_ENABLED` and `mode` still have to be set before a real order can go out.
+
+## Shadow
+
+In dry-run the bot writes every paper strategy, including names that are not on the allowlist. The allowlist still decides what can be sent live.
+
+Each of those rows is marked `shadow`. Next to the order is the public book at that moment: the best bid, the best ask, and how many contracts are offered at our price or better. `likely_fill` is true when that size is above zero, so a limit order could have traded immediately. A maker order is post-only. If the book is already at our price, the exchange would turn that order away rather than let it cross.
+
+The book read uses the public price only, gives up after three seconds, and a failure is just a short name on the row. The paper log still saves.
+
+A strategy that is not on the allowlist is written down and does not count toward the $50 or the daily loss. Those rows are the evidence for this week. A strategy that is on the allowlist still counts, the same way it will when the bot is live.
 
 ## Where the log goes
 

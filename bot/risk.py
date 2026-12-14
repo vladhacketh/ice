@@ -50,10 +50,13 @@ def already_ordered(book: dict, game_id, strategy: str, market: str) -> bool:
     return False
 
 
-def reject(intent: dict, book: dict, config: dict, now: datetime) -> str | None:
-    """A short reason to skip this bet, or None when it may be ordered."""
+def reject(intent: dict, book: dict, config: dict, now: datetime, allowlist: bool = True) -> str | None:
+    """A short reason to skip this bet, or None when it may be ordered.
+
+    Dry-run passes allowlist=False. The list still gates a live order.
+    """
     allowed = config.get("allowlist") or []
-    if intent.get("strategy") not in allowed:
+    if allowlist and intent.get("strategy") not in allowed:
         return "not on the allowlist"
     if float(intent["limit_price"]) > float(intent["paper_price"]) + 1e-9:
         return "price is worse than the paper bet"
