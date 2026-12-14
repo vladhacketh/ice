@@ -888,3 +888,21 @@ Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents a
 ## What to freeze after round 40
 
 No round-40 rule cleared the looser bar. Nothing further should be frozen from this round.
+
+## Round 41
+
+Appended on 14 December 2026. These five rules were fixed before this 2026/27 column was used. None of them is a rule already in the tables above. A meeting count is how many regular-season games these two clubs have already played this season. The winner of an earlier meeting is not in it. Tonight's score is not in it. A first meeting has a count of zero. A later meeting has a count of at least one. The earlier meeting rows bought the club that won or lost that game. These rows do not. A Canadian rink is the home building of Montreal, Toronto, Ottawa, Winnipeg, Calgary, Edmonton, or Vancouver. Utah is not in that list. The slate size and a national broadcast are not in these rules. A previous game's score, margin, rest, and weekday are not in them. The fill, the fee, the delay draw, and the as-of prices are unchanged. A rule passes the looser bar when 2025/26 has at least 20 bets and a positive return after fees, and 2026/27 was scored and that return is positive or zero. A pass is labeled proven when 2025/26 has at least 30 bets, 2026/27 has at least 20, and both returns are positive. Any other pass is labeled watching. A rule that would also have cleared the old bar is marked old. The earlier tables were not rescored.
+
+Prices have to be between 5 and 95 cents. The ask cannot sit more than 6 cents above the last trade. A pregame quote older than 15 minutes is skipped, and an in-game quote older than 3 minutes (5 minutes on a total) is skipped. The fee is the published taker fee. One filled bet a game, the earliest one. In-game decisions wait for a draw from the 297 goal-detection delays on the ice-paper log, whose median is 51 seconds. A print at or before that second does not count. On Kalshi a yes buy is the print whose taker is long yes (the book side is labeled bid). That print counts only when its price is within a cent of the ask and not above it.
+
+| Rule | IS bets/night | IS record | IS ROI | IS 90% | IS CLV | OOS bets/night | OOS record | OOS ROI | OOS 90% | OOS CLV | Bets for +10% | Label |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| Buy the home team at the 15-minute Kalshi ask when these clubs have not played a regular-season game against each other yet this season. | 288 / 1.72 | 158-130 | -3.4% | -12.2% to +5.8% | -0.1c | 250 / 3.62 | 131-119 | -9.2% | -19.4% to +0.4% | +0.0c | 238 |  |
+| Buy the visitor at the 15-minute Kalshi ask when these clubs have not played a regular-season game against each other yet this season. | 254 / 1.52 | 120-134 | -7.8% | -18.6% to +2.6% | +0.0c | 260 / 3.77 | 127-133 | -7.6% | -18.4% to +2.5% | +0.0c | 303 |  |
+| Buy the home team at the 15-minute Kalshi ask when these clubs have already played a regular-season game against each other this season. | 541 / 3.24 | 278-263 | -7.7% | -14.0% to -1.0% | -0.0c | 110 / 1.59 | 57-53 | -12.6% | -25.9% to +3.3% | -0.0c | 252 |  |
+| Buy the visitor at the 15-minute Kalshi ask when these clubs have already played a regular-season game against each other this season. | 540 / 3.23 | 269-271 | -1.1% | -8.9% to +6.8% | +0.0c | 91 / 1.32 | 51-40 | +11.4% | -7.1% to +29.1% | +0.1c | 313 |  |
+| Buy the home team at the 15-minute Kalshi ask when the game is in a Canadian rink. | 132 / 0.79 | 63-69 | -17.5% | -31.0% to -4.4% | -0.1c | 68 / 0.99 | 29-39 | -17.4% | -38.3% to +3.6% | -0.1c | 232 |  |
+
+## What to freeze after round 41
+
+No round-41 rule cleared the looser bar. Nothing further should be frozen from this round.
