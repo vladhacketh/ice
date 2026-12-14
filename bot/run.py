@@ -1,0 +1,196 @@
+"""One paper bet comes in. The bot logs what it would do, or sends the order.
+
+Dry-run logs the exact order and does not call the venue.
+"""
+
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+import bot.books as books
+import bot.gate as gate
+import bot.intent as intent
+import bot.logbook as logbook
+import bot.risk as risk
+
+CONFIG_PATH = Path(__file__).resolve().parent / "config.json"
+
+DEFAULTS = {
+    "mode": "dry-run",
+    "stake": 5,
+    "daily_loss_cap": 20,
+    "max_open_exposure": 50,
+    "allowlist": [],
+}
+
+
+def load_config() -> dict:
+    config = dict(DEFAULTS)
+    if CONFIG_PATH.is_file():
+        loaded = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            config.update(loaded)
+    if not isinstance(config.get("allowlist"), list):
+        config["allowlist"] = []
+    config["stake"] = float(config.get("stake") if config.get("stake") is not None else 5)
+    return config
+
+
+def _now(now) -> datetime:
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
+def _stamp(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _base(row: dict, key: str, moment: datetime) -> dict:
+    away = row.get("away") or ""
+    home = row.get("home") or ""
+    return {
+        "at": _stamp(moment),
+        "day": moment.strftime("%Y-%m-%d"),
+        "paper_id": key,
+        "strategy": row.get("strategy") or "",
+        "game": f"{away}@{home}" if away or home else "",
+        "game_id": row.get("game_id"),
+        "market": row.get("market") or "",
+    }
+
+
+def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dict | None:
+    """Log this bet and, when live is allowed, send the limit order."""
+    moment = _now(now)
+    config = config if config is not None else load_config()
+    saved = logbook.load()
+    key = intent.paper_key(row)
+    if logbook.seen(saved, key):
+        return None
+    base = _base(row, key, moment)
+    try:
+        built = intent.build(alert_log or {}, row, config["stake"])
+    except ValueError as error:
+        entry = {**base, "kind": "skip", "reason": str(error), "status": "skipped"}
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    logbook.add(saved, {
+        **base,
+        "kind": "intent",
+        "venue": built["venue"],
+        "market_id": built["market_id"],
+        "side": built["side"],
+        "limit_price": built["limit_price"],
+        "paper_price": built["paper_price"],
+        "size": built["size"],
+        "stake": built["stake"],
+        "style": built["style"],
+        "status": "seen",
+    })
+    reason = risk.reject(built, saved, config, moment)
+    if reason:
+        entry = {**base, "kind": "skip", "reason": reason, "status": "skipped", **_prices(built)}
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    if gate.kill_file():
+        entry = {
+            **base,
+            "kind": "stopped",
+            "reason": "kill switch is on",
+            "status": "stopped",
+            **_prices(built),
+        }
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    if not gate.live_on(config, moment):
+        entry = {
+            **base,
+            "kind": "dry-run",
+            "reason": "dry-run",
+            "status": "open",
+            "order": built["order"],
+            **_prices(built),
+        }
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    return _send(saved, base, built, key, venue)
+
+
+def _prices(built: dict) -> dict:
+    return {
+        "venue": built["venue"],
+        "market_id": built["market_id"],
+        "side": built["side"],
+        "limit_price": built["limit_price"],
+        "paper_price": built["paper_price"],
+        "size": built["size"],
+        "stake": built["stake"],
+        "style": built["style"],
+    }
+
+
+def _send(saved: dict, base: dict, built: dict, key: str, venue) -> dict:
+    """The only path that calls the venue. A failure is logged by its type."""
+    book = venue if venue is not None else books.open_book(built["venue"])
+    try:
+        cash = book.balance()
+    except Exception as failure:
+        entry = {**base, "kind": "skip", "reason": failure.__class__.__name__, "status": "skipped"}
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    if cash + 1e-6 < float(built["cost"]):
+        entry = {**base, "kind": "skip", "reason": "balance is below this bet", "status": "skipped"}
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    try:
+        result = book.place_order(built["order"])
+    except Exception as failure:
+        entry = {**base, "kind": "skip", "reason": failure.__class__.__name__, "status": "skipped"}
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    entry = {
+        **base,
+        "kind": "live",
+        "reason": "sent",
+        "status": "open",
+        "order": built["order"],
+        "result": _public_result(result),
+        **_prices(built),
+    }
+    logbook.add(saved, entry)
+    logbook.mark(saved, key)
+    logbook.save(saved)
+    return entry
+
+
+def _public_result(payload) -> dict:
+    """Keep the order id and status. Drop anything else the venue sent back."""
+    if not isinstance(payload, dict):
+        return {"status": "sent"}
+    kept = {}
+    for name in ("order_id", "orderID", "id", "status", "success", "fill_count", "remaining_count"):
+        if name in payload:
+            kept[name] = payload[name]
+    order = payload.get("order")
+    if isinstance(order, dict):
+        for name in ("order_id", "orderID", "id", "status"):
+            if name in order and name not in kept:
+                kept[name] = order[name]
+    return kept or {"status": "sent"}

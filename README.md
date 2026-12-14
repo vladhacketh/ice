@@ -12,7 +12,7 @@ ICE keeps a paper-betting record for NHL games. Each night it watches the slate,
 - `docs/` — the frozen rule text, in `docs/paper-rules.md`, written down before each rule went on the watcher.
 - `paper/` — the result files. The live copy is on the `ice-paper` branch.
 - `tests/` — checks that the frozen rules and the two jobs still match.
-- `bot/` — reserved for the trading bot. Nothing here yet.
+- `bot/` — the trading bot. It follows the paper bets and stays in dry-run until 22 December 2026. See `bot/README.md`.
 - `.github/workflows/` — the two GitHub jobs the timers start.
 
 ## How the night runs

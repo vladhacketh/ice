@@ -900,6 +900,36 @@ def note_exception(where: str, failure: BaseException) -> None:
         print("webhook exception note failed", flush=True)
 
 
+def _hand_bot(log, row, strategy=None) -> None:
+    """Hand one new paper bet to the bot. A bot failure stays here."""
+    try:
+        from pathlib import Path
+
+        root = str(Path(__file__).resolve().parents[1])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        import bot.hook as bot_hook
+
+        bot_hook.on_paper_bet(log, row, strategy)
+    except Exception as failure:
+        print(f"bot hook failed: {failure.__class__.__name__}", flush=True)
+
+
+def _hand_bot_rest(log) -> None:
+    """Pregame rows. A bot failure stays here and the paper log still saves."""
+    try:
+        from pathlib import Path
+
+        root = str(Path(__file__).resolve().parents[1])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        import bot.hook as bot_hook
+
+        bot_hook.on_unmarked(log)
+    except Exception as failure:
+        print(f"bot hook failed: {failure.__class__.__name__}", flush=True)
+
+
 def _emit_bets(log) -> None:
     for alert in log.get("alerts") or []:
         if not alert.get("id"):
@@ -916,6 +946,7 @@ def _emit_bets(log) -> None:
             "fair": alert.get("fair"),
             "stake": alert.get("stake"),
         })
+        _hand_bot(log, alert, "goal alert")
     for row in log.get("edges") or []:
         if not row.get("bet") or row.get("replay") or not row.get("id"):
             continue
@@ -931,6 +962,7 @@ def _emit_bets(log) -> None:
             "fair": row.get("fair"),
             "stake": row.get("stake"),
         })
+        _hand_bot(log, row)
 
 
 def _emit_goals(log, now: float) -> None:
@@ -1000,6 +1032,7 @@ def tick(log, games, now: float) -> None:
         _emit_goals(log, now)
         _emit_bets(log)
         _emit_logged_errors(log)
+        _hand_bot_rest(log)
     except Exception as failure:
         print(f"webhook tick failed: {failure.__class__.__name__}", flush=True)
 
