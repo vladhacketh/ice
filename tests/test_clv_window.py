@@ -1,4 +1,4 @@
-"""Closing prices, and the ten-minute watcher window. No bets are placed."""
+"""Closing prices, and the twenty-minute watcher window. No bets are placed."""
 
 import sys
 from pathlib import Path
@@ -31,10 +31,13 @@ def game(state, start, gid=1):
     return {"id": gid, "gameType": 2, "gameState": state, "startTimeUTC": text}
 
 
-def test_window_is_ten_minutes():
+def test_window_is_twenty_minutes():
     now = time.time()
-    check(slate_due.LEAD_SECONDS == 10 * 60, "The lead is ten minutes.")
+    check(slate_due.LEAD_SECONDS == 20 * 60, "The lead is twenty minutes.")
     check(alert.in_window(game("FUT", now + 5 * 60), now), "Five minutes out is in.")
+    check(alert.in_window(game("FUT", now + 15 * 60), now), "Fifteen minutes out is in.")
+    check(alert.in_window(game("FUT", now + 20 * 60), now), "Twenty minutes out is in.")
+    check(not alert.in_window(game("FUT", now + 21 * 60), now), "Twenty-one minutes out is in.")
     check(not alert.in_window(game("FUT", now + 2 * 3600), now), "Two hours out is not in.")
     check(alert.in_window(game("LIVE", now - 30 * 60), now), "A live game stays in.")
     check(alert.in_window(game("FUT", now - 60), now), "A start that just passed stays in.")
@@ -48,6 +51,9 @@ def test_window_is_ten_minutes():
     check(slate_due.due_state("FUT", now - 60, now), "A listing past puck drop does not start the gate.")
     check(not slate_due.due_state("PRE", now - 7 * 3600, now), "An old pregame starts the gate.")
     check(slate_due.due_state("FUT", now + 5 * 60, now), "The gate agrees on five minutes.")
+    check(slate_due.due_state("FUT", now + 15 * 60, now), "The gate agrees on fifteen minutes.")
+    check(slate_due.due_state("FUT", now + 20 * 60, now), "The gate agrees on twenty minutes.")
+    check(not slate_due.due_state("FUT", now + 21 * 60, now), "The gate starts twenty-one minutes out.")
     check(not slate_due.due_state("FUT", now + 2 * 3600, now), "The gate agrees on two hours.")
 
 
@@ -185,7 +191,7 @@ def test_new_strategy_with_a_ticker_is_included():
 
 
 def main():
-    test_window_is_ten_minutes()
+    test_window_is_twenty_minutes()
     test_a_final_during_the_run_asks_for_the_fade()
     test_job_exits_until_the_lead_and_still_chains()
     test_clv_uses_the_later_print_and_marks_a_backfill()
