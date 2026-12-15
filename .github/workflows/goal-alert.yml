@@ -225,7 +225,18 @@ jobs:
             fi
           fi
       - name: Watch the slate
-        run: python3 watcher/alert.py
+        run: |
+          # Publish the three logs every five minutes. The worktree is
+          # separate, so this checkout keeps running the watcher. The
+          # commit step below still runs when the window ends.
+          python3 watcher/paper_publish.py --every 300 &
+          publish_pid=$!
+          set +e
+          python3 watcher/alert.py
+          status=$?
+          kill "$publish_pid" 2>/dev/null || true
+          wait "$publish_pid" 2>/dev/null || true
+          exit "$status"
         env:
           ALERT_RUNNER: github-actions
           ALERT_LOG: paper/alerts.json
@@ -250,85 +261,7 @@ jobs:
           if-no-files-found: ignore
       - name: Commit the log on ice-paper
         if: always()
-        run: |
-          set -e
-          cp watcher/paper_merge.py /tmp/paper_merge.py
-          if [ -f paper/alerts.json ]; then
-            cp paper/alerts.json /tmp/alerts.json
-            rm -f paper/alerts.json
-          fi
-          if [ -f paper/log.json ]; then
-            cp paper/log.json /tmp/log.json
-            rm -f paper/log.json
-          fi
-          if [ -f bot/log.json ]; then
-            cp bot/log.json /tmp/bot-log.json
-            rm -f bot/log.json
-          fi
-          if [ ! -f /tmp/alerts.json ] && [ ! -f /tmp/log.json ] && [ ! -f /tmp/bot-log.json ]; then
-            echo "No alert log to commit."
-            exit 0
-          fi
-          git config user.name "ice-paper"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git fetch origin ice-paper; then
-            git checkout -B ice-paper origin/ice-paper
-          else
-            git checkout --orphan ice-paper
-            git reset
-          fi
-          if [ "$(git branch --show-current)" != "ice-paper" ]; then
-            echo "Refusing to commit the log on $(git branch --show-current)."
-            exit 1
-          fi
-          mkdir -p paper
-          if [ -f /tmp/alerts.json ]; then
-            cp /tmp/alerts.json paper/alerts.json
-            git add paper/alerts.json
-          fi
-          if [ -f /tmp/log.json ]; then
-            if [ ! -f /tmp/log-start.json ] || cmp -s /tmp/log.json /tmp/log-start.json; then
-              echo "Watcher did not change paper/log.json. Leaving the ice-paper copy."
-            elif [ ! -f paper/log.json ]; then
-              cp /tmp/log.json paper/log.json
-              git add paper/log.json
-            else
-              decision="$(python3 /tmp/paper_merge.py watcher --start /tmp/log-start.json --ours /tmp/log.json --latest paper/log.json)"
-              echo "Watcher log merge: ${decision}"
-              if [ "$decision" = "write" ]; then
-                git add paper/log.json
-              fi
-            fi
-          fi
-          if [ -f /tmp/bot-log.json ]; then
-            mkdir -p bot
-            if [ ! -f bot/log.json ] || ! cmp -s /tmp/bot-log.json bot/log.json; then
-              cp /tmp/bot-log.json bot/log.json
-              git add bot/log.json
-            else
-              echo "Bot log did not change."
-            fi
-          fi
-          if git diff --cached --quiet; then
-            echo "No change in the alert log."
-          else
-            git commit -m "Log the goal paper alerts."
-            pushed=0
-            for attempt in 1 2 3; do
-              if git pull --rebase origin ice-paper && git push origin ice-paper; then
-                pushed=1
-                break
-              fi
-              git rebase --abort >/dev/null 2>&1 || true
-              echo "ice-paper push failed, attempt ${attempt}"
-              if [ "$attempt" != 3 ]; then
-                sleep $((attempt * 5))
-              fi
-            done
-            if [ "$pushed" != 1 ]; then
-              exit 1
-            fi
-          fi
+        run: python3 watcher/paper_publish.py --once
       - name: Chain the next window if games are still on
         if: always()
         run: |
