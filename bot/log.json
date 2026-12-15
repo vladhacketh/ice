@@ -996,6 +996,57 @@
       "size": 6,
       "stake": 5.0,
       "style": "maker"
+    },
+    {
+      "at": "2026-12-15T17:56:46Z",
+      "day": "2026-12-15",
+      "paper_id": "2026020534:fast goal:moneyline:1797305310",
+      "strategy": "fast goal",
+      "game": "UTA@COL",
+      "game_id": 2026020534,
+      "market": "moneyline",
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "512427978512639706695128050066418270654152419197468231160408172439829217280",
+      "side": "buy",
+      "limit_price": 0.78,
+      "paper_price": 0.7886,
+      "size": 6,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-15T17:56:46Z",
+      "day": "2026-12-15",
+      "paper_id": "2026020534:fast goal:moneyline:1797305310",
+      "strategy": "fast goal",
+      "game": "UTA@COL",
+      "game_id": 2026020534,
+      "market": "moneyline",
+      "kind": "dry-run",
+      "reason": "dry-run",
+      "status": "shadow",
+      "shadow": true,
+      "order": {
+        "token_id": "512427978512639706695128050066418270654152419197468231160408172439829217280",
+        "price": 0.78,
+        "size": 6.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "book": {
+        "error": "HTTPError"
+      },
+      "venue": "polymarket",
+      "market_id": "512427978512639706695128050066418270654152419197468231160408172439829217280",
+      "side": "buy",
+      "limit_price": 0.78,
+      "paper_price": 0.7886,
+      "size": 6,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -1036,7 +1087,8 @@
     "2026020533:fast goal:moneyline:1797296993",
     "2026020533:fast goal at confirm:period:1797297460",
     "2026020532:Third-period winner after a goal:865",
-    "2026020535:Third-period winner after a goal:931"
+    "2026020535:Third-period winner after a goal:931",
+    "2026020534:fast goal:moneyline:1797305310"
   ],
   "rest_seeded": true
 }

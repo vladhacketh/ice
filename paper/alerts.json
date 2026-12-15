@@ -15724,7 +15724,7 @@
       "taker_only": true,
       "ticker": "KXNHLGAME-26DEC14UTACOL-COL",
       "espn_id": "401892929",
-      "poly_try": 1797313344.4315796,
+      "poly_try": 1797357405.7226634,
       "kalshi_try": 1797311188.4350376,
       "kalshi_opening": 0.6,
       "opening": 0.6,
@@ -18013,6 +18013,17 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched FLA at PHI, EDM at MTL, UTA at COL, VAN at SJS. New goals: 3. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-15T17:56:46Z",
+      "runner": "github-actions",
+      "mode": "window",
+      "chain": 0,
+      "games": [],
+      "goals_seen": 0,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "No regular-season game is live or starting in this window."
     }
   ],
   "summary": {
@@ -204311,7 +204322,14 @@
       "backfill": true,
       "source": "backfill from the puck-drop price kalshi 0.6",
       "home_goals": 2,
-      "away_goals": 3
+      "away_goals": 3,
+      "clv_backfill": true,
+      "price_5m": 0.82,
+      "clv_5m": 0.0314,
+      "price_5m_checked": true,
+      "price_close": 0.41,
+      "clv": -0.3786,
+      "price_close_checked": true
     },
     {
       "id": "2026020534:fast goal at confirm:moneyline:1797305366",
@@ -210255,10 +210273,10 @@
       "roi_high": null
     },
     "price jump": {
-      "decisions": 206,
+      "decisions": 182,
       "bets": 0,
       "fills": 0,
-      "no_fills": 206,
+      "no_fills": 182,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -224163,13 +224181,13 @@
   },
   "fast_summary": {
     "decisions": 607,
-    "bets": 19,
-    "no_fills": 578,
+    "bets": 20,
+    "no_fills": 577,
     "open": 0,
-    "settled": 19,
-    "roi": 0.1463,
+    "settled": 20,
+    "roi": 0.1524,
     "lead_median": 44,
-    "moneyline_bets": 10,
+    "moneyline_bets": 11,
     "period_bets": 9
   },
   "fast_state": {
@@ -267591,7 +267609,8 @@
     "goal:2026020535:767",
     "bet:2026020535:Third-period winner after a goal:931",
     "goal:2026020535:931",
-    "goal:2026020535:953"
+    "goal:2026020535:953",
+    "bet:2026020534:fast goal:moneyline:1797305310"
   ],
   "webhook_seeded": true,
   "collect_horns": {
