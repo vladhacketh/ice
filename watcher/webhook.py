@@ -590,15 +590,18 @@ def watcher_stop(reason: str, games: list) -> None:
     })
 
 
-def error(where: str, message: str, game: str | None = None) -> None:
-    emit({
+def error(where: str, message: str, game: str | None = None, book: str | None = None) -> None:
+    event = {
         "type": "error",
         "run_id": _run_id(),
         "sha": _sha(),
         "where": where,
         "game": game,
         "message": str(message)[:300],
-    })
+    }
+    if book:
+        event["book"] = book
+    emit(event)
 
 
 def bet(row: dict) -> None:
