@@ -678,6 +678,9 @@ def run(now: datetime | None = None) -> dict:
             key = f"{game['id']}:{book}"
             existing = by_id.get(key)
             if existing is None:
+                import stopped
+                if book == "kalshi" and not stopped.opens("kalshi fade"):
+                    continue
                 if not in_scope:
                     continue
                 window = should_open(puck, now_ts, started, False)

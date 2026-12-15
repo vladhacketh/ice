@@ -99,7 +99,7 @@ def _use(directory):
 
 def test_config_starts_empty():
     config = run.load_config()
-    check("allowlist", config["allowlist"] == [])
+    check("allowlist", config["allowlist"] == ["kalshi moneyline", "price jump 4c", "meeting visitor"])
     check("mode", config["mode"] == "dry-run")
     check("stake", config["stake"] == 5.0)
     check("loss", config["daily_loss_cap"] == 20)

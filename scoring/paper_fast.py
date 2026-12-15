@@ -774,6 +774,9 @@ def _horn(info, period):
 
 def _write(log, game, info, trigger, goal, market, outcome, bet, *, strategy=None, act=None) -> None:
     strategy = strategy or NAME
+    import stopped
+    if not stopped.opens(strategy):
+        return
     date = info.get("date") or (game.get("gameDate") or "")
     replay = bool(date) and date < LIVE_FROM
     detect = None if goal is None else goal.get("detect_time")

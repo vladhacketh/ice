@@ -165,6 +165,10 @@ def last_price(trades: list, cutoff: int, earliest: int, token: str):
     return None
 
 
+# The verdict sets this. The live log keeps the frozen fill.
+LIKELY = False
+
+
 def vwap_through(trades: list, token: str, start: int, window: int, limit: float, stake: float):
     """Fill at our bid once `stake` dollars print at or below `limit`.
 
@@ -176,6 +180,9 @@ def vwap_through(trades: list, token: str, start: int, window: int, limit: float
     The fast-goal window drops the jump second before it calls this,
     the same way a period bid opens one second after the goal.
     """
+    if LIKELY:
+        import likely
+        return likely.maker_fill(trades, token, start, window, limit, stake)
     if window <= 0:
         return None
     deadline = start + window
@@ -1187,8 +1194,10 @@ def _one(log, game, now, multiplier, alert) -> bool:
         "jump_tape_ok": jump_tape_ok,
     }
     rows, still = records_for(bundle, now)
+    import stopped
     for row in rows:
-        log["edges"].append(row)
+        if stopped.keep(row):
+            log["edges"].append(row)
         kind = row["id"].split(":", 2)[-1]
         if row["strategy"] == REST:
             decided["rest"].append(kind)

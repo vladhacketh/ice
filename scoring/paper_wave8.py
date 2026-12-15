@@ -265,6 +265,14 @@ def _seen(log, game_id) -> dict:
 
 
 def _write(log, game, strategy, moment, act, outcome, period, seen_key, honest_at=None, honest=None) -> bool:
+    import stopped
+    if not stopped.opens(strategy):
+        seen = _seen(log, game["id"])
+        if seen_key == "start":
+            seen["start"] = True
+        else:
+            seen["goals"].append(str(seen_key))
+        return True
     fee_type, multiplier = "quadratic", 1.0
     if outcome.get("filled"):
         if outcome.get("ticker"):
