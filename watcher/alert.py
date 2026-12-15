@@ -80,6 +80,11 @@ BUDGET_SECONDS = 5 * 3600 + 15 * 60
 MAX_CHAIN = 6
 PAGE_CAP = 5
 SEED = 6500
+# A price older than this is not the price at puck drop. A hole longer
+# than this in front of the last print is not one either: the history
+# API can stamp a bucket on the puck minute after hours of silence.
+OPEN_NEAR = 30 * 60
+OPEN_RETRY = 30
 
 LOG_PATH = cache.REPO_ROOT / os.environ.get("ALERT_LOG", "web/alerts.json")
 CHAIN_FLAG = os.environ.get("ALERT_CHAIN_FLAG", "/tmp/alert-continue")
@@ -553,11 +558,183 @@ def _espn_index(dates: list[str]) -> dict:
     return found
 
 
-def _book(log: dict, game: dict) -> dict:
-    """The market handles for one game. Fetched once, then reused."""
+def _in_band(price) -> bool:
+    try:
+        number = float(price)
+    except (TypeError, ValueError):
+        return False
+    return live.PRICE_FLOOR <= number <= 1.0 - live.PRICE_FLOOR
+
+
+def _history_open(points, puck: int):
+    """Last price at or before puck, when that print is the price at the drop.
+
+    None when the last print is more than 30 minutes early, when a hole
+    longer than 30 minutes sits in front of it, or when the only print
+    is on the puck minute itself. That last shape is a history gap, not
+    an opening.
+    """
+    chosen = None
+    previous = None
+    for stamp, price in sorted(points, key=lambda item: item[0]):
+        if stamp > puck:
+            break
+        previous = chosen
+        chosen = (int(stamp), float(price))
+    if chosen is None:
+        return None
+    stamp, price = chosen
+    if puck - stamp > OPEN_NEAR:
+        return None
+    if previous is not None and stamp - previous[0] > OPEN_NEAR:
+        return None
+    if previous is None and puck - stamp <= 60:
+        return None
+    if not _in_band(price):
+        return None
+    return price
+
+
+def _poly_fallback_points(token: str, puck: int):
+    """Polymarket v2 prices-history for the day of the drop. Not the 6-hour cache."""
+    history = polymarket.fetch_price_history(token, puck - 24 * 3600, puck + 60, fidelity=1)
+    points = []
+    for item in history or []:
+        if item.get("t") is None or item.get("p") is None:
+            continue
+        points.append((int(item["t"]), float(item["p"])))
+    points.sort()
+    return points
+
+
+def _candle_close(block) -> float | None:
+    """A candle close. Live markets say close_dollars, older files say close."""
+    if not isinstance(block, dict):
+        return None
+    for name in ("close", "close_dollars", "previous", "previous_dollars"):
+        raw = block.get(name)
+        if raw is None:
+            continue
+        try:
+            return float(raw)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _kalshi_open_price(ticker: str, puck: int):
+    """Home price at or before puck from Kalshi candles, then from trades."""
+    start = puck - 6 * 3600
+    end = puck + 60
+    query = f"start_ts={start}&end_ts={end}&period_interval=1"
+    url = f"{kalshi.BASE}/series/{kalshi.SERIES}/markets/{ticker}/candlesticks?{query}"
+    payload = kalshi._get(url) or {}
+    last = None
+    last_stamp = None
+    candles = sorted(payload.get("candlesticks") or [], key=lambda candle: candle.get("end_period_ts") or 0)
+    for candle in candles:
+        try:
+            stamp = int(candle.get("end_period_ts"))
+        except (TypeError, ValueError):
+            continue
+        if stamp > puck:
+            break
+        price = _candle_close(candle.get("price") or {})
+        if price is None:
+            continue
+        last = price
+        last_stamp = stamp
+    if last_stamp is not None and puck - last_stamp <= OPEN_NEAR and _in_band(last):
+        return last
+    trade_url = (
+        f"{kalshi.BASE}/markets/trades?ticker={urllib.parse.quote(ticker)}"
+        f"&min_ts={puck - OPEN_NEAR}&max_ts={puck}&limit=1000"
+    )
+    trades = (kalshi._get(trade_url) or {}).get("trades") or []
+    best = None
+    for row in trades:
+        try:
+            moment = datetime.fromisoformat(str(row["created_time"]).replace("Z", "+00:00"))
+            price = float(row["yes_price_dollars"])
+        except (TypeError, ValueError, KeyError):
+            continue
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        stamp = int(moment.timestamp())
+        if stamp > puck or puck - stamp > OPEN_NEAR:
+            continue
+        if best is None or stamp >= best[0]:
+            best = (stamp, price)
+    if best is not None and _in_band(best[1]):
+        return best[1]
+    return None
+
+
+def _due(info: dict, key: str, now: float, force: bool) -> bool:
+    last = info.get(key) or 0
+    try:
+        waited = now - float(last)
+    except (TypeError, ValueError):
+        waited = OPEN_RETRY
+    if not force and waited < OPEN_RETRY:
+        return False
+    info[key] = now
+    return True
+
+
+def _use_open(info: dict, price, source: str) -> None:
+    info["opening"] = price
+    info["opening_source"] = source
+    info["strength"] = live.strength_for(price)
+    info.pop("opening_reason", None)
+
+
+def _fill_openings(info: dict, puck: int, now: float, force: bool) -> None:
+    """The 6-hour read missed. Try the day of history, then Kalshi, before a goal."""
+    if info.get("poly_opening") is None and info.get("token") and _due(info, "poly_try", now, force):
+        try:
+            points = _poly_fallback_points(info["token"], puck)
+        except RuntimeError:
+            points = []
+        price = _history_open(points, puck)
+        if price is not None:
+            info["poly_opening"] = price
+            _use_open(info, price, "polymarket")
+        else:
+            info["opening_reason"] = "no Polymarket price within 30 minutes of puck drop"
+    if info.get("kalshi_opening") is None and info.get("ticker") and _due(info, "kalshi_try", now, force):
+        try:
+            price = _kalshi_open_price(info["ticker"], puck)
+        except RuntimeError:
+            price = None
+        if price is not None:
+            info["kalshi_opening"] = price
+            info.pop("kalshi_reason", None)
+        else:
+            info["kalshi_reason"] = "no Kalshi candle or trade at or before puck drop"
+    if info.get("strength") is None and _in_band(info.get("kalshi_opening")):
+        _use_open(info, float(info["kalshi_opening"]), "kalshi")
+
+
+def _book(log: dict, game: dict, now: float | None = None, force: bool = False) -> dict:
+    """The market handles for one game. Fetched once, then reused.
+
+    The opening is the Polymarket price at puck drop. When that 6-hour
+    history has a hole, the day of history is read, and Kalshi's price
+    at the drop is used if Polymarket still has none. A goal needs the
+    strength before it is scored.
+    """
+    if now is None:
+        now = time.time()
     key = str(game["id"])
     saved = log["games"].get(key)
-    if saved and saved.get("strength") is not None:
+    if (
+        not force
+        and saved
+        and saved.get("strength") is not None
+        and saved.get("kalshi_opening") is not None
+        and (saved.get("poly_opening") is not None or saved.get("openings_checked"))
+    ):
         return saved
     info = saved or {
         "game_id": game["id"],
@@ -590,16 +767,17 @@ def _book(log: dict, game: dict) -> dict:
                 except ValueError:
                     schedule = {}
             info["taker_only"] = bool(schedule.get("takerOnly")) if market.get("feesEnabled") else False
-    if info.get("token") and info.get("strength") is None:
-        puck = start_of(game)
-        if puck:
-            points = paper._poly_points(info["token"], puck - 6 * 3600, puck + 60)
-            opening = paper.last_price(points, puck)
-            if opening is not None and live.PRICE_FLOOR <= opening <= 1.0 - live.PRICE_FLOOR:
-                info["opening"] = opening
-                info["strength"] = live.strength_for(opening)
+    puck = start_of(game)
+    if info.get("token") and info.get("poly_opening") is None and puck:
+        points = paper._poly_points(info["token"], puck - 6 * 3600, puck + 60)
+        price = _history_open(points, puck)
+        if price is not None:
+            info["poly_opening"] = price
+            _use_open(info, price, "polymarket")
     if not info.get("ticker"):
         info["ticker"] = kalshi.ticker(info["date"], info["away"], info["home"], info["home"])
+    if puck and (info.get("poly_opening") is None or info.get("kalshi_opening") is None or info.get("strength") is None):
+        _fill_openings(info, puck, now, force)
     if not info.get("espn_id"):
         dates = [info["date"], (info.get("start") or "")[:10]]
         try:
@@ -609,6 +787,47 @@ def _book(log: dict, game: dict) -> dict:
         info["espn_id"] = index.get((info["away"], info["home"]))
     log["games"][key] = info
     return info
+
+
+def audit_openings(log: dict, games: list, now: float) -> None:
+    """One minute after puck drop, both books must have an opening price.
+
+    The fallback has already run. A book that is still empty posts one
+    error, so the miss is known then and not at the first goal.
+    """
+    checked = log.setdefault("openings_checked", {})
+    for game in games:
+        key = str(game.get("id"))
+        if checked.get(key):
+            continue
+        puck = start_of(game)
+        if puck is None or now < puck + 60:
+            continue
+        if (game.get("gameState") or "") in FINAL_STATES:
+            checked[key] = True
+            continue
+        info = _book(log, game, now, force=True)
+        info["openings_checked"] = True
+        checked[key] = True
+        label = f"{info.get('away')}@{info.get('home')}"
+        try:
+            import webhook
+        except Exception:
+            return
+        if info.get("poly_opening") is None:
+            webhook.error(
+                "opening",
+                info.get("opening_reason") or "no Polymarket price within 30 minutes of puck drop",
+                game=label,
+                book="polymarket",
+            )
+        if info.get("kalshi_opening") is None:
+            webhook.error(
+                "opening",
+                info.get("kalshi_reason") or "no Kalshi candle or trade at or before puck drop",
+                game=label,
+                book="kalshi",
+            )
 
 
 def _model_for(info: dict, goal: dict):
@@ -1220,6 +1439,11 @@ def run() -> dict:
                 webhook.tick(log, watched, now)
             except Exception as error:
                 print(f"webhook tick failed: {error.__class__.__name__}", flush=True)
+            try:
+                audit_openings(log, watched, now)
+            except Exception as error:
+                log["opening_error"] = str(error)[:300]
+                _report_error("opening_error", error)
             save_log(log)
             if once or budget <= 0 or time.time() - started >= budget:
                 break
