@@ -115,7 +115,21 @@ def test_horn_cuts_the_bid():
     check(paper_wave8.offer(prints, [side(token, 0.40, 0)], 1_000, 1_000)["reason"] == "late", "a dead window was not late")
 
 
+def _allow(name):
+    """The verdict may have stopped this rule. The decision test still opens it."""
+    import stopped
+    previous = stopped.STOPPED
+    stopped.STOPPED = frozenset(item for item in previous if item != name)
+    return previous
+
+
+def _restore(previous):
+    import stopped
+    stopped.STOPPED = previous
+
+
 def test_one_bet_and_a_miss_does_not_block():
+    previous = _allow(paper_wave8.P3_WINNER)
     game = {"id": 7, "awayTeam": {"abbrev": "AAA"}, "homeTeam": {"abbrev": "BBB"}, "gameDate": "2026-12-05"}
     log = {"edges": [], "wave8_fees": {"KXNHL3P": ["quadratic", 1.0]}}
     miss = {"filled": False, "reason": "less than $50 traded at our price"}
@@ -129,6 +143,7 @@ def test_one_bet_and_a_miss_does_not_block():
     check("fill_model" not in log["edges"][-2], "a no-fill was marked as a bid fill")
     paper_wave8._write(log, game, paper_wave8.P3_WINNER, "3", 1_200, dict(hit, fill_at=1_200), 3, "3")
     check(not log["edges"][-1]["bet"], "a second fill became a second bet")
+    _restore(previous)
 
 
 def test_cancel_and_clock_gates():
@@ -218,10 +233,12 @@ def test_missed_final_game_stays_replay():
     joined = dict(log)
     joined["joined"] = {"9": "seen"}
     check(not paper_wave8.missed_final(joined, game), "a game we watched was treated as missed")
+    previous = _allow(paper_wave8.P1_TOTAL)
     paper_wave8._write(
         log, game, paper_wave8.P1_TOTAL, "start", 1_000,
         {"filled": False, "reason": "not 8 cents under"}, 1, "start",
     )
+    _restore(previous)
     check(log["edges"][-1]["replay"] is True, "a missed-game row was stored as live")
     check(not log["edges"][-1]["bet"], "a missed-game no-fill became a live bet")
     paper_wave8.tally(log)

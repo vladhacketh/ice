@@ -659,8 +659,21 @@ def tradable(quote) -> bool:
     return ask <= quote["trade"] + ASK_THROUGH + 1e-9
 
 
+# The verdict sets this. The published fill stays the one-cent band.
+LIKELY = False
+
+
 def taker_fill(trades: list[dict], action: int, deadline: int, limit: float, stake: float, side: str, band: float = ASK_BAND):
     """Buy `side` at the posted ask. Later prints within `band` of that ask, and not above it, count."""
+    if LIKELY:
+        import likely
+        found = likely.taker_fill(trades, action, deadline, limit, stake, side)
+        if found is None:
+            return None
+        price = found["price"]
+        if price < PRICE_LO or price > PRICE_HI:
+            return None
+        return {"price": price, "t": found["t"], "dollars": found["dollars"]}
     if deadline <= action or stake <= 0:
         return None
     spent = 0.0
@@ -6008,7 +6021,38 @@ def _round21_live(game, books, feed, delays, out: list) -> None:
         ))
 
 
-def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool = False, round5: bool = False, round6: bool = False, round7: bool = False, round8: bool = False, round9: bool = False, round10: bool = False, round11: bool = False, round12: bool = False, round13: bool = False, round14: bool = False, round15: bool = False, round16: bool = False, round17: bool = False, round18: bool = False, round19: bool = False, round20: bool = False, round21: bool = False, round22: bool = False, round23: bool = False, round24: bool = False, round25: bool = False, round26: bool = False, round27: bool = False, round28: bool = False, round29: bool = False, round30: bool = False, round31: bool = False, round32: bool = False, round33: bool = False, round34: bool = False, round35: bool = False, round36: bool = False, round37: bool = False, round38: bool = False, round39: bool = False, round40: bool = False, round41: bool = False, round42: bool = False, round43: bool = False, round44: bool = False) -> dict:
+def _consider_all(game, books, moves, feed, delays, intents) -> None:
+    """Every published round on one game. One failure is reported by the caller."""
+    consider_pregame(game, books, intents)
+    consider_drift(game, books, moves, intents)
+    if feed:
+        consider_live(game, books, feed, delays, intents)
+    for consider in (
+        consider_round2, consider_round3, consider_round4, consider_round5,
+        consider_round7, consider_round8, consider_round9, consider_round10,
+        consider_round11, consider_round12, consider_round14, consider_round15,
+        consider_round16, consider_round18, consider_round19, consider_round20,
+        consider_round21, consider_round22, consider_round23, consider_round24,
+        consider_round25, consider_round26, consider_round27, consider_round28,
+        consider_round29, consider_round30, consider_round31, consider_round32,
+        consider_round33, consider_round34, consider_round35, consider_round36,
+        consider_round37, consider_round38, consider_round39, consider_round40,
+        consider_round41, consider_round42, consider_round43, consider_round44,
+    ):
+        consider(game, books, feed, delays, intents)
+    consider_round6(game, books, intents)
+    consider_round13(game, books, intents)
+    consider_round17(game, books, intents)
+
+
+def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool = False, round5: bool = False, round6: bool = False, round7: bool = False, round8: bool = False, round9: bool = False, round10: bool = False, round11: bool = False, round12: bool = False, round13: bool = False, round14: bool = False, round15: bool = False, round16: bool = False, round17: bool = False, round18: bool = False, round19: bool = False, round20: bool = False, round21: bool = False, round22: bool = False, round23: bool = False, round24: bool = False, round25: bool = False, round26: bool = False, round27: bool = False, round28: bool = False, round29: bool = False, round30: bool = False, round31: bool = False, round32: bool = False, round33: bool = False, round34: bool = False, round35: bool = False, round36: bool = False, round37: bool = False, round38: bool = False, round39: bool = False, round40: bool = False, round41: bool = False, round42: bool = False, round43: bool = False, round44: bool = False, all_rounds: bool = False) -> dict:
+    if all_rounds:
+        round2 = round3 = round4 = round5 = round6 = round7 = round8 = round9 = True
+        round10 = round11 = round12 = round13 = round14 = round15 = round16 = round17 = True
+        round18 = round19 = round20 = round21 = round22 = round23 = round24 = round25 = True
+        round26 = round27 = round28 = round29 = round30 = round31 = round32 = round33 = True
+        round34 = round35 = round36 = round37 = round38 = round39 = round40 = round41 = True
+        round42 = round43 = round44 = True
     self_check()
     delays = load_delays()
     ordered = sorted(delays)
@@ -6147,31 +6191,31 @@ def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool
             if over_price is not None and PRICE_LO < over_price < PRICE_HI:
                 game["lam"] = implied_total(over_price, game["total"]["line"], game["share"])
 
-    if round22 or round23 or round24 or round25 or round26 or round27 or round28 or round29 or round30 or round31 or round32 or round33 or round34 or round35 or round36 or round37 or round38:
+    if all_rounds or round22 or round23 or round24 or round25 or round26 or round27 or round28 or round29 or round30 or round31 or round32 or round33 or round34 or round35 or round36 or round37 or round38:
         form = season_form(games)
         for game in prepared:
             game["form"] = form.get(game["id"]) or {}
 
-    if round40:
+    if all_rounds or round40:
         sizes = slate_sizes([game for game in games if game["season"] in SEASONS])
         nationals = national_game_ids()
         for game in prepared:
             game["slate"] = sizes.get(game["id"])
             game["national"] = game["id"] in nationals
 
-    if round41:
+    if all_rounds or round41:
         meetings = prior_meetings([game for game in games if game["season"] in SEASONS])
         for game in prepared:
             game["meetings"] = meetings.get(game["id"])
 
-    if round43:
+    if all_rounds or round43:
         spots = next_spots([game for game in games if game["season"] in SEASONS])
         for game in prepared:
             game["next_spot"] = spots.get(game["id"]) or {}
 
     intents = []
     disagreements = 0
-    for game in prepared:
+    for index, game in enumerate(prepared):
         books = books_by_id[game["id"]]
         summary = cache.load_json(f"espn/summary/{game['espn_id']}.json") if game.get("espn_id") else None
         pbp = cache.load_json(f"nhl/pbp/{game['id']}.json")
@@ -6179,6 +6223,14 @@ def run(limit: int = 0, round2: bool = False, round3: bool = False, round4: bool
         if summary and not summary.get("error"):
             feed = read_espn(summary)
             feed["timeline"] = situation_timeline(pbp) if pbp and not pbp.get("error") else {}
+        if all_rounds:
+            try:
+                _consider_all(game, books, moves, feed, delays, intents)
+            except Exception as error:
+                print(f"  game {game.get('id')} skipped: {type(error).__name__}: {error}", flush=True)
+            if (index + 1) % 100 == 0 or index + 1 == len(prepared):
+                print(f"  considered {index + 1}/{len(prepared)} intents {len(intents)}", flush=True)
+            continue
         if round44:
             consider_round44(game, books, feed, delays, intents)
         elif round43:

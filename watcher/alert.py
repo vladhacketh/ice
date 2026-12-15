@@ -1043,6 +1043,11 @@ def finalize(log: dict, now: float, multiplier: float) -> int:
             goal["skip"] = "no Polymarket moneyline"
             _stamp_goal(log, goal)
             continue
+        import stopped
+        if not stopped.opens("goal alert"):
+            goal["skip"] = "stopped"
+            _stamp_goal(log, goal)
+            continue
         action = int(action_time(goal["detect_time"]))
         try:
             trades, complete = _trades(

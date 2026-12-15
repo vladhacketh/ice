@@ -199,8 +199,14 @@ def decide_buy(trades, model, act, horn, edge, stake, wait, size_window):
         reason = f"not {cents(edge)} cents under the model" if (home or away) else "no ask after we could act"
         return {"filled": False, "reason": reason, "fair": fair_home}
     side, price, gap, stamp, fair = best
-    dollars = paper_edges.notional_at_or_better(trades, side, act, size_span, price)
     base = {"side": side, "our_price": round(price, 4), "fair": round(fair, 4), "gap": round(gap, 4)}
+    if paper_edges.LIKELY:
+        import likely
+        if likely.decided_price(price):
+            return {**base, "filled": False, "reason": "decided market"}
+        dollars = likely.dollars_at(trades, side, act, size_span, price)
+    else:
+        dollars = paper_edges.notional_at_or_better(trades, side, act, size_span, price)
     if dollars + 1e-9 < stake:
         return {**base, "filled": False, "reason": f"less than ${int(stake)} traded at our price"}
     return {**base, "filled": True, "reason": "filled", "price": round(price, 4), "fill_at": stamp}
@@ -405,7 +411,9 @@ def _money(log, game, now, alert) -> None:
             when = detect_at if strategy == REST else detected
             scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}
             paper_honest.attach(row, when, scored)
-        log["edges"].append(row)
+        import stopped
+        if stopped.opens(strategy):
+            log["edges"].append(row)
         seen_list.append(str(event_id))
 
     for goal in goals:
@@ -537,7 +545,9 @@ def _jumps(log, box, view, info, alert, now, give_up, final, plays, timeline, ti
         def _jump_row(outcome, bet, honest):
             row = _row(JUMP, view, jump_id, stamp, act, None, outcome, False, bet, JUMP_STAKE, replay)
             paper_honest.attach(row, detected, honest if honest is not None else {"filled": False, "reason": outcome.get("reason")})
-            log["edges"].append(row)
+            import stopped
+            if stopped.keep(row):
+                log["edges"].append(row)
             box["jump"].append(jump_id)
 
         if mark["blocked"]:
@@ -701,7 +711,9 @@ def _write_period(log, game, info, date, event, act, outcome, _final, bet=False,
     import paper_honest
     scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}
     paper_honest.attach(row, detected, scored)
-    log["edges"].append(row)
+    import stopped
+    if stopped.keep(row):
+        log["edges"].append(row)
 
 
 def _period_fee(log, price: float) -> float:
@@ -841,7 +853,9 @@ def _write_detect(log, game, info, date, event, detected, outcome, _final, repla
         row["fee"] = _period_fee(log, row["price"])
     import paper_honest
     paper_honest.attach(row, detected, outcome)
-    log["edges"].append(row)
+    import stopped
+    if stopped.keep(row):
+        log["edges"].append(row)
 
 
 def settle(log: dict, games: list) -> int:

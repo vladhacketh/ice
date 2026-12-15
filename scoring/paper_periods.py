@@ -867,7 +867,9 @@ def _finish_missing(log, game, goal, decided, reason) -> None:
     for strategy, bucket in ((WINNER, "winner"), (TOTAL, "total")):
         if event in decided[bucket]:
             continue
-        log["edges"].append(_row(strategy, game, goal, _blank(reason), False, "", 1.0))
+        import stopped
+        if stopped.opens(strategy):
+            log["edges"].append(_row(strategy, game, goal, _blank(reason), False, "", 1.0))
         decided[bucket].append(event)
 
 
@@ -983,6 +985,10 @@ def _load_sides(sides: list, detect: int):
 
 
 def _write(log, game, goal, strategy, outcome, decided, bucket) -> None:
+    import stopped
+    if not stopped.opens(strategy):
+        decided[bucket].append(str(goal.get("event_id")))
+        return
     series = "KXNHL1P" if strategy == WINNER else "KXNHL1PTOTAL"
     if outcome.get("ticker"):
         series = str(outcome["ticker"]).split("-")[0]

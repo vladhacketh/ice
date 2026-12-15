@@ -515,7 +515,11 @@ def _goal_times(log, game_id) -> list:
 
 def _write(log, game, goal, strategy, outcome, decided, fee: float = 0.0, extra: dict | None = None, honest=None) -> None:
     import paper_honest
+    import stopped
 
+    if not stopped.opens(strategy):
+        decided[strategy].append(str(goal.get("event_id")))
+        return
     bet = not _have(log, game["id"], strategy)
     row = _row(strategy, game, goal, outcome, bet, fee, extra)
     scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}

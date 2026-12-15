@@ -563,6 +563,9 @@ def _row(strategy, game, action, extra):
 
 def advance_intermission(log, games, now: float) -> None:
     """See period horns and write the row once the fill window can be read."""
+    import stopped
+    if not stopped.opens(INTERMISSION):
+        return
     import alert
 
     now = int(now)
@@ -1418,67 +1421,68 @@ def travel_on_fade(log, games, now: int) -> int:
         meet_row = meet_by.get(meet_key)
         even_row = even_by.get(even_key)
         mid_row = mid_by.get(mid_key)
-        if travel_row is None:
+        import stopped
+        if travel_row is None and stopped.opens(TRAVEL):
             travel_row = travel_decision(game, int(now))
             if travel_row is not None:
                 travel_rows.append(travel_row)
                 travel_by[travel_key] = travel_row
                 opened += 1
-        if road_row is None:
+        if road_row is None and stopped.opens(ROAD):
             road_row = road_decision(game, int(now))
             if road_row is not None:
                 road_rows.append(road_row)
                 road_by[road_key] = road_row
                 opened += 1
-        if dog_row is None:
+        if dog_row is None and stopped.opens(DOG):
             dog_row = home_dog_decision(game, int(now))
             if dog_row is not None:
                 dog_rows.append(dog_row)
                 dog_by[dog_key] = dog_row
                 opened += 1
-        if rest_row is None:
+        if rest_row is None and stopped.opens(REST):
             rest_row = rested_visitor_decision(game, int(now))
             if rest_row is not None:
                 rest_rows.append(rest_row)
                 rest_by[rest_key] = rest_row
                 opened += 1
-        if sun_row is None:
+        if sun_row is None and stopped.opens(SUN):
             sun_row = sunday_home_decision(game, int(now))
             if sun_row is not None:
                 sun_rows.append(sun_row)
                 sun_by[sun_key] = sun_row
                 opened += 1
-        if wed_row is None:
+        if wed_row is None and stopped.opens(WED):
             wed_row = wednesday_visitor_decision(game, int(now))
             if wed_row is not None:
                 wed_rows.append(wed_row)
                 wed_by[wed_key] = wed_row
                 opened += 1
-        if fri_row is None:
+        if fri_row is None and stopped.opens(FRI):
             fri_row = friday_visitor_decision(game, int(now))
             if fri_row is not None:
                 fri_rows.append(fri_row)
                 fri_by[fri_key] = fri_row
                 opened += 1
-        if slate_row is None:
+        if slate_row is None and stopped.opens(SLATE):
             slate_row = slate_visitor_decision(game, int(now))
             if slate_row is not None:
                 slate_rows.append(slate_row)
                 slate_by[slate_key] = slate_row
                 opened += 1
-        if meet_row is None:
+        if meet_row is None and stopped.opens(MEET):
             meet_row = meeting_visitor_decision(game, int(now))
             if meet_row is not None:
                 meet_rows.append(meet_row)
                 meet_by[meet_key] = meet_row
                 opened += 1
-        if even_row is None:
+        if even_row is None and stopped.opens(EVEN):
             even_row = even_visitor_decision(game, int(now))
             if even_row is not None:
                 even_rows.append(even_row)
                 even_by[even_key] = even_row
                 opened += 1
-        if mid_row is None:
+        if mid_row is None and stopped.opens(MID):
             mid_row = middle_visitor_decision(game, int(now))
             if mid_row is not None:
                 mid_rows.append(mid_row)
@@ -1909,6 +1913,9 @@ def _pbp(game_id, use_cache: bool):
 
 def advance_power(log, games, now: float) -> None:
     """See a power-play whistle and write the row once the fill window can be read."""
+    import stopped
+    if not stopped.opens(POWER):
+        return
     import alert
 
     now = int(now)
