@@ -145,6 +145,78 @@ def merge_watcher(start, ours, latest):
     return result
 
 
+def row_identity(row):
+    """Stable identity for one record in any of the three live logs."""
+    if not isinstance(row, dict):
+        return ("raw", json.dumps(row, sort_keys=True, default=str))
+    if row.get("id"):
+        return ("id", str(row["id"]))
+    if row.get("event_id") is not None and row.get("game_id") is not None:
+        return ("event", str(row["game_id"]), str(row["event_id"]))
+    if row.get("paper_id"):
+        return ("bot", str(row["paper_id"]), str(row.get("kind") or ""), str(row.get("at") or ""))
+    return ("raw", json.dumps(row, sort_keys=True, default=str))
+
+
+def union_rows(latest_rows, ours_rows):
+    """Latest rows, then ours. The same identity is kept once, and ours wins."""
+    merged = []
+    index = {}
+    for row in latest_rows or []:
+        key = row_identity(row)
+        if key in index:
+            continue
+        index[key] = len(merged)
+        merged.append(copy.deepcopy(row))
+    for row in ours_rows or []:
+        key = row_identity(row)
+        if key in index:
+            merged[index[key]] = copy.deepcopy(row)
+        else:
+            index[key] = len(merged)
+            merged.append(copy.deepcopy(row))
+    return merged
+
+
+def _union_scalars(latest_rows, ours_rows):
+    merged = []
+    seen = set()
+    for row in list(latest_rows or []) + list(ours_rows or []):
+        key = json.dumps(row, sort_keys=True, default=str)
+        if key in seen:
+            continue
+        seen.add(key)
+        merged.append(copy.deepcopy(row))
+    return merged
+
+
+def merge_tree(latest, ours):
+    """Union two JSON values. A list of records matches on identity.
+
+    Ours wins when both sides have the same record. A record that is only
+    on the latest side stays. A retried merge of the same ours does not
+    add a second copy.
+    """
+    if ours is None:
+        return copy.deepcopy(latest)
+    if latest is None:
+        return copy.deepcopy(ours)
+    if isinstance(latest, dict) and isinstance(ours, dict):
+        result = copy.deepcopy(latest)
+        for key, value in ours.items():
+            if key in result:
+                result[key] = merge_tree(result[key], value)
+            else:
+                result[key] = copy.deepcopy(value)
+        return result
+    if isinstance(latest, list) and isinstance(ours, list):
+        rows = any(isinstance(item, dict) for item in latest) or any(isinstance(item, dict) for item in ours)
+        if rows:
+            return union_rows(latest, ours)
+        return _union_scalars(latest, ours)
+    return copy.deepcopy(ours)
+
+
 def merge_fade(start, ours, latest):
     """This fade run's bets, missed, runs, and summary.
 
