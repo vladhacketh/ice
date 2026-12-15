@@ -6,7 +6,7 @@ Nothing is deleted.
 """
 
 # Filled by the verdict. Empty until that run says a rule lost money.
-STOPPED = frozenset({'Period 1 total at the start', 'Third-period winner after a goal', 'goal alert 6c', 'kalshi fade', 'period total'})
+STOPPED = frozenset({'Period 1 total at the start', 'Period winner after a goal P1-2 at detection', 'Period winner after a goal in periods 1-2', 'Third-period winner after a goal', 'kalshi fade', 'period total', 'period winner', 'power play'})
 
 
 def opens(name: str) -> bool:
