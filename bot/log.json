@@ -939,6 +939,63 @@
       "size": 5,
       "stake": 5.0,
       "style": "maker"
+    },
+    {
+      "at": "2026-12-15T05:33:59Z",
+      "day": "2026-12-15",
+      "paper_id": "2026020535:Third-period winner after a goal:931",
+      "strategy": "Third-period winner after a goal",
+      "game": "VAN@SJS",
+      "game_id": 2026020535,
+      "market": "",
+      "kind": "intent",
+      "venue": "kalshi",
+      "market_id": "KXNHL3P-26DEC14VANSJ-SJ",
+      "side": "no",
+      "limit_price": 0.74,
+      "paper_price": 0.7438,
+      "size": 6,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-15T05:33:59Z",
+      "day": "2026-12-15",
+      "paper_id": "2026020535:Third-period winner after a goal:931",
+      "strategy": "Third-period winner after a goal",
+      "game": "VAN@SJS",
+      "game_id": 2026020535,
+      "market": "",
+      "kind": "skip",
+      "reason": "would cross",
+      "status": "skip",
+      "order": {
+        "ticker": "KXNHL3P-26DEC14VANSJ-SJ",
+        "client_order_id": "ee1e300c-112e-5518-b1ab-41592019663e",
+        "side": "ask",
+        "count": "6.00",
+        "price": "0.2600",
+        "time_in_force": "good_till_canceled",
+        "self_trade_prevention_type": "taker_at_cross",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.28,
+        "best_ask": 0.54,
+        "bid_size": 17.0,
+        "ask_size": 1.0,
+        "size_at_limit": 53.15,
+        "likely_fill": false
+      },
+      "venue": "kalshi",
+      "market_id": "KXNHL3P-26DEC14VANSJ-SJ",
+      "side": "no",
+      "limit_price": 0.74,
+      "paper_price": 0.7438,
+      "size": 6,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -978,7 +1035,8 @@
     "2026020533:Period winner after a goal in periods 1-2:362",
     "2026020533:fast goal:moneyline:1797296993",
     "2026020533:fast goal at confirm:period:1797297460",
-    "2026020532:Third-period winner after a goal:865"
+    "2026020532:Third-period winner after a goal:865",
+    "2026020535:Third-period winner after a goal:931"
   ],
   "rest_seeded": true
 }

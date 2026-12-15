@@ -13337,9 +13337,100 @@
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.988,
       "polymarket_after_source": "ask"
+    },
+    {
+      "game_id": 2026020535,
+      "event_id": 931,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "detect_time": 1797312760,
+      "detect_at": "2026-12-15T05:32:40Z",
+      "goal_time": 1797312733,
+      "goal_at": "2026-12-15T05:32:13Z",
+      "delay_seconds": 27,
+      "period": 3,
+      "period_type": "REG",
+      "clock": "17:08",
+      "situation": "0641",
+      "home_score": 4,
+      "away_score": 2,
+      "alert_id": null,
+      "skip": "no fill at the ask",
+      "prices_before": {
+        "kalshi": 0.99,
+        "polymarket": 0.9983
+      },
+      "polymarket_capture": {
+        "before": 1797312760,
+        "after": 1797312823
+      },
+      "polymarket_before": 0.9983,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.999,
+      "polymarket_after_source": "ask"
+    },
+    {
+      "game_id": 2026020535,
+      "event_id": 953,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "detect_time": 1797312981,
+      "detect_at": "2026-12-15T05:36:21Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 3,
+      "period_type": "REG",
+      "clock": "19:18",
+      "situation": "0651",
+      "home_score": 5,
+      "away_score": 2,
+      "alert_id": null,
+      "skip": null,
+      "prices_before": {
+        "kalshi": 0.99,
+        "polymarket": 0.9983
+      },
+      "polymarket_capture": {
+        "before": 1797312981
+      },
+      "polymarket_before": 0.9983,
+      "polymarket_before_source": "last_trade"
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "game_id": 2026020535,
+      "event_id": 953,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "detect_time": 1797312981,
+      "detect_at": "2026-12-15T05:36:21Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 3,
+      "period_type": "REG",
+      "clock": "19:18",
+      "situation": "0651",
+      "home_score": 5,
+      "away_score": 2,
+      "alert_id": null,
+      "skip": null,
+      "prices_before": {
+        "kalshi": 0.99,
+        "polymarket": 0.9983
+      },
+      "polymarket_capture": {
+        "before": 1797312981
+      },
+      "polymarket_before": 0.9983,
+      "polymarket_before_source": "last_trade"
+    }
+  ],
   "seen": {
     "2026020445": [
       724,
@@ -14065,7 +14156,9 @@
       304,
       360,
       516,
-      767
+      767,
+      931,
+      953
     ]
   },
   "joined": {
@@ -15620,7 +15713,7 @@
       "taker_only": true,
       "ticker": "KXNHLGAME-26DEC14UTACOL-COL",
       "espn_id": "401892929",
-      "poly_try": 1797312654.0479627,
+      "poly_try": 1797312957.919817,
       "kalshi_try": 1797311188.4350376,
       "kalshi_opening": 0.6,
       "opening": 0.6,
@@ -17877,7 +17970,7 @@
     "roi_low": null,
     "roi_high": null,
     "avg_detection_delay": 55.6,
-    "goals_seen": 535
+    "goals_seen": 537
   },
   "edges": [
     {
@@ -207675,6 +207768,291 @@
       "reason": "whistle seen after the fill window",
       "detected_at": "2026-12-15T05:10:08Z",
       "wall_at": "2026-12-15T05:05:15Z"
+    },
+    {
+      "id": "2026020535:period winner:931",
+      "strategy": "period winner",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:32:40Z",
+      "fill_at": null,
+      "side": "no",
+      "label": "away",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC14VANSJ-VAN",
+      "our_price": 0.8213,
+      "price": null,
+      "fair": 0.9013,
+      "filled": false,
+      "reason": "less than $50 traded at our price",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020535:period total:931",
+      "strategy": "period total",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:32:40Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": 3,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "filled": false,
+      "reason": "already decided",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "period_home": null,
+      "period_away": null
+    },
+    {
+      "id": "2026020535:Third-period winner after a goal:931",
+      "strategy": "Third-period winner after a goal",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:14Z",
+      "action_at": "2026-12-15T05:32:14Z",
+      "fill_at": "2026-12-15T05:32:17Z",
+      "side": "no",
+      "label": "home",
+      "period": 3,
+      "ticker": "KXNHL3P-26DEC14VANSJ-SJ",
+      "our_price": 0.7438,
+      "price": 0.7438,
+      "fair": 0.8238,
+      "gap": 0.5538,
+      "filled": true,
+      "reason": null,
+      "bet": true,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "open",
+      "won": null,
+      "profit": null,
+      "venue": "kalshi",
+      "moment": "931",
+      "replay": false,
+      "fill_model": "bid",
+      "detected_at": "2026-12-15T05:32:40Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "less than $50 traded at our price",
+        "our_price": 0.6705,
+        "side": "yes"
+      },
+      "clv_backfill": false
+    },
+    {
+      "id": "2026020535:resting bid:931",
+      "strategy": "resting bid",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:32:58Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.9977,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "kalshi": {
+        "filled": false,
+        "our_price": null,
+        "price": null,
+        "fair": 0.9977,
+        "reason": "not 8 cents under the model",
+        "fill_at": null,
+        "fee": null
+      },
+      "detected_at": "2026-12-15T05:32:40Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no trade in the previous 3 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020535:resting bid 6c:931",
+      "strategy": "resting bid 6c",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:32:58Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.9977,
+      "gap": null,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket",
+      "detected_at": "2026-12-15T05:32:40Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no trade in the previous 3 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020535:kalshi moneyline:931",
+      "strategy": "kalshi moneyline",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:32:58Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.9977,
+      "filled": false,
+      "reason": "not 8 cents under the model",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "detected_at": "2026-12-15T05:32:40Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "not 8 cents under the model",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020535:puck line:931",
+      "strategy": "puck line",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:32:58Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.9199,
+      "filled": false,
+      "reason": "no trade in the previous 3 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "line_side": "home",
+      "detected_at": "2026-12-15T05:32:40Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "no trade in the previous 3 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020535:goal alert 6c:931",
+      "strategy": "goal alert 6c",
+      "game_id": 2026020535,
+      "away": "VAN",
+      "home": "SJS",
+      "date": "2026-12-14",
+      "event_at": "2026-12-15T05:32:13Z",
+      "detect_at": "2026-12-15T05:32:40Z",
+      "action_at": "2026-12-15T05:33:33Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": 0.9977,
+      "gap": null,
+      "filled": false,
+      "reason": "no ask after we could act",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
     }
   ],
   "edge_decided": {
@@ -209382,19 +209760,20 @@
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797312541
+      "jump_cursor": 1797312849
     }
   },
   "edge_summary": {
     "resting bid": {
-      "decisions": 528,
+      "decisions": 529,
       "bets": 0,
       "fills": 0,
-      "no_fills": 528,
+      "no_fills": 529,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -209998,7 +210377,8 @@
     "2026020535": {
       "start": true,
       "goals": [
-        "767"
+        "767",
+        "931"
       ],
       "start_seen": 1797304336
     }
@@ -210016,11 +210396,11 @@
       "roi_high": null
     },
     "Third-period winner after a goal": {
-      "decisions": 107,
-      "bets": 9,
-      "fills": 16,
+      "decisions": 108,
+      "bets": 10,
+      "fills": 17,
       "no_fills": 91,
-      "open": 0,
+      "open": 1,
       "settled": 9,
       "roi": 0.2438,
       "roi_low": null,
@@ -211574,14 +211954,16 @@
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ],
       "total": [
         "74",
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ]
     }
   },
@@ -216626,10 +217008,10 @@
   },
   "period_summary": {
     "period winner": {
-      "decisions": 528,
+      "decisions": 529,
       "bets": 19,
       "fills": 31,
-      "no_fills": 497,
+      "no_fills": 498,
       "open": 0,
       "settled": 19,
       "roi": 0.3416,
@@ -216637,10 +217019,10 @@
       "roi_high": null
     },
     "period total": {
-      "decisions": 528,
+      "decisions": 529,
       "bets": 15,
       "fills": 16,
-      "no_fills": 512,
+      "no_fills": 513,
       "open": 0,
       "settled": 15,
       "roi": 0.1113,
@@ -218280,14 +218662,16 @@
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ],
       "puck line": [
         "74",
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ]
     }
   },
@@ -219132,10 +219516,10 @@
   },
   "line_summary": {
     "kalshi moneyline": {
-      "decisions": 528,
+      "decisions": 529,
       "bets": 4,
       "fills": 5,
-      "no_fills": 523,
+      "no_fills": 524,
       "open": 0,
       "settled": 4,
       "roi": -0.5916,
@@ -219143,10 +219527,10 @@
       "roi_high": null
     },
     "puck line": {
-      "decisions": 528,
+      "decisions": 529,
       "bets": 1,
       "fills": 1,
-      "no_fills": 527,
+      "no_fills": 528,
       "open": 0,
       "settled": 1,
       "roi": 1.1739,
@@ -223206,14 +223590,16 @@
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ],
       "rest": [
         "74",
         "304",
         "360",
         "516",
-        "767"
+        "767",
+        "931"
       ],
       "jump": [],
       "period": [
@@ -223228,22 +223614,22 @@
         "360",
         "516"
       ],
-      "jump_cursor": 1797312541
+      "jump_cursor": 1797312849
     }
   },
   "wave10_summary": {
     "goal alert 6c": {
-      "decisions": 365,
+      "decisions": 366,
       "bets": 0,
-      "no_fills": 365,
+      "no_fills": 366,
       "open": 0,
       "settled": 0,
       "roi": null
     },
     "resting bid 6c": {
-      "decisions": 365,
+      "decisions": 366,
       "bets": 5,
-      "no_fills": 360,
+      "no_fills": 361,
       "open": 0,
       "settled": 5,
       "roi": -0.7101
@@ -262349,7 +262735,7 @@
       ]
     },
     "2026020535": {
-      "cursor": 1797312665,
+      "cursor": 1797312973,
       "tape": [
         {
           "t": 1797310948,
@@ -263443,6 +263829,102 @@
           "t": 1797312665,
           "p": 0.01,
           "s": 1.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312812,
+          "p": 0.01,
+          "s": 18.88,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312820,
+          "p": 0.01,
+          "s": 50.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312827,
+          "p": 0.01,
+          "s": 50.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312834,
+          "p": 0.01,
+          "s": 4.41,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312864,
+          "p": 0.01,
+          "s": 11.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312869,
+          "p": 0.01,
+          "s": 14.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312870,
+          "p": 0.01,
+          "s": 0.07,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312875,
+          "p": 0.01,
+          "s": 12.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312883,
+          "p": 0.01,
+          "s": 8.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312894,
+          "p": 0.01,
+          "s": 409.98,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312900,
+          "p": 0.01,
+          "s": 26.11,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797312973,
+          "p": 0.01,
+          "s": 9.0,
           "side": "BUY",
           "token": "away",
           "venue": "kalshi"
@@ -266548,7 +267030,9 @@
     "goal:2026020535:516",
     "goal:2026020534:1022",
     "goal:2026020534:1122",
-    "goal:2026020535:767"
+    "goal:2026020535:767",
+    "bet:2026020535:Third-period winner after a goal:931",
+    "goal:2026020535:931"
   ],
   "webhook_seeded": true,
   "collect_horns": {
