@@ -6,9 +6,10 @@
 # Crons are every ten minutes from 16:07 through 07:57 UTC, off :00 and :30
 # because GitHub drops those. 16:00–21:00 UTC is a backup in case the night
 # window stays quiet. If a watcher is already running, the extra
-# run stops. If none is, and a game is live or drops within ten minutes,
+# run stops. If none is, and a game is live or drops within twenty minutes,
 # the run watches. A finished game does not start the job, and neither
-# does a game that is hours away.
+# does a game that is hours away. The twenty minutes cover the pregame
+# decision, which is fifteen minutes before puck drop.
 # If the cron stays silent, an empty commit pushed to watch-kick starts
 # the same check. That branch is not the site. When this window finishes,
 # the job asks paper-fade to run. A push made with this job's token does
@@ -115,10 +116,10 @@ jobs:
           fi
           due="$(python3 watcher/slate_due.py)"
           if [ "$due" = "yes" ]; then
-            echo "A game is live or within 10 minutes."
+            echo "A game is live or within 20 minutes."
             echo "start=yes" >> "$GITHUB_OUTPUT"
           else
-            echo "No game is live or within 10 minutes. This run stops."
+            echo "No game is live or within 20 minutes. This run stops."
             echo "start=no" >> "$GITHUB_OUTPUT"
           fi
       - name: Note a short or failed job

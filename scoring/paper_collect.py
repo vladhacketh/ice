@@ -790,7 +790,13 @@ def _prior_trip(abbrev: str, date: str, game_id):
 
 
 def _pregame_base(game, now: int, suffix: str, strategy: str):
-    """The shared 15-minute window. None once the game has started or the window is shut."""
+    """The shared 15-minute window.
+
+    None before that minute, and none once the listed puck drop has passed
+    or the game has left pregame. A pass that arrives after the action
+    minute still prices that minute. The quote and the fill both use the
+    action time, not the time of this pass.
+    """
     start = game.get("startTimeUTC") or ""
     if not start:
         return None

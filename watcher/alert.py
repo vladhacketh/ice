@@ -421,7 +421,7 @@ def start_of(game: dict):
 
 
 def in_window(game: dict, now: float) -> bool:
-    """A live game, one that has started, or one that drops within ten minutes.
+    """A live game, one that has started, or one that drops within twenty minutes.
 
     A listed start that has passed stays here until the game is final.
     The scoreboard can sit on pregame for a minute after puck drop.
@@ -984,7 +984,7 @@ def _to_poll(games: list, log: dict, now: float) -> list:
 
 
 def _still_needed(games: list, log: dict, now: float, started: float, budget: float) -> bool:
-    """Stay up while a game is live, already started, or due within ten minutes.
+    """Stay up while a game is live, already started, or due within twenty minutes.
 
     A game that just left live stays up through the grace window, so the
     last pass still has a sheet for a late goal. A fill that is still open

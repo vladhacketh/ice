@@ -124,6 +124,70 @@ def test_home_dog_rejects_an_ask_above_40_cents():
     check("also" not in road, "a rule that did not fire was named")
 
 
+def test_a_late_pregame_uses_the_action_ask_and_stops_at_puck():
+    """A pass after the action minute still prices that minute, and never the later ask.
+
+    Eight to fourteen minutes late is still before puck drop. The candle
+    that ends at the action time is the quote. A candle from the pass
+    itself is not. At puck drop, and after it, there is no row.
+    """
+    from datetime import datetime, timezone
+
+    puck = int(datetime(2026, 12, 15, 0, 30, tzinfo=timezone.utc).timestamp())
+    action = puck - 15 * 60
+    late = puck - 60
+    game = {
+        "id": 99,
+        "gameDate": "2026-12-14",
+        "startTimeUTC": "2026-12-15T00:30:00Z",
+        "gameState": "PRE",
+        "awayTeam": {"abbrev": "EDM"},
+        "homeTeam": {"abbrev": "MTL"},
+    }
+    candles = [
+        [action, 0.40, 0.42, 0.39],
+        [late, 0.70, 0.80, 0.69],
+    ]
+    trades = [
+        {"t": action + 30, "side": "yes", "p": 0.42, "s": 100},
+        {"t": late, "side": "yes", "p": 0.80, "s": 100},
+    ]
+    original_candles = paper_collect.pull_candles
+    original_trades = paper_collect.pull_trades
+
+    def fake_candles(*_args, **_kwargs):
+        return candles
+
+    def fake_trades(*_args, **_kwargs):
+        return trades
+
+    paper_collect.pull_candles = fake_candles
+    paper_collect.pull_trades = fake_trades
+    try:
+        row = paper_collect.slate_visitor_decision(game, late)
+        check(row is not None, "a pass one minute before puck drop was skipped")
+        check(row["our_price"] == 0.42, "the later ask was used")
+        check(row.get("price") == 0.42, "the later trade was the fill")
+        check(row["fill_t"] == action + 30, "the fill was not the print after the action minute")
+        check(paper_collect.slate_visitor_decision(game, action + 8 * 60)["our_price"] == 0.42, "eight minutes late used a later ask")
+        only_later = [[late, 0.70, 0.80, 0.69]]
+
+        def later_only(*_args, **_kwargs):
+            return only_later
+
+        paper_collect.pull_candles = later_only
+        missed = paper_collect.slate_visitor_decision(game, late)
+        check(missed is not None, "a pass with no action candle was dropped")
+        check(missed.get("filled") is not True, "the current ask was bought")
+        check(missed.get("our_price") != 0.80, "the current ask was stored")
+        check(missed.get("reason") == "15-minute ask is not tradable", "the miss reason was wrong")
+        check(paper_collect.slate_visitor_decision(game, puck) is None, "the puck-drop second was bet")
+        check(paper_collect.slate_visitor_decision(game, puck + 30) is None, "after puck drop was bet")
+    finally:
+        paper_collect.pull_candles = original_candles
+        paper_collect.pull_trades = original_trades
+
+
 def test_a_started_game_is_not_backfilled():
     game = {
         "id": 9,
@@ -473,6 +537,7 @@ if __name__ == "__main__":
     test_power_play_action_is_the_detection()
     test_both_rules_are_logged_and_named()
     test_home_dog_rejects_an_ask_above_40_cents()
+    test_a_late_pregame_uses_the_action_ask_and_stops_at_puck()
     test_a_started_game_is_not_backfilled()
     test_rested_visitor_needs_three_days()
     test_sunday_home_is_sunday_only()

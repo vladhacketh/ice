@@ -1,9 +1,11 @@
 """Whether the gate should start a watcher. Stdlib only, so the gate can run it.
 
-A live game starts it. So does a puck drop inside the next ten minutes,
+A live game starts it. So does a puck drop inside the next twenty minutes,
 and a pregame whose listed start has already passed. A finished game
-does not. The ten-minute lead matches a check every few minutes, so a
-check lands before puck drop.
+does not. Pregame rows are decided fifteen minutes before puck drop, and
+the check runs about every ten minutes, so a ten-minute lead starts the
+watcher after that decision. Twenty minutes leaves a check inside the
+window before it.
 
 This does not decide a bet. The frozen quote, size, and grade rules are
 untouched.
@@ -25,7 +27,7 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-LEAD_SECONDS = 10 * 60
+LEAD_SECONDS = 20 * 60
 LOOKBACK_SECONDS = 6 * 3600
 LIVE = {"LIVE", "CRIT"}
 FINAL = {"OFF", "FINAL"}
@@ -45,7 +47,7 @@ def slate_day(now: float) -> str:
 def due_state(state: str, start: float, now: float) -> bool:
     """True when this game should start a watcher at `now`.
 
-    A live game starts it. So does a puck drop inside the next ten
+    A live game starts it. So does a puck drop inside the next twenty
     minutes, and a pregame whose listed start has already passed.
     A finished game does not, even inside the six-hour lookback.
     """
