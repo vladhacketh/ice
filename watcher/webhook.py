@@ -917,6 +917,30 @@ def _goal_key(goal) -> str:
     return f"goal:{goal.get('game_id')}:{goal.get('event_id') or goal.get('detect_time')}"
 
 
+def goal_retracted(goal) -> None:
+    """The sheet took a recorded goal back. This is its own event type."""
+    try:
+        emit({
+            "type": "goal retracted",
+            "run_id": _run_id(),
+            "sha": _sha(),
+            "game": _game_label(goal),
+            "game_id": goal.get("game_id"),
+            "event_id": goal.get("event_id"),
+            "period": goal.get("period"),
+            "clock": goal.get("clock") or "",
+            "team": goal.get("team"),
+            "goal_at": goal.get("goal_at"),
+            "detect_at": goal.get("detect_at"),
+            "retracted_at": goal.get("retracted_at"),
+            "reason": goal.get("retract_reason"),
+            "home_score": goal.get("home_score"),
+            "away_score": goal.get("away_score"),
+        })
+    except Exception as failure:
+        print(f"webhook retract failed: {failure.__class__.__name__}", flush=True)
+
+
 def note_feed(log, game, ok: bool, now: float) -> None:
     """Remember a play-by-play miss. One error after 60 seconds."""
     try:
@@ -1030,7 +1054,7 @@ def _emit_goals(log, now: float) -> None:
         detect = goal.get("detect_time")
         if detect is None or now < int(detect) + GOAL_WAIT:
             continue
-        if goal.get("skip") == "seen before restart":
+        if goal.get("skip") == "seen before restart" or goal.get("status") == "retracted":
             _mark(log, _goal_key(goal))
             continue
         key = _goal_key(goal)

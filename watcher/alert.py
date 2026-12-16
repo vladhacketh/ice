@@ -76,6 +76,9 @@ POLL_SECONDS = 20
 # The public trade list is the same prints a socket would see, a few
 # seconds later, so the fast loop polls that list instead of opening one.
 FAST_SECONDS = 3
+# A new goal is not acted on until a later sheet, a few seconds on,
+# still has that event and the same score.
+CONFIRM_SECONDS = FAST_SECONDS
 HEAVY_SECONDS = 15
 BUDGET_SECONDS = 5 * 3600 + 15 * 60
 MAX_CHAIN = 6
@@ -215,7 +218,7 @@ def seed_seen(log: dict, book=None) -> None:
     A goal id is the NHL event, not the time we happened to notice it.
     """
     seen = log.setdefault("seen", {})
-    for goal in log.get("goals") or []:
+    for goal in list(log.get("goals") or []) + list(log.get("confirming") or []):
         _remember_event(seen, goal.get("game_id"), goal.get("event_id"))
     for alert in log.get("alerts") or []:
         game_id, event_id = _paper_event(alert.get("id"))
@@ -268,6 +271,8 @@ def other_goal_in_window(goal: dict, others: list) -> bool:
     start = goal.get("goal_time") or goal["detect_time"]
     for other in others:
         if other["event_id"] == goal["event_id"]:
+            continue
+        if withheld(other):
             continue
         if (other.get("period_type") or "REG") != "REG":
             continue
@@ -445,7 +450,19 @@ def nhl_goals(payload: dict) -> list[dict]:
     return rows
 
 
+def retracted(goal) -> bool:
+    """True when the sheet took this goal back."""
+    return isinstance(goal, dict) and goal.get("status") == "retracted"
+
+
+def withheld(goal) -> bool:
+    """A retracted goal, or one already marked void. Strategies do not bet it."""
+    return isinstance(goal, dict) and goal.get("status") in ("retracted", "void")
+
+
 def regulation(goal: dict) -> bool:
+    if withheld(goal):
+        return False
     if (goal.get("period_type") or "") != "REG":
         return False
     period = goal.get("period") or 0
@@ -461,6 +478,7 @@ def blank_log() -> dict:
         "rules": RULES_PLAIN,
         "alerts": [],
         "goals": [],
+        "confirming": [],
         "pending": [],
         "seen": {},
         "joined": {},
@@ -486,7 +504,7 @@ def load_log() -> dict:
     data = json.loads(LOG_PATH.read_text())
     base = blank_log()
     base.update(data)
-    for key in ("alerts", "goals", "pending", "runs", "edges"):
+    for key in ("alerts", "goals", "confirming", "pending", "runs", "edges"):
         base[key] = data.get(key) or []
     for key in ("seen", "joined", "games", "edge_decided", "saw_live", "left_live"):
         base[key] = data.get(key) or {}
@@ -501,7 +519,11 @@ def summarize(log: dict) -> None:
         if alert.get("status") == "settled" and alert.get("profit") is not None
     ]
     money = strategies._money(profits, None, SEED)
-    delays = [goal["delay_seconds"] for goal in log["goals"] if goal.get("delay_seconds") is not None]
+    delays = [
+        goal["delay_seconds"]
+        for goal in log["goals"]
+        if goal.get("delay_seconds") is not None and not withheld(goal)
+    ]
     average = round(sum(delays) / len(delays), 1) if delays else None
     log["summary"] = {
         "alerts": len(log["alerts"]),
@@ -1261,6 +1283,8 @@ def finalize(log: dict, now: float, multiplier: float) -> int:
         if not _ready(goal, now):
             still.append(goal)
             continue
+        if withheld(goal):
+            continue
         info = log["games"].get(str(goal["game_id"])) or {}
         same_game = [item for item in log["goals"] if item["game_id"] == goal["game_id"]]
         if goal.get("skip"):
@@ -1318,8 +1342,198 @@ def finalize(log: dict, now: float, multiplier: float) -> int:
     return opened
 
 
+def _board_score(game, payload):
+    """Home and away goals on the slate, or on the play-by-play if the slate has none."""
+    home = _score((game or {}).get("homeTeam"))
+    away = _score((game or {}).get("awayTeam"))
+    if home is None:
+        home = _score((payload or {}).get("homeTeam"))
+    if away is None:
+        away = _score((payload or {}).get("awayTeam"))
+    return home, away
+
+
+def _score_pair(goal):
+    try:
+        return int(goal.get("home_score")), int(goal.get("away_score"))
+    except (TypeError, ValueError):
+        return None
+
+
+def _same_score(goal, play) -> bool:
+    """The goal event still shows the score we stored."""
+    pair = _score_pair(goal)
+    if pair is None or not play:
+        return False
+    try:
+        return int(play.get("home_score")) == pair[0] and int(play.get("away_score")) == pair[1]
+    except (TypeError, ValueError):
+        return False
+
+
+def _score_fell(goal, home, away) -> bool:
+    """True when the board is lower than the score on this goal."""
+    pair = _score_pair(goal)
+    if pair is None:
+        return False
+    if home is not None and int(home) < pair[0]:
+        return True
+    if away is not None and int(away) < pair[1]:
+        return True
+    return False
+
+
+def _by_event(goals) -> dict:
+    found = {}
+    for goal in goals or []:
+        if goal.get("event_id") is None:
+            continue
+        found[str(goal["event_id"])] = goal
+    return found
+
+
+def _same_event(row, goal) -> bool:
+    """A paper or bot row written for this NHL event. Game id plus event id."""
+    game_id, event_id = _paper_event(row.get("id") or row.get("paper_id"))
+    if game_id is None and row.get("game_id") is not None:
+        game_id = str(row.get("game_id"))
+    if event_id is None and row.get("event_id") is not None and str(row.get("event_id")).isdigit():
+        event_id = str(row.get("event_id"))
+    return str(game_id or "") == str(goal.get("game_id")) and str(event_id or "") == str(goal.get("event_id"))
+
+
+def _void_row(row, when: str) -> bool:
+    """Mark one paper row void. Prices, fair, and detect time stay."""
+    if not isinstance(row, dict) or row.get("status") == "void":
+        return False
+    row["status"] = "void"
+    row["voided_at"] = when
+    row["won"] = None
+    row["profit"] = None
+    return True
+
+
+def _void_bot(goal, when: str) -> None:
+    """Paper and dry-run rows for this goal are not graded. A live fill stays."""
+    try:
+        import bot.logbook as logbook
+    except Exception:
+        return
+    saved = logbook.load()
+    changed = False
+    for entry in saved.get("entries") or []:
+        if not _same_event(entry, goal):
+            continue
+        if entry.get("kind") == "live" or entry.get("kind") == "fill":
+            continue
+        if _void_row(entry, when):
+            changed = True
+    if changed:
+        logbook.save(saved)
+
+
+def _void_bets(log, goal, when: str) -> None:
+    """Paper rows from this goal, then the bot rows that followed them."""
+    for bucket in ("alerts", "edges"):
+        for row in log.get(bucket) or []:
+            if _same_event(row, goal):
+                _void_row(row, when)
+    pending = []
+    for row in log.get("pending") or []:
+        if _same_event(row, goal):
+            continue
+        pending.append(row)
+    log["pending"] = pending
+    _void_bot(goal, when)
+
+
+def confirm_ready(log, game, payload, goals, now: float) -> list:
+    """Goals whose second sheet still has the event and the same score.
+
+    Anything else is dropped and never queued. The wait is a few seconds.
+    """
+    home, away = _board_score(game, payload)
+    plays = _by_event(goals)
+    ready = []
+    still = []
+    for record in log.get("confirming") or []:
+        if str(record.get("game_id")) != str(game.get("id")):
+            still.append(record)
+            continue
+        try:
+            due = float(record.get("confirm_after") or 0)
+        except (TypeError, ValueError):
+            due = 0
+        if now < due:
+            still.append(record)
+            continue
+        play = plays.get(str(record.get("event_id")))
+        if play is None or not _same_score(record, play) or _score_fell(record, home, away):
+            continue
+        record.pop("confirm_after", None)
+        log.setdefault("goals", []).append(record)
+        ready.append(record)
+    log["confirming"] = still
+    return ready
+
+
+def retract_missing(log, game, payload, goals, now: float) -> list:
+    """Recorded goals whose event left the sheet, or whose score fell.
+
+    An empty play list is a feed miss, not a retraction. The goal stays
+    in the log with status retracted. Paper and dry-run bets from it are void.
+    """
+    if not (payload or {}).get("plays"):
+        return []
+    home, away = _board_score(game, payload)
+    plays = _by_event(goals)
+    when = iso(now)
+    pulled = []
+    for goal in log.get("goals") or []:
+        if str(goal.get("game_id")) != str(game.get("id")) or retracted(goal):
+            continue
+        if goal.get("event_id") is None:
+            continue
+        play = plays.get(str(goal.get("event_id")))
+        gone = play is None
+        if not gone and not _score_fell(goal, home, away) and not _lower_play(goal, play):
+            continue
+        goal["status"] = "retracted"
+        goal["retracted_at"] = when
+        if gone:
+            goal["retract_reason"] = "event left the play-by-play"
+        else:
+            goal["retract_reason"] = "score went back down"
+        _void_bets(log, goal, when)
+        pulled.append(goal)
+    for goal in pulled:
+        try:
+            import webhook
+            webhook.goal_retracted(goal)
+        except Exception:
+            pass
+    return pulled
+
+
+def _lower_play(goal, play) -> bool:
+    """The event is still listed, but its own score is lower than the one we stored."""
+    if not play or _score_pair(goal) is None:
+        return False
+    try:
+        home = int(play.get("home_score"))
+        away = int(play.get("away_score"))
+    except (TypeError, ValueError):
+        return False
+    recorded_home, recorded_away = _score_pair(goal)
+    return home < recorded_home or away < recorded_away
+
+
 def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
     """One live game. The first play-by-play only marks the goals already there.
+
+    A new goal waits for the next sheet. It is queued only when that sheet
+    still has the event and the same score. A goal already queued is
+    retracted when the event disappears or the score goes back down.
 
     `payload` is a play-by-play already fetched. None means fetch it here.
     """
@@ -1340,19 +1554,20 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
     except Exception:
         pass
     goals = nhl_goals(payload)
+    retract_missing(log, game, payload, goals, now)
     fresh, seen, _joined = fresh_goals(log["seen"].get(key) or [], goals, key in log["joined"])
     log["seen"][key] = seen
     if key not in log["joined"]:
         log["joined"][key] = iso(now)
         return
+    promoted = confirm_ready(log, game, payload, goals, now)
     info = _book(log, game, now)
-    queued = []
     for goal in fresh:
         record = _queue(log, game, goal, now)
-        log["goals"].append(record)
-        queued.append(record)
+        record["confirm_after"] = now + CONFIRM_SECONDS
+        log.setdefault("confirming", []).append(record)
     _attach_clocks(log, info)
-    for record in queued:
+    for record in promoted:
         if mark_restart(record):
             continue
         try:
@@ -1360,7 +1575,7 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
             webhook.remember_before(log, record)
         except Exception:
             pass
-        if record["skip"] is None:
+        if record.get("skip") is None and not retracted(record):
             log["pending"].append(record)
 
 
@@ -1399,7 +1614,7 @@ def settle(log: dict, games: list) -> int:
     by_id = {game["id"]: game for game in games}
     graded = 0
     for alert in log["alerts"]:
-        if alert.get("status") == "settled":
+        if alert.get("status") in ("settled", "void"):
             continue
         game = by_id.get(alert["game_id"])
         if not game or game.get("gameState") not in FINAL_STATES:

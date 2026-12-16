@@ -19,6 +19,8 @@ ICE keeps a paper-betting record for NHL games. Each night it watches the slate,
 
 A Cloudflare timer named `ice-watcher-timer` runs every five minutes. From 16:00 through 08:59 UTC it starts the GitHub workflow `goal-alert.yml` on `main`. That job checks whether a game is live or starts within twenty minutes. If one is, and a watcher is not already running, it runs `watcher/alert.py` and appends the paper rows. When that night's games are finished, the same job starts `paper-fade.yml`, which runs `scoring/paper.py` and settles the puck-line bets. At 08:20 UTC the timer starts `paper-fade.yml` again, as a backup. GitHub's own schedule on both workflows is a second backup. If both stay quiet, an empty commit on `watch-kick` starts the goal watcher, and an empty commit on `fade-kick` starts the puck-line job.
 
+A goal is not acted on until the next play-by-play, a few seconds later, still shows that event and the same score. If the event then disappears, or the score goes back down, the goal is marked retracted and the paper and dry-run bets from it are void, so they are not graded.
+
 ## Where the paper results are
 
 The live results are committed to the `ice-paper` branch. Goal-watcher rows are in `paper/alerts.json`. The puck-line log and the pregame rows are in `paper/log.json`.

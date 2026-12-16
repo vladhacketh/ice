@@ -590,6 +590,9 @@ def repair_phantoms(log, game_id, pbp) -> list:
         if str(goal.get("game_id")) != str(game_id):
             kept.append(goal)
             continue
+        if goal.get("status") == "retracted":
+            kept.append(goal)
+            continue
         if str(goal.get("event_id")) in real:
             kept.append(goal)
             continue
@@ -1067,6 +1070,8 @@ def _one(log, game, now, multiplier, alert) -> bool:
     known_times = []
     for goal in log.get("goals") or []:
         if str(goal.get("game_id")) != key:
+            continue
+        if alert.withheld(goal):
             continue
         if (goal.get("period_type") or "") != "REG":
             continue
