@@ -18,6 +18,12 @@
 # the job asks paper-fade to run. A push made with this job's token does
 # not start that workflow, so the kick is a workflow_dispatch. The cron
 # on that workflow is only a backup.
+#
+# The watch job runs on the Mac runner (self-hosted, ice-mac). It is
+# started by the schedule, a workflow_dispatch, or a push to main. A
+# push to watch-kick only runs the gate, which dispatches this workflow
+# on main. There is no pull_request trigger. A blocked path or an offline
+# Mac sends an error webhook. The watch job never moves to ubuntu-latest.
 
 name: Paper goal alerts
 
@@ -125,6 +131,13 @@ jobs:
             echo "No game is live or within 20 minutes. This run stops."
             echo "start=no" >> "$GITHUB_OUTPUT"
           fi
+      - name: Hand a kick branch to the Mac
+        if: steps.decide.outputs.start == 'yes' && github.event_name == 'push' && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh workflow run goal-alert.yml --ref main -f chain=0 -f once=false
       - name: Note a short or failed job
         if: always()
         env:
@@ -188,29 +201,69 @@ jobs:
           python3 /tmp/ice-main/webhook.py --billing-scan
           exit 0
 
+  mac-ready:
+    needs: gate
+    if: >-
+      needs.gate.outputs.start == 'yes' &&
+      (github.event_name == 'schedule' ||
+       github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'workflow_run' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Tell if the Mac is offline
+        env:
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python3 watcher/mac_runner.py
+
   watch:
     needs: gate
-    if: needs.gate.outputs.start == 'yes'
+    if: >-
+      needs.gate.outputs.start == 'yes' &&
+      (github.event_name == 'schedule' ||
+       github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'workflow_run' ||
+       (github.event_name == 'push' && github.ref == 'refs/heads/main'))
     timeout-minutes: 350
     concurrency:
       group: goal-alert
       cancel-in-progress: false
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, ice-mac]
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Accept only this repo on main
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REPOSITORY}" != "vladhacketh/ice" ]; then
+            echo "runner refused repository ${GITHUB_REPOSITORY}"
+            exit 1
+          fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "runner refused ref ${GITHUB_REF}"
+            exit 1
+          fi
       - name: Remember when the job started
         run: date +%s > /tmp/job-start
       - uses: actions/checkout@v4
         with:
           ref: main
           fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install numpy
+          clean: true
+      - name: Python
+        run: bash watcher/job_python.sh
       - name: Start from the ice-paper alert log
         run: |
           mkdir -p paper bot
-          rm -f /tmp/bot-KILL
+          rm -f /tmp/bot-KILL /tmp/alert-continue /tmp/alert-final /tmp/log-start.json
           if git fetch origin ice-paper; then
             if git cat-file -e origin/ice-paper:paper/alerts.json; then
               git show origin/ice-paper:paper/alerts.json > paper/alerts.json
@@ -227,13 +280,23 @@ jobs:
               touch /tmp/bot-KILL
             fi
           fi
+      - name: Check the order path at puck drop
+        env:
+          ICE_WEBHOOK_URL: https://api2.cursor.sh/automations/webhook/caa80aed-d2a0-55b2-9c66-166e79a410ee
+          ICE_WEBHOOK_SECRET: ${{ secrets.ICE_WEBHOOK_SECRET }}
+          POLYMARKET_RELAY_URL: ${{ secrets.POLYMARKET_RELAY_URL }}
+          POLYMARKET_RELAY_TOKEN: ${{ secrets.POLYMARKET_RELAY_TOKEN }}
+        run: |
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
+          python3 watcher/puck_path.py
       - name: Watch the slate
         run: |
           # Publish the three logs every five minutes. The worktree is
           # separate, so this checkout keeps running the watcher. The
           # commit step below still runs when the window ends.
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
           if [ "${BOT_ENABLED:-}" = "true" ]; then
-            pip install 'polymarket-client==0.24.0'
+            python3 -m pip install -r bot/requirements.txt
           fi
           python3 watcher/paper_publish.py --every 300 &
           publish_pid=$!
@@ -244,7 +307,7 @@ jobs:
           wait "$publish_pid" 2>/dev/null || true
           exit "$status"
         env:
-          ALERT_RUNNER: github-actions
+          ALERT_RUNNER: ice-mac
           ALERT_LOG: paper/alerts.json
           ALERT_ONCE: ${{ github.event_name == 'workflow_dispatch' && inputs.once || '0' }}
           ALERT_CHAIN: ${{ github.event_name == 'workflow_dispatch' && inputs.chain || '0' }}
@@ -266,10 +329,13 @@ jobs:
           if-no-files-found: ignore
       - name: Commit the log on ice-paper
         if: always()
-        run: python3 watcher/paper_publish.py --once
+        run: |
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
+          python3 watcher/paper_publish.py --once
       - name: Chain the next window if games are still on
         if: always()
         run: |
+          export PATH="/opt/homebrew/bin:${PATH}"
           if [ ! -f /tmp/alert-continue ]; then
             echo "No further window."
             exit 0
@@ -290,6 +356,7 @@ jobs:
       - name: Ask the puck-line job to run
         if: always()
         run: |
+          export PATH="/opt/homebrew/bin:${PATH}"
           if [ -f /tmp/alert-continue ]; then
             echo "Games are still on. The puck-line log waits for the last window."
             exit 0
@@ -322,6 +389,8 @@ jobs:
           fi
           git fetch origin fade-kick
           git checkout -B fade-kick origin/fade-kick
+          git config --local user.name "ice-paper"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit --allow-empty -m "Kick the puck-line log."
           git push origin fade-kick
         env:
@@ -335,6 +404,7 @@ jobs:
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           set +e
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
           mkdir -p /tmp/ice-main
           if ! git show origin/main:watcher/webhook.py > /tmp/ice-main/webhook.py; then
             git fetch origin main
