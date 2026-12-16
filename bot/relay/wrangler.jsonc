@@ -1,0 +1,22 @@
+// Tested 16 Dec 2026 from Madrid, London, Stockholm, and Zurich.
+// Polymarket's geoblock still returned blocked:true and a US address.
+// This file is the forwarder only. It is not a working order path.
+{
+  "name": "ice-polymarket-relay",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "placement": {
+    "region": "aws:eu-south-2"
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true
+    }
+  }
+}

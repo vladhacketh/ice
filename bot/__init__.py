@@ -1,1 +1,1 @@
-"""The trading bot. It follows the paper bets and stays in dry-run until 22 Dec 2026."""
+"""The trading bot. Live orders are Polymarket only, and only in live mode."""

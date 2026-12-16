@@ -12,7 +12,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import bot.route as route
+
 CLOB = "https://clob.polymarket.com"
+DATA_POSITIONS = "https://data-api.polymarket.com/v2/positions"
 KALSHI = "https://external-api.kalshi.com"
 KALSHI_PREFIX = "/trade-api/v2"
 
@@ -48,109 +51,123 @@ def _pem(raw: str) -> str:
     return text
 
 
+def positions_url(address: str, cursor: str | None = None) -> str:
+    """Data API v2 open positions for one wallet. v1 is retired."""
+    query = {"user": address, "status": "OPEN", "limit": "500"}
+    if cursor:
+        query["cursor"] = cursor
+    return DATA_POSITIONS + "?" + urllib.parse.urlencode(query)
+
+
+def position_rows(payload) -> list:
+    data = payload.get("data") if isinstance(payload, dict) else None
+    rows = []
+    for row in data or []:
+        if not isinstance(row, dict):
+            continue
+        rows.append({
+            "token_id": row.get("token_id"),
+            "size": row.get("current_size"),
+        })
+    return rows
+
+
 class PolymarketBook(Book):
-    """The official py-clob-client. The key is POLYMARKET_PRIVATE_KEY."""
+    """Deposit Wallet orders. The key derives the CLOB credentials at runtime.
+
+    Signature type 3 is chosen by the client from the funder wallet. A
+    relayer key is not used. place_order reads the geoblock on the order
+    path and does not sign or post when that path is blocked.
+    """
 
     def _client(self):
-        key = os.environ.get("POLYMARKET_PRIVATE_KEY") or ""
-        if not key:
+        key = (os.environ.get("POLYMARKET_PRIVATE_KEY") or "").strip()
+        funder = (os.environ.get("POLYMARKET_FUNDER") or "").strip()
+        if not key or not funder:
             raise RuntimeError("Polymarket key is not set")
-        from py_clob_client.client import ClobClient
+        from polymarket import SecureClient
 
-        funder = os.environ.get("POLYMARKET_FUNDER") or None
-        try:
-            signature = int(os.environ.get("POLYMARKET_SIGNATURE_TYPE") or "0")
-        except ValueError:
-            signature = 0
-        client = ClobClient(
-            CLOB,
-            key=key,
-            chain_id=137,
-            signature_type=signature,
-            funder=funder,
-        )
-        client.set_api_creds(client.create_or_derive_api_creds())
+        client = SecureClient.create(private_key=key, wallet=funder)
+        if client.wallet_type != "DEPOSIT_WALLET":
+            client.close()
+            raise RuntimeError("Polymarket wallet is not a deposit wallet")
         return client
 
-    def place_order(self, order: dict) -> dict:
-        from py_clob_client.clob_types import OrderArgs, OrderType
-        from py_clob_client.order_builder.constants import BUY
-
+    def place_order(self, order: dict, order_route=None) -> dict:
+        path = order_route if order_route is not None else route.OrderRoute.from_env()
+        path.require_clear()
         client = self._client()
-        signed = client.create_order(OrderArgs(
-            token_id=str(order["token_id"]),
-            price=float(order["price"]),
-            size=float(order["size"]),
-            side=BUY,
-        ))
-        return client.post_order(
-            signed,
-            OrderType.GTC,
-            post_only=bool(order.get("post_only")),
-        )
+        try:
+            path.attach(client)
+            signed = client.create_limit_order(
+                token_id=str(order["token_id"]),
+                price=float(order["price"]),
+                size=float(order["size"]),
+                side="BUY",
+                post_only=bool(order.get("post_only")),
+            )
+            posted = client.post_order(signed)
+        finally:
+            client.close()
+        if getattr(posted, "ok", None) is False:
+            raise route.OrderRejected(getattr(posted, "code", None) or "rejected")
+        return {
+            "order_id": str(posted.order_id),
+            "status": posted.status,
+            "success": True,
+        }
 
     def cancel(self, order_id: str, ticker: str = "") -> dict:
         del ticker
-        return self._client().cancel(order_id)
+        client = self._client()
+        try:
+            route.OrderRoute.from_env().attach(client)
+            client.cancel_order(order_id=order_id)
+        finally:
+            client.close()
+        return {"order_id": order_id, "status": "cancelled"}
 
     def balance(self) -> float:
-        from py_clob_client.clob_types import AssetType, BalanceAllowanceParams
-
-        payload = self._client().get_balance_allowance(
-            BalanceAllowanceParams(asset_type=AssetType.COLLATERAL)
-        )
-        return _usdc(payload)
+        client = self._client()
+        try:
+            route.OrderRoute.from_env().attach(client)
+            payload = client.get_balance_allowance(asset_type="COLLATERAL")
+        finally:
+            client.close()
+        return _usdc({"balance": payload.balance})
 
     def positions(self) -> list:
-        client = self._client()
-        address = os.environ.get("POLYMARKET_FUNDER") or client.get_address()
-        url = "https://data-api.polymarket.com/positions?user=" + urllib.parse.quote(address)
-        payload = _get_public(url)
-        rows = payload if isinstance(payload, list) else []
-        slim = []
-        for row in rows:
-            if not isinstance(row, dict):
-                continue
-            slim.append({
-                "token_id": row.get("asset") or row.get("token_id"),
-                "size": row.get("size"),
-            })
-        return slim
+        address = (os.environ.get("POLYMARKET_FUNDER") or "").strip()
+        if not address:
+            raise RuntimeError("Polymarket funder is not set")
+        rows = []
+        cursor = None
+        for _ in range(5):
+            payload = _get_public(positions_url(address, cursor))
+            rows.extend(position_rows(payload))
+            page = payload.get("pagination") if isinstance(payload, dict) else None
+            cursor = page.get("next_cursor") if isinstance(page, dict) else None
+            if not cursor:
+                break
+        return rows
 
 
 class KalshiBook(Book):
-    """The official trade API. Key id and RSA private key come from the environment."""
+    """Authenticated Kalshi calls are refused. Paper still reads the public book."""
 
     def place_order(self, order: dict) -> dict:
-        return _kalshi("POST", KALSHI_PREFIX + "/portfolio/events/orders", order)
+        del order
+        raise RuntimeError("kalshi is not live")
 
     def cancel(self, order_id: str, ticker: str = "") -> dict:
-        path = KALSHI_PREFIX + "/portfolio/events/orders/" + urllib.parse.quote(order_id)
-        if ticker:
-            path += "?market_ticker=" + urllib.parse.quote(ticker)
-        return _kalshi("DELETE", path, None)
+        del order_id, ticker
+        raise RuntimeError("kalshi is not live")
 
     def balance(self) -> float:
-        payload = _kalshi("GET", KALSHI_PREFIX + "/portfolio/balance", None)
-        if payload.get("balance_dollars") not in (None, ""):
-            return float(payload["balance_dollars"])
-        return float(payload.get("balance") or 0) / 100.0
+        raise RuntimeError("kalshi is not live")
 
     def positions(self) -> list:
-        payload = _kalshi(
-            "GET",
-            KALSHI_PREFIX + "/portfolio/positions?limit=100&count_filter=position",
-            None,
-        )
-        rows = []
-        for item in payload.get("market_positions") or []:
-            if not isinstance(item, dict):
-                continue
-            rows.append({
-                "ticker": item.get("ticker"),
-                "position": item.get("position"),
-            })
-        return rows
+        raise RuntimeError("kalshi is not live")
 
 
 def _usdc(payload) -> float:

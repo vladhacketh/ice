@@ -1,0 +1,30 @@
+# Read the Polymarket account. Do not post an order and do not turn live mode on.
+# workflow_dispatch only. Exit 2 means the account secrets are missing.
+# Exit 3 means the account checks passed and the order path is geoblocked.
+
+name: Polymarket account proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Polymarket client
+        run: pip install 'polymarket-client==0.24.0'
+      - name: Check the account without posting
+        env:
+          POLYMARKET_PRIVATE_KEY: ${{ secrets.POLYMARKET_PRIVATE_KEY }}
+          POLYMARKET_FUNDER: ${{ secrets.POLYMARKET_FUNDER }}
+          POLYMARKET_RELAY_URL: ${{ secrets.POLYMARKET_RELAY_URL }}
+          POLYMARKET_RELAY_TOKEN: ${{ secrets.POLYMARKET_RELAY_TOKEN }}
+        run: python3 bot/prove.py
