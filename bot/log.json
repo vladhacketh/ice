@@ -2076,6 +2076,62 @@
       "profit": -5.2,
       "day": "2026-12-16",
       "status": "settled"
+    },
+    {
+      "at": "2026-12-16T05:02:17Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020546:fast goal:moneyline:1797397195",
+      "strategy": "fast goal",
+      "game": "WSH@DAL",
+      "game_id": 2026020546,
+      "market": "moneyline",
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "774455824593528827415020455584907871298238846366121244291010234530180104192",
+      "side": "buy",
+      "limit_price": 0.87,
+      "paper_price": 0.8774,
+      "size": 5,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T05:02:17Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020546:fast goal:moneyline:1797397195",
+      "strategy": "fast goal",
+      "game": "WSH@DAL",
+      "game_id": 2026020546,
+      "market": "moneyline",
+      "kind": "dry-run",
+      "reason": "dry-run",
+      "status": "shadow",
+      "shadow": true,
+      "order": {
+        "token_id": "774455824593528827415020455584907871298238846366121244291010234530180104192",
+        "price": 0.87,
+        "size": 5.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.94,
+        "best_ask": 0.95,
+        "bid_size": 1694.5,
+        "ask_size": 2222.87,
+        "size_at_limit": 0,
+        "likely_fill": false
+      },
+      "venue": "polymarket",
+      "market_id": "774455824593528827415020455584907871298238846366121244291010234530180104192",
+      "side": "buy",
+      "limit_price": 0.87,
+      "paper_price": 0.8774,
+      "size": 5,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -2135,7 +2191,8 @@
     "2026020537:fast goal at confirm:period:1797387998",
     "2026020539:fast goal:moneyline:1797388189",
     "2026020537:fast goal at confirm:moneyline:1797389076",
-    "2026020537:goal alert 6c:1148"
+    "2026020537:goal alert 6c:1148",
+    "2026020546:fast goal:moneyline:1797397195"
   ],
   "rest_seeded": true
 }
