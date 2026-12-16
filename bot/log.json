@@ -1956,6 +1956,62 @@
       "profit": 1.89,
       "day": "2026-12-16",
       "status": "settled"
+    },
+    {
+      "at": "2026-12-16T02:46:05Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020537:fast goal at confirm:moneyline:1797389076",
+      "strategy": "fast goal at confirm",
+      "game": "CGY@BUF",
+      "game_id": 2026020537,
+      "market": "moneyline",
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "665188857466780499596765250030574723821618903021556362158112745010784894976",
+      "side": "buy",
+      "limit_price": 0.4,
+      "paper_price": 0.4064,
+      "size": 12,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T02:46:05Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020537:fast goal at confirm:moneyline:1797389076",
+      "strategy": "fast goal at confirm",
+      "game": "CGY@BUF",
+      "game_id": 2026020537,
+      "market": "moneyline",
+      "kind": "dry-run",
+      "reason": "dry-run",
+      "status": "shadow",
+      "shadow": true,
+      "order": {
+        "token_id": "665188857466780499596765250030574723821618903021556362158112745010784894976",
+        "price": 0.4,
+        "size": 12.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.48,
+        "best_ask": 0.48,
+        "bid_size": 1569.9,
+        "ask_size": 57.89,
+        "size_at_limit": 0,
+        "likely_fill": false
+      },
+      "venue": "polymarket",
+      "market_id": "665188857466780499596765250030574723821618903021556362158112745010784894976",
+      "side": "buy",
+      "limit_price": 0.4,
+      "paper_price": 0.4064,
+      "size": 12,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -2013,7 +2069,8 @@
     "2026020543:fast goal:moneyline:1797386577",
     "2026020539:kalshi moneyline:853",
     "2026020537:fast goal at confirm:period:1797387998",
-    "2026020539:fast goal:moneyline:1797388189"
+    "2026020539:fast goal:moneyline:1797388189",
+    "2026020537:fast goal at confirm:moneyline:1797389076"
   ],
   "rest_seeded": true
 }
