@@ -22,6 +22,7 @@ if (_ice_root / "icepath.py").is_file():
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import time
 
@@ -29,6 +30,8 @@ import paper_merge
 
 INTERVAL = 300
 ATTEMPTS = 3
+READ_SECONDS = 3
+GIT_TIMEOUT = 90
 WORKTREE = Path(os.environ.get("PAPER_WORKTREE", "/tmp/ice-paper-publish"))
 START_LOG = Path(os.environ.get("PAPER_LOG_START", "/tmp/log-start.json"))
 COMMIT_MESSAGE = "Log the goal paper alerts."
@@ -38,8 +41,21 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
+class Unreadable(RuntimeError):
+    """A live log exists, but it was not valid JSON long enough to read."""
+
+
 def _run(args, cwd, check=True):
-    completed = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    try:
+        completed = subprocess.run(
+            args, cwd=cwd, text=True, capture_output=True, env=env, timeout=GIT_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired as error:
+        if not check:
+            return subprocess.CompletedProcess(args, 1, "", "timed out")
+        raise RuntimeError(f"{' '.join(args)} timed out") from error
     if check and completed.returncode != 0:
         detail = (completed.stderr or completed.stdout or "").strip()
         raise RuntimeError(f"{' '.join(args)} failed: {detail}")
@@ -47,18 +63,25 @@ def _run(args, cwd, check=True):
 
 
 def read_json(path: Path):
-    """Read one log. A half-written file is tried again, then skipped."""
+    """Read one log. A half-written file is tried again.
+
+    Missing is None. A file that never parses raises, so a publish does
+    not treat a torn write as "nothing new" and stop.
+    """
     if not path.is_file():
         return None
+    deadline = time.time() + READ_SECONDS
     last = None
-    for _try in range(5):
+    while True:
         try:
             return json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as error:
+        except (json.JSONDecodeError, OSError) as error:
             last = error
+            if time.time() >= deadline:
+                break
             time.sleep(0.2)
-    print(f"paper publish skipped {path.name}: {last}", flush=True)
-    return None
+    print(f"::error::paper publish could not read {path.name}: {last}", flush=True)
+    raise Unreadable(path.name)
 
 
 def write_json(path: Path, payload) -> None:
@@ -93,15 +116,27 @@ def _paths(root: Path):
     return alert_path, log_path, bot_path
 
 
+def _drop_worktree(repo: Path, dest: Path) -> None:
+    _run(["git", "worktree", "remove", "--force", str(dest)], repo, check=False)
+    if dest.exists():
+        shutil.rmtree(dest, ignore_errors=True)
+    _run(["git", "worktree", "prune"], repo, check=False)
+
+
 def _prepare(repo: Path, dest: Path) -> None:
+    """Point the side worktree at the current ice-paper tip."""
     _run(["git", "fetch", "origin", "ice-paper"], repo)
     if dest.exists() and (dest / ".git").exists():
-        _run(["git", "fetch", "origin", "ice-paper"], dest)
-        _run(["git", "reset", "--hard", "origin/ice-paper"], dest)
-        _run(["git", "clean", "-fd"], dest)
-        return
-    if dest.exists():
-        raise RuntimeError(f"{dest} is in the way of the ice-paper worktree")
+        try:
+            _run(["git", "fetch", "origin", "ice-paper"], dest)
+            _run(["git", "reset", "--hard", "origin/ice-paper"], dest)
+            _run(["git", "clean", "-fd"], dest)
+            return
+        except RuntimeError as error:
+            print(f"paper publish resetting the worktree: {error}", flush=True)
+            _drop_worktree(repo, dest)
+    elif dest.exists():
+        shutil.rmtree(dest, ignore_errors=True)
     dest.parent.mkdir(parents=True, exist_ok=True)
     _run(["git", "worktree", "add", "--detach", str(dest), "origin/ice-paper"], repo)
 
@@ -136,49 +171,60 @@ def _apply(dest: Path, repo: Path) -> bool:
 
 
 def publish_once(root: Path | None = None) -> str:
-    """One commit of the live logs, retried by re-merging onto the new tip."""
+    """One commit of the live logs, retried by re-merging onto the new tip.
+
+    A rejected push, including a non-fast-forward after ice-paper moved,
+    fetches again and merges by record identity. The same snapshot does
+    not insert a second copy. An unreadable live file is not "nothing new".
+    """
     repo = root or repo_root()
     dest = WORKTREE
     last = "no live logs"
     for attempt in range(1, ATTEMPTS + 1):
-        _prepare(repo, dest)
-        if not _apply(dest, repo):
-            print("paper publish: nothing new", flush=True)
-            return "unchanged"
-        _run(["git", "config", "user.name", "ice-paper"], dest)
-        _run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], dest)
-        present = [
-            name for name in ("paper/log.json", "paper/alerts.json", "bot/log.json")
-            if (dest / name).is_file()
-        ]
-        if not present:
-            print("paper publish: nothing new", flush=True)
-            return "unchanged"
-        _run(["git", "add", "--", *present], dest)
-        staged = _run(["git", "diff", "--cached", "--quiet"], dest, check=False)
-        if staged.returncode == 0:
-            print("paper publish: nothing new", flush=True)
-            return "unchanged"
-        _run(["git", "commit", "-m", COMMIT_MESSAGE], dest)
-        pushed = _run(["git", "push", "origin", "HEAD:ice-paper"], dest, check=False)
-        if pushed.returncode == 0:
-            print("paper publish: pushed", flush=True)
-            return "pushed"
-        detail = (pushed.stderr or pushed.stdout or "").strip()
-        print(f"paper publish push failed, attempt {attempt}: {detail}", flush=True)
-        last = detail or "push failed"
+        try:
+            _prepare(repo, dest)
+            if not _apply(dest, repo):
+                print("paper publish: nothing new", flush=True)
+                return "unchanged"
+            _run(["git", "config", "user.name", "ice-paper"], dest)
+            _run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"], dest)
+            present = [
+                name for name in ("paper/log.json", "paper/alerts.json", "bot/log.json")
+                if (dest / name).is_file()
+            ]
+            if not present:
+                print("paper publish: nothing new", flush=True)
+                return "unchanged"
+            _run(["git", "add", "--", *present], dest)
+            staged = _run(["git", "diff", "--cached", "--quiet"], dest, check=False)
+            if staged.returncode == 0:
+                print("paper publish: nothing new", flush=True)
+                return "unchanged"
+            _run(["git", "commit", "-m", COMMIT_MESSAGE], dest)
+            pushed = _run(["git", "push", "origin", "HEAD:ice-paper"], dest, check=False)
+            if pushed.returncode == 0:
+                print("paper publish: pushed", flush=True)
+                return "pushed"
+            detail = (pushed.stderr or pushed.stdout or "").strip()
+            last = detail or "push failed"
+            print(f"paper publish push failed, attempt {attempt}: {last}", flush=True)
+        except Exception as error:
+            last = str(error).strip() or error.__class__.__name__
+            print(f"paper publish failed, attempt {attempt}: {last}", flush=True)
         if attempt != ATTEMPTS:
             time.sleep(attempt * 5)
+    print(f"::error::ice-paper push failed: {last}", flush=True)
     raise RuntimeError(f"ice-paper push failed: {last}")
 
 
 def publish_forever(seconds: int) -> None:
+    """Publish now, then again after each interval. A failure stays in the log."""
     while True:
-        time.sleep(seconds)
         try:
             publish_once()
         except Exception as error:
-            print(f"paper publish failed: {error}", flush=True)
+            print(f"::error::paper publish failed: {error}", flush=True)
+        time.sleep(seconds)
 
 
 def main(argv) -> int:

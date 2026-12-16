@@ -11,7 +11,10 @@
 # does a game that is hours away. The twenty minutes cover the pregame
 # decision, which is fifteen minutes before puck drop.
 # If the cron stays silent, an empty commit pushed to watch-kick starts
-# the same check. That branch is not the site. When this window finishes,
+# the same check. GitHub runs the workflow file on that commit, not the
+# checkout of main. watch-kick has to carry this file, or the five-minute
+# publish never starts and the log waits until the job ends. That branch
+# is not the site. When this window finishes,
 # the job asks paper-fade to run. A push made with this job's token does
 # not start that workflow, so the kick is a workflow_dispatch. The cron
 # on that workflow is only a backup.
