@@ -112,10 +112,144 @@ def test_the_watch_step_publishes_during_the_run_and_commits_at_the_end():
     check("python3 watcher/paper_publish.py --every 300" in text, "the watch step does not publish every five minutes")
     check("python3 watcher/paper_publish.py --once" in text, "the window does not keep its final commit")
     check("name: Commit the log on ice-paper" in text, "the final commit step was renamed")
+    check("git pull --rebase" not in text, "the goal log push still rebases and can drop a non-fast-forward")
+    check("watch-kick has to carry this file" in text, "a kick can still run a workflow that never publishes")
+
+
+def _git(args, cwd):
+    import subprocess
+    completed = subprocess.run(["git", *args], cwd=cwd, text=True, capture_output=True)
+    if completed.returncode != 0:
+        detail = (completed.stderr or completed.stdout or "").strip()
+        raise RuntimeError(f"git {' '.join(args)} failed: {detail}")
+    return completed
+
+
+def _write(path, payload):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(__import__("json").dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def _tip_alerts(origin):
+    import json
+    import subprocess
+    text = subprocess.check_output(
+        ["git", "--git-dir", str(origin), "show", "ice-paper:paper/alerts.json"],
+        text=True,
+    )
+    return json.loads(text)
+
+
+def test_a_rejected_push_merges_onto_the_tip_that_moved():
+    """ice-paper moves after the snapshot is committed. The retry keeps both goals."""
+    import os
+    import tempfile
+    from pathlib import Path
+
+    sleep = paper_publish.time.sleep
+    paper_publish.time.sleep = lambda *_args, **_kwargs: None
+    previous_alert = os.environ.get("ALERT_LOG")
+    previous_bot = os.environ.get("BOT_LOG")
+    previous_tree = paper_publish.WORKTREE
+    previous_start = paper_publish.START_LOG
+    try:
+        with tempfile.TemporaryDirectory() as tmp_name:
+            tmp = Path(tmp_name)
+            origin = tmp / "origin.git"
+            seed = tmp / "seed"
+            _git(["init", "-b", "ice-paper", str(seed)], tmp)
+            _git(["config", "user.email", "test@example.com"], seed)
+            _git(["config", "user.name", "test"], seed)
+            old = {"goals": [{"game_id": 2026020539, "event_id": "old"}]}
+            _write(seed / "paper" / "alerts.json", old)
+            _write(seed / "paper" / "log.json", {"bets": []})
+            _write(seed / "bot" / "log.json", {"entries": [], "seen": []})
+            _git(["add", "paper", "bot"], seed)
+            _git(["commit", "-m", "base"], seed)
+            _git(["init", "--bare", str(origin)], tmp)
+            _git(["remote", "add", "origin", str(origin)], seed)
+            _git(["push", "-u", "origin", "ice-paper"], seed)
+            _git(["symbolic-ref", "HEAD", "refs/heads/ice-paper"], origin)
+
+            watcher = tmp / "watcher"
+            _git(["clone", str(origin), str(watcher)], tmp)
+            live = {
+                "goals": [
+                    {"game_id": 2026020539, "event_id": "old"},
+                    {"game_id": 2026020539, "event_id": "since-0016"},
+                ],
+            }
+            _write(watcher / "paper" / "alerts.json", live)
+            os.environ["ALERT_LOG"] = str(watcher / "paper" / "alerts.json")
+            os.environ["BOT_LOG"] = str(watcher / "bot" / "log.json")
+            paper_publish.WORKTREE = tmp / "publish-wt"
+            paper_publish.START_LOG = tmp / "no-start.json"
+
+            mover = tmp / "mover"
+            _git(["clone", str(origin), str(mover)], tmp)
+            _git(["config", "user.email", "test@example.com"], mover)
+            _git(["config", "user.name", "test"], mover)
+            _git(["checkout", "-B", "ice-paper", "origin/ice-paper"], mover)
+            moved = {
+                "goals": [
+                    {"game_id": 2026020539, "event_id": "old"},
+                    {"game_id": 2026020539, "event_id": "backfill"},
+                ],
+            }
+
+            real_run = paper_publish._run
+            seen = {"pushes": 0}
+
+            def wrapped(args, cwd, check=True):
+                if args[:3] == ["git", "push", "origin"] and "HEAD:ice-paper" in args:
+                    seen["pushes"] += 1
+                    if seen["pushes"] == 1:
+                        _write(mover / "paper" / "alerts.json", moved)
+                        _git(["add", "paper/alerts.json"], mover)
+                        _git(["commit", "-m", "Backfill the Rangers at New Jersey Polymarket opening."], mover)
+                        _git(["push", "origin", "ice-paper"], mover)
+                return real_run(args, cwd, check=check)
+
+            paper_publish._run = wrapped
+            try:
+                result = paper_publish.publish_once(watcher)
+            finally:
+                paper_publish._run = real_run
+            check(result == "pushed", "a rejected push was not published on the retry")
+            check(seen["pushes"] == 2, "the rejected push was not retried")
+            ids = [row["event_id"] for row in _tip_alerts(origin)["goals"]]
+            check(ids == ["old", "backfill", "since-0016"], f"the retry dropped or duplicated a goal: {ids}")
+
+            torn = tmp / "torn-alerts.json"
+            torn.write_text("{", encoding="utf-8")
+            os.environ["ALERT_LOG"] = str(torn)
+            paper_publish.READ_SECONDS = 0.2
+            try:
+                paper_publish.publish_once(watcher)
+            except RuntimeError as error:
+                check("could not read" in str(error) or "unreadable" in str(error).lower() or "torn" in str(error), str(error))
+            else:
+                raise SystemExit("a torn alerts file was treated as nothing to publish")
+            check(_tip_alerts(origin)["goals"][-1]["event_id"] == "since-0016", "a torn read still moved ice-paper")
+    finally:
+        paper_publish.time.sleep = sleep
+        paper_publish.WORKTREE = previous_tree
+        paper_publish.START_LOG = previous_start
+        paper_publish.READ_SECONDS = 3
+        paper_publish._run = real_run if "real_run" in dir() else paper_publish._run
+        if previous_alert is None:
+            os.environ.pop("ALERT_LOG", None)
+        else:
+            os.environ["ALERT_LOG"] = previous_alert
+        if previous_bot is None:
+            os.environ.pop("BOT_LOG", None)
+        else:
+            os.environ["BOT_LOG"] = previous_bot
 
 
 if __name__ == "__main__":
     test_a_retried_push_keeps_fade_rows_and_does_not_duplicate()
     test_alerts_and_bot_rows_merge_without_loss_or_duplicates()
     test_the_watch_step_publishes_during_the_run_and_commits_at_the_end()
+    test_a_rejected_push_merges_onto_the_tip_that_moved()
     print("paper publish checks passed")
