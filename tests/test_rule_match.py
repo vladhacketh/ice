@@ -400,6 +400,7 @@ def test_a_restart_seeds_seen_goals_and_does_not_score_an_old_one():
     alert._attach_clocks = stamp
     try:
         alert.watch_game(log, game, now, payload)
+        alert.watch_game(log, game, now + alert.CONFIRM_SECONDS, payload)
     finally:
         alert._attach_clocks = original
     by_event = {row["event_id"]: row for row in log["goals"] if row.get("game_id") == 2026020541}

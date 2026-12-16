@@ -310,10 +310,103 @@ def test_a_rejected_push_merges_onto_the_tip_that_moved():
             os.environ["BOT_LOG"] = previous_bot
 
 
+def test_a_retraction_survives_republish_and_other_goals_stay():
+    """Void and retracted stay. Another goal's detect time and fair do not move."""
+    latest = {
+        "goals": [
+            {
+                "game_id": 2026020539,
+                "event_id": 853,
+                "detect_at": "2026-12-16T02:08:24Z",
+                "detect_time": 1797386904,
+                "fair": 0.9847,
+                "home_score": 3,
+                "away_score": 1,
+                "status": "retracted",
+                "retracted_at": "2026-12-16T02:12:00Z",
+            },
+            {
+                "game_id": 2026020539,
+                "event_id": 788,
+                "detect_at": "2026-12-16T01:58:17Z",
+                "fair": 0.8595,
+            },
+        ],
+        "edges": [{
+            "id": "2026020539:kalshi moneyline:853",
+            "game_id": 2026020539,
+            "detect_at": "2026-12-16T02:08:24Z",
+            "fair": 0.9847,
+            "price": 0.9047,
+            "status": "void",
+            "voided_at": "2026-12-16T02:12:00Z",
+        }],
+    }
+    ours = {
+        "goals": [
+            {
+                "game_id": 2026020539,
+                "event_id": 853,
+                "detect_at": "2026-12-16T02:20:00Z",
+                "detect_time": 1797387600,
+                "fair": 0.5,
+                "home_score": 2,
+                "away_score": 1,
+                "status": "open",
+            },
+            {
+                "game_id": 2026020539,
+                "event_id": 788,
+                "detect_at": "2026-12-16T02:20:00Z",
+                "fair": 0.1,
+            },
+        ],
+        "edges": [{
+            "id": "2026020539:kalshi moneyline:853",
+            "game_id": 2026020539,
+            "detect_at": "2026-12-16T02:20:00Z",
+            "fair": 0.5,
+            "price": 0.4,
+            "status": "open",
+        }],
+    }
+    bot_latest = {"entries": [{
+        "paper_id": "2026020539:kalshi moneyline:853",
+        "kind": "dry-run",
+        "at": "2026-12-16T02:10:13Z",
+        "status": "void",
+        "voided_at": "2026-12-16T02:12:00Z",
+        "paper_price": 0.9047,
+    }]}
+    bot_ours = {"entries": [{
+        "paper_id": "2026020539:kalshi moneyline:853",
+        "kind": "dry-run",
+        "at": "2026-12-16T02:10:13Z",
+        "status": "open",
+        "paper_price": 0.9047,
+    }]}
+    merged = paper_merge.merge_tree(latest, ours)
+    goal = merged["goals"][0]
+    other = merged["goals"][1]
+    check(goal["status"] == "retracted", "a republish cleared the retraction")
+    check(goal["detect_at"] == "2026-12-16T02:08:24Z", "a republish replaced detect_at")
+    check(goal["fair"] == 0.9847, "a republish replaced fair")
+    check(goal["home_score"] == 3, "a republish replaced the score")
+    check(other["detect_at"] == "2026-12-16T01:58:17Z", "another goal's detect_at moved")
+    check(other["fair"] == 0.8595, "another goal's fair moved")
+    edge = merged["edges"][0]
+    check(edge["status"] == "void", "a republish reopened the void bet")
+    check(edge["fair"] == 0.9847 and edge["price"] == 0.9047, "the void bet lost its price")
+    bot = paper_merge.merge_tree(bot_latest, bot_ours)
+    check(bot["entries"][0]["status"] == "void", "a republish reopened the dry-run")
+    check(bot["entries"][0]["paper_price"] == 0.9047, "the dry-run price moved")
+
+
 if __name__ == "__main__":
     test_a_retried_push_keeps_fade_rows_and_does_not_duplicate()
     test_alerts_and_bot_rows_merge_without_loss_or_duplicates()
     test_a_replay_does_not_replace_a_goals_detection_or_fair()
     test_the_watch_step_publishes_during_the_run_and_commits_at_the_end()
     test_a_rejected_push_merges_onto_the_tip_that_moved()
+    test_a_retraction_survives_republish_and_other_goals_stay()
     print("paper publish checks passed")

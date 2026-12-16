@@ -539,6 +539,8 @@ def _cancelled(goal: dict, others: list, pbp=None) -> bool:
             continue
         if str(other.get("event_id")) == str(goal.get("event_id")):
             continue
+        if other.get("status") in ("retracted", "void"):
+            continue
         other_moment = _anchor(other)
         if other_moment is None:
             continue
@@ -770,10 +772,16 @@ def advance(log: dict, games: list, now: float) -> None:
     joined = log.get("joined") or {}
     goals_by_game = defaultdict(list)
     for goal in log.get("goals") or []:
-        if not alert.regulation(goal) or goal.get("skip") == alert.RESTART_SKIP:
+        if goal.get("skip") == alert.RESTART_SKIP:
             continue
-        if goal.get("home_score") is None or goal.get("away_score") is None:
-            continue
+        # A retracted goal stays in this list so the pass can mark it
+        # handled and move on. Dropping it here is what left the next
+        # goal unvisited only when the old code waited instead.
+        if not alert.withheld(goal):
+            if not alert.regulation(goal):
+                continue
+            if goal.get("home_score") is None or goal.get("away_score") is None:
+                continue
         goals_by_game[str(goal.get("game_id"))].append(goal)
 
     slate = []
@@ -839,6 +847,12 @@ def _one(log, game, goals, probability, now, books, tapes) -> None:
     for goal in goals:
         event = str(goal.get("event_id"))
         if event in decided["winner"] and event in decided["total"]:
+            continue
+        # Missing from a live sheet used to break the loop, so every
+        # later goal in the game waited. A retracted goal is handled
+        # with no row: period winner and period total are stopped.
+        if alert.withheld(goal):
+            _finish_missing(log, game, goal, decided, "goal retracted")
             continue
         detect = goal.get("detect_time")
         if detect is None:

@@ -73,6 +73,12 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
     if logbook.seen(saved, key):
         return None
     base = _base(row, key, moment)
+    if _from_retracted_goal(alert_log, row):
+        entry = {**base, "kind": "skip", "reason": "goal retracted", "status": "void"}
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
     try:
         built = intent.build(alert_log or {}, row, config["stake"])
     except ValueError as error:
@@ -148,6 +154,34 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         logbook.save(saved)
         return entry
     return _send(saved, base, built, key, venue)
+
+
+def _from_retracted_goal(alert_log, row) -> bool:
+    """True when this paper row is void, or its NHL goal was taken off the sheet.
+
+    Live and dry-run both stop here. No new order is opened.
+    """
+    if not isinstance(row, dict):
+        return False
+    if row.get("status") == "void":
+        return True
+    game_id = row.get("game_id")
+    event_id = row.get("event_id")
+    text = str(row.get("id") or row.get("paper_id") or "")
+    parts = [part for part in text.split(":") if part != ""]
+    if len(parts) in (2, 3) and parts[0].isdigit() and parts[-1].isdigit():
+        game_id = game_id if game_id is not None else parts[0]
+        event_id = event_id if event_id is not None else parts[-1]
+    if event_id is None:
+        return False
+    for goal in (alert_log or {}).get("goals") or []:
+        if str(goal.get("game_id")) != str(game_id):
+            continue
+        if str(goal.get("event_id")) != str(event_id):
+            continue
+        if goal.get("status") == "retracted":
+            return True
+    return False
 
 
 def _listed(config: dict, built: dict) -> bool:

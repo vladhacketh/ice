@@ -204,6 +204,19 @@ def _keeps_detection(row) -> bool:
     return row.get("detect_at") is not None or row.get("detect_time") is not None
 
 
+def _stick_status(latest_row, merged):
+    """A published retraction or void stays. A later snapshot must not reopen it."""
+    if not isinstance(latest_row, dict) or not isinstance(merged, dict):
+        return merged
+    if latest_row.get("status") not in ("retracted", "void"):
+        return merged
+    merged["status"] = latest_row["status"]
+    for field in ("retracted_at", "voided_at", "retract_reason"):
+        if latest_row.get(field) is not None:
+            merged[field] = copy.deepcopy(latest_row[field])
+    return merged
+
+
 def _merge_detection(latest_row, our_row):
     """Keep the published detection, prices, and fair. Fill only what was blank."""
     merged = copy.deepcopy(our_row)
@@ -215,7 +228,7 @@ def _merge_detection(latest_row, our_row):
     for field, value in latest_row.items():
         if field not in merged or merged.get(field) is None:
             merged[field] = copy.deepcopy(value)
-    return merged
+    return _stick_status(latest_row, merged)
 
 
 def union_rows(latest_rows, ours_rows):
@@ -240,7 +253,7 @@ def union_rows(latest_rows, ours_rows):
             if _keeps_detection(current) or _keeps_detection(row):
                 merged[index[key]] = _merge_detection(current, row)
             else:
-                merged[index[key]] = copy.deepcopy(row)
+                merged[index[key]] = _stick_status(current, copy.deepcopy(row))
         else:
             index[key] = len(merged)
             merged.append(copy.deepcopy(row))

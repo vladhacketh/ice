@@ -367,7 +367,9 @@ def _third_goals(log, game_id) -> list:
     for goal in log.get("goals") or []:
         if str(goal.get("game_id")) != str(game_id):
             continue
-        if not alert.regulation(goal) or goal.get("period") != 3 or goal.get("skip") == alert.RESTART_SKIP:
+        if goal.get("skip") == alert.RESTART_SKIP or goal.get("period") != 3:
+            continue
+        if not alert.regulation(goal) and not alert.withheld(goal):
             continue
         rows.append(goal)
     rows.sort(key=lambda goal: (
@@ -384,6 +386,8 @@ def _cancelled(goal, others, pbp=None) -> bool:
     moment = int(moment)
     for other in others:
         if str(other.get("event_id")) == str(goal.get("event_id")):
+            continue
+        if other.get("status") in ("retracted", "void"):
             continue
         other_moment = other.get("goal_time")
         if other_moment is None:
@@ -527,6 +531,12 @@ def _finish_goal(log, game, goal, others, now, final, pbp, opening, horn) -> boo
     seen = _seen(log, game["id"])
     if event in seen["goals"]:
         return True
+    import alert
+    # Not on the live sheet. Waiting here returned False and stopped
+    # every later goal. Third-period winner is stopped, so handled
+    # means the event id is remembered and no row is written.
+    if alert.withheld(goal):
+        return _write(log, game, P3_WINNER, event, None, _blank("goal retracted"), 3, event)
     moment = goal.get("goal_time")
     cancelled = _cancelled(goal, others, pbp)
     if moment is None:
