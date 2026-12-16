@@ -360,7 +360,7 @@ def _money(log, game, now, alert) -> None:
         period = goal.get("period") or 0
         if not 1 <= period <= 3:
             continue
-        if goal.get("skip") in ("not regulation", "no score on the play"):
+        if goal.get("skip") in ("not regulation", "no score on the play", alert.RESTART_SKIP):
             continue
         goals.append(goal)
         if goal.get("goal_time") is not None:
@@ -588,7 +588,7 @@ def _periods(log, game, now, alert) -> None:
     for goal in log.get("goals") or []:
         if str(goal.get("game_id")) != key:
             continue
-        if not alert.regulation(goal):
+        if not alert.regulation(goal) or goal.get("skip") == alert.RESTART_SKIP:
             continue
         if goal.get("period") not in (1, 2):
             continue
@@ -741,7 +741,7 @@ def _at_detection(log, game, now, alert) -> None:
     opening = paper_wave8._opening(log, key)
     goals = []
     for goal in log.get("goals") or []:
-        if str(goal.get("game_id")) != key or not alert.regulation(goal):
+        if str(goal.get("game_id")) != key or not alert.regulation(goal) or goal.get("skip") == alert.RESTART_SKIP:
             continue
         if goal.get("period") not in (1, 2):
             continue

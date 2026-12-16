@@ -1077,7 +1077,7 @@ def _one(log, game, now, multiplier, alert) -> bool:
             open_goals.append(goal)
         else:
             known_times.append(int(goal["goal_time"]))
-        if goal.get("skip") in ("not regulation", "no score on the play"):
+        if goal.get("skip") in ("not regulation", "no score on the play", alert.RESTART_SKIP):
             continue
         goals.append(goal)
 

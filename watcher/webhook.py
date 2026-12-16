@@ -657,13 +657,33 @@ def _period(goal):
         return None
 
 
+def _row_event(row) -> str:
+    """NHL event id on a strategy row. A whole token, never a substring of another id."""
+    if row.get("event_id") not in (None, ""):
+        return str(row.get("event_id"))
+    parts = [part for part in str(row.get("id") or "").split(":") if part != ""]
+    if len(parts) == 3:
+        return parts[-1]
+    return ""
+
+
+def _row_game(row) -> str:
+    if row.get("game_id") not in (None, ""):
+        return str(row.get("game_id"))
+    parts = [part for part in str(row.get("id") or "").split(":") if part != ""]
+    return parts[0] if parts else ""
+
+
 def _close(row, goal) -> bool:
+    """The row belongs to this goal's NHL event. detect_at is not an identity."""
     event_id = str(goal.get("event_id") or "")
-    if event_id and event_id in str(row.get("id") or ""):
-        return True
-    if goal.get("detect_at") and row.get("detect_at") == goal.get("detect_at"):
-        return True
-    return False
+    if not event_id or _row_event(row) != event_id:
+        return False
+    game_id = str(goal.get("game_id") or "")
+    row_game = _row_game(row)
+    if game_id and row_game and row_game != game_id:
+        return False
+    return True
 
 
 def _near_jump(row, goal) -> bool:
@@ -744,7 +764,40 @@ def _fast_pending(log, goal) -> bool:
     return bool(box.get("pending"))
 
 
+def _earlier_goal(goal, same) -> dict | None:
+    """The previous goal in this game by the goal clock, not by detect_at."""
+    wall = goal.get("goal_time")
+    if wall is None:
+        return None
+    best = None
+    best_wall = None
+    try:
+        current = int(wall)
+    except (TypeError, ValueError):
+        return None
+    for other in same or []:
+        if other is goal or str(other.get("event_id")) == str(goal.get("event_id")):
+            continue
+        other_wall = other.get("goal_time")
+        if other_wall is None:
+            continue
+        try:
+            stamp = int(other_wall)
+        except (TypeError, ValueError):
+            continue
+        if stamp >= current:
+            continue
+        if best is None or stamp > best_wall:
+            best = other
+            best_wall = stamp
+    return best
+
+
 def _scorer(goal, earlier) -> str | None:
+    """Who scored. The play names the club. The score is only a fallback."""
+    team = goal.get("team")
+    if team:
+        return str(team)
     try:
         home = int(goal.get("home_score"))
         away = int(goal.get("away_score"))
@@ -977,18 +1030,14 @@ def _emit_goals(log, now: float) -> None:
         detect = goal.get("detect_time")
         if detect is None or now < int(detect) + GOAL_WAIT:
             continue
+        if goal.get("skip") == "seen before restart":
+            _mark(log, _goal_key(goal))
+            continue
         key = _goal_key(goal)
         if not _mark(log, key):
             continue
-        earlier = None
         same = by_game.get(str(goal.get("game_id"))) or []
-        for other in same:
-            if other is goal:
-                continue
-            other_detect = other.get("detect_time") or 0
-            if other_detect <= detect and (earlier is None or other_detect > (earlier.get("detect_time") or 0)):
-                earlier = other
-        emit(goal_event(log, goal, earlier))
+        emit(goal_event(log, goal, _earlier_goal(goal, same)))
 
 
 def _emit_logged_errors(log) -> None:

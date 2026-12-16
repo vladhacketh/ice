@@ -133,6 +133,110 @@ def test_goal_payload():
     print("goal payload", len(raw), "bytes")
 
 
+def test_fair_and_team_follow_the_event_not_the_detect_time():
+    """CAR@CBJ event 364 shares a detect_at with event 134. It does not share a fair or a team."""
+    detect = "2026-12-16T00:42:25Z"
+    earlier = {
+        "game_id": 2026020541,
+        "event_id": 134,
+        "away": "CAR",
+        "home": "CBJ",
+        "home_score": 0,
+        "away_score": 2,
+        "detect_at": detect,
+        "detect_time": 1797381745,
+        "goal_time": 1797380353,
+        "period": 1,
+        "clock": "07:02",
+        "team": "CAR",
+    }
+    goal = {
+        "game_id": 2026020541,
+        "event_id": 364,
+        "away": "CAR",
+        "home": "CBJ",
+        "home_score": 1,
+        "away_score": 4,
+        "detect_at": detect,
+        "detect_time": 1797381745,
+        "goal_time": 1797381663,
+        "goal_at": "2026-12-16T00:41:03Z",
+        "delay_seconds": 82,
+        "period": 1,
+        "clock": "16:04",
+        "team": "CAR",
+        "skip": "no fill at the ask",
+        "polymarket_before": 0.09,
+        "prices_before": {"kalshi": 0.18, "polymarket": 0.09},
+    }
+    log = {
+        "goals": [earlier, goal],
+        "alerts": [],
+        "edges": [
+            {
+                "id": "2026020541:resting bid:134",
+                "game_id": 2026020541,
+                "strategy": "resting bid",
+                "detect_at": detect,
+                "fair": 0.0817,
+                "bet": False,
+                "reason": "not 8 cents under the model",
+            },
+            {
+                "id": "2026020541:resting bid:364",
+                "game_id": 2026020541,
+                "strategy": "resting bid",
+                "detect_at": detect,
+                "fair": 0.0282,
+                "bet": False,
+                "reason": "not 8 cents under the model",
+            },
+            {
+                "id": "2026020541:resting bid:34",
+                "game_id": 2026020541,
+                "strategy": "resting bid",
+                "detect_at": detect,
+                "fair": 0.5,
+                "bet": False,
+            },
+        ],
+        "fast_state": {},
+    }
+    bare = dict(goal)
+    bare.pop("team")
+    check("score delta picks the home club", webhook._scorer(bare, earlier) == "CBJ")
+    check("134 is not 364", webhook._close(log["edges"][0], goal) is False)
+    check("34 is not 134", webhook._close(log["edges"][2], earlier) is False)
+    check("364 matches its own row", webhook._close(log["edges"][1], goal) is True)
+    payload = webhook.goal_event(log, goal)
+    check("team is the play's club", payload["team"] == "CAR")
+    check("fair is this event", payload["fair"] == 0.0282)
+    check("lag stays on the goal", payload["lag_seconds"] == 82)
+
+
+def test_a_restart_goal_is_not_emitted():
+    now = 1_700_000_300
+    goal = {
+        "game_id": 1,
+        "event_id": 9,
+        "detect_time": now - 200,
+        "goal_time": now - 200 - 1027,
+        "skip": "seen before restart",
+        "away": "FLA",
+        "home": "BOS",
+    }
+    log = {"goals": [goal], "edges": [], "alerts": [], "fast_state": {}}
+    sent = []
+    real = webhook.emit
+    webhook.emit = lambda event: sent.append(event)
+    try:
+        webhook._emit_goals(log, now)
+    finally:
+        webhook.emit = real
+    check("no emit", sent == [])
+    check("marked", "goal:1:9" in log["webhook_sent"])
+
+
 def test_no_secret_does_not_post(monkey_urlopen):
     os.environ.pop("ICE_WEBHOOK_SECRET", None)
     os.environ["ICE_WEBHOOK_URL"] = "https://example.invalid/hook"
@@ -172,6 +276,8 @@ def main():
 
     webhook.urlopen = capture
     test_goal_payload()
+    test_fair_and_team_follow_the_event_not_the_detect_time()
+    test_a_restart_goal_is_not_emitted()
     test_no_secret_does_not_post(calls)
     webhook.urlopen = real
     test_bearer_header()

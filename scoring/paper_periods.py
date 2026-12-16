@@ -770,7 +770,7 @@ def advance(log: dict, games: list, now: float) -> None:
     joined = log.get("joined") or {}
     goals_by_game = defaultdict(list)
     for goal in log.get("goals") or []:
-        if not alert.regulation(goal):
+        if not alert.regulation(goal) or goal.get("skip") == alert.RESTART_SKIP:
             continue
         if goal.get("home_score") is None or goal.get("away_score") is None:
             continue
