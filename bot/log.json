@@ -1664,6 +1664,63 @@
       "size": 10,
       "stake": 5.0,
       "style": "taker"
+    },
+    {
+      "at": "2026-12-16T01:59:35Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020539:fast goal:period:1797386256",
+      "strategy": "fast goal",
+      "game": "NYR@NJD",
+      "game_id": 2026020539,
+      "market": "period",
+      "kind": "intent",
+      "venue": "kalshi",
+      "market_id": "KXNHL3P-26DEC15NYRNJ-NJ",
+      "side": "no",
+      "limit_price": 0.75,
+      "paper_price": 0.7534,
+      "size": 6,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T01:59:35Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020539:fast goal:period:1797386256",
+      "strategy": "fast goal",
+      "game": "NYR@NJD",
+      "game_id": 2026020539,
+      "market": "period",
+      "kind": "skip",
+      "reason": "would cross",
+      "status": "skip",
+      "order": {
+        "ticker": "KXNHL3P-26DEC15NYRNJ-NJ",
+        "client_order_id": "87b44fa5-6fe1-5b7c-9256-b3a0b7c6fdfd",
+        "side": "ask",
+        "count": "6.00",
+        "price": "0.2500",
+        "time_in_force": "good_till_canceled",
+        "self_trade_prevention_type": "taker_at_cross",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.73,
+        "best_ask": 0.75,
+        "bid_size": 1.0,
+        "ask_size": 6.0,
+        "size_at_limit": 6.0,
+        "likely_fill": false
+      },
+      "venue": "kalshi",
+      "market_id": "KXNHL3P-26DEC15NYRNJ-NJ",
+      "side": "no",
+      "limit_price": 0.75,
+      "paper_price": 0.7534,
+      "size": 6,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -1716,7 +1773,8 @@
     "2026020541:middle-visitor",
     "2026020536:fast goal:period:1797382124",
     "2026020545:rested-visitor",
-    "2026020545:middle-visitor"
+    "2026020545:middle-visitor",
+    "2026020539:fast goal:period:1797386256"
   ],
   "rest_seeded": true
 }
