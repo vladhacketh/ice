@@ -105,7 +105,7 @@ def test_config_starts_empty():
         "resting bid 6c", "price jump 4c", "meeting visitor", "resting bid",
     ])
     check("kalshi stays off the live list", "kalshi moneyline" not in config["allowlist"])
-    check("mode", config["mode"] == "dry-run")
+    check("mode", config["mode"] == "live")
     check("stake", config["stake"] == 5.0)
     check("loss", config["daily_loss_cap"] == 20)
     check("exposure", config["max_open_exposure"] == 50)
@@ -469,6 +469,7 @@ def test_risk_caps():
         "status": "settled",
     }]
     check("loss", risk.reject(built, book, _config(), now) == "daily loss cap")
+    check("stake", risk.reject(built, {"entries": [], "seen": []}, _config(stake=5), now) == "stake cap")
     book["entries"] = [{
         "kind": "dry-run",
         "status": "open",
@@ -483,7 +484,7 @@ def test_risk_caps():
     fast["strategy"] = "fast goal"
     book["entries"][0]["strategy"] = "fast goal"
     book["entries"][0]["market"] = "moneyline"
-    check("fast goal period", risk.reject(fast, book, _config(allowlist=["fast goal"]), now) is None)
+    check("fast goal period", risk.reject(fast, book, _config(allowlist=["fast goal"], stake=10), now) is None)
 
 
 def test_hook_cannot_break_the_watcher():
@@ -625,19 +626,24 @@ def test_geoblock_and_kalshi_live():
             raise route.Geoblocked("geoblock US-CA 1.2.3.4")
 
     geo = Geo()
+    notes = []
+    real_error = webhook.error
+    webhook.error = lambda where, message, game=None, book=None: notes.append((where, message, game))
     os.environ["BOT_ENABLED"] = "true"
     try:
         logged = run.handle(
             _log(),
-            _row(id="geo-live", market="geo"),
+            _row(id="geo-live", market="geo", away="NYR", home="NJD"),
             config=_config(mode="live"),
             now=datetime(2026, 12, 21, tzinfo=timezone.utc),
             venue=geo,
         )
     finally:
+        webhook.error = real_error
         os.environ.pop("BOT_ENABLED", None)
     check("geoblock logged", logged["reason"] == "geoblock US-CA 1.2.3.4")
     check("geoblock kind", logged["kind"] == "skip")
+    check("geoblock webhook", notes == [("geoblock", "geoblock US-CA 1.2.3.4", "NYR@NJD")])
 
 
 def main():
