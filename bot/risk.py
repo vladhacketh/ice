@@ -69,6 +69,12 @@ def reject(intent: dict, book: dict, config: dict, now: datetime, allowlist: boo
         return "open exposure cap"
     if already_ordered(book, intent.get("game_id"), intent.get("strategy") or "", intent.get("market") or ""):
         return "already ordered this game"
+    cap_stake = float(config.get("stake") if config.get("stake") is not None else 5)
+    if stake > cap_stake + 1e-9:
+        return "stake cap"
+    cost = intent.get("cost")
+    if cost is not None and float(cost) > cap_stake + 1e-9:
+        return "stake cap"
     return None
 
 

@@ -153,7 +153,7 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         logbook.mark(saved, key)
         logbook.save(saved)
         return entry
-    return _send(saved, base, built, key, venue)
+    return _send(saved, base, built, key, venue, config, moment)
 
 
 def _from_retracted_goal(alert_log, row) -> bool:
@@ -219,8 +219,23 @@ def _skip_reason(failure) -> str:
     return failure.__class__.__name__
 
 
-def _send(saved: dict, base: dict, built: dict, key: str, venue) -> dict:
-    """The only path that calls the venue. A failure is logged by its type."""
+def _note_geoblock(reason: str, game: str) -> None:
+    """Tell the webhook. A failure here does not change the skip."""
+    try:
+        import webhook
+
+        webhook.error("geoblock", reason, game or None)
+        webhook.flush(2)
+    except Exception:
+        print("geoblock webhook failed", flush=True)
+
+
+def _send(saved: dict, base: dict, built: dict, key: str, venue, config: dict, moment: datetime) -> dict:
+    """The only path that calls the venue. A failure is logged by its type.
+
+    The stake, the daily loss, and the open exposure are checked again
+    here, after the kill file, and the geoblock check is inside the order.
+    """
     if built.get("venue") != "polymarket":
         entry = {
             **base,
@@ -229,6 +244,25 @@ def _send(saved: dict, base: dict, built: dict, key: str, venue) -> dict:
             "status": "skipped",
             **_prices(built),
         }
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    if gate.kill_file():
+        entry = {
+            **base,
+            "kind": "stopped",
+            "reason": "kill switch is on",
+            "status": "stopped",
+            **_prices(built),
+        }
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
+    blocked = risk.reject(built, saved, config, moment, allowlist=True)
+    if blocked:
+        entry = {**base, "kind": "skip", "reason": blocked, "status": "skipped", **_prices(built)}
         logbook.add(saved, entry)
         logbook.mark(saved, key)
         logbook.save(saved)
@@ -251,7 +285,10 @@ def _send(saved: dict, base: dict, built: dict, key: str, venue) -> dict:
     try:
         result = book.place_order(built["order"])
     except Exception as failure:
-        entry = {**base, "kind": "skip", "reason": _skip_reason(failure), "status": "skipped"}
+        reason = _skip_reason(failure)
+        if isinstance(failure, books.route.Geoblocked):
+            _note_geoblock(reason, base.get("game") or "")
+        entry = {**base, "kind": "skip", "reason": reason, "status": "skipped"}
         logbook.add(saved, entry)
         logbook.mark(saved, key)
         logbook.save(saved)

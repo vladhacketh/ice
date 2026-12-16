@@ -2,7 +2,7 @@
 
 The bot places the same bets the paper rules already log. It does not decide the bet. When a paper row has `bet` set, the watcher hands that row to the bot.
 
-Dry-run is the normal state. It writes the order and reads the public price. It does not use the account and it does not send an order.
+`mode` in `config.json` is `live`. The watcher still writes a dry-run and does not send an order until the GitHub secret `BOT_ENABLED` is the word `true`.
 
 Live orders are Polymarket only. A Kalshi row can still be written in dry-run. A live run skips it and does not call Kalshi.
 
@@ -24,13 +24,13 @@ The live allowlist is resting bid 6c, price jump 4c, meeting visitor, and restin
 All of these have to be true:
 
 1. The strategy name is in `allowlist` in `bot/config.json`. The name has to match the paper row.
-2. Set `"mode"` to `live` in that same file.
-3. Set the GitHub secret `BOT_ENABLED` to the word `true`.
+2. `"mode"` is `live` in that file.
+3. Set the repository secret `BOT_ENABLED` to the word `true`. A repository variable does not count. Until that secret is exactly `true`, nothing is sent.
 4. Add the account secrets below.
 5. Make sure `bot/KILL` is not on the `ice-paper` branch.
-6. The order path is not geoblocked. Before it posts, the bot calls `https://polymarket.com/api/geoblock` from that same path and skips the bet when `blocked` is true. The log line names the country, region, and IP.
+6. The order path is not geoblocked. Before every order the bot calls `https://polymarket.com/api/geoblock` from that same path. When `blocked` is true it skips the bet and sends an error webhook. The log line names the country, region, and IP.
 
-Leave mode as `dry-run` until you mean to send orders.
+The $5 stake, the $20 daily loss, and the $50 open exposure are checked again in code immediately before that order.
 
 ## Account
 
@@ -64,13 +64,13 @@ Keep the Mac awake, plugged in, and on the VPN. Sleep or a VPN that leaves Ukrai
 
 From the runner's folder, `./run.sh` starts it in the foreground and Ctrl-C stops it. If it was installed as a service, `./svc.sh start` starts it and `./svc.sh stop` stops it.
 
-When a game is due and the Mac does not pick up the watcher, the run sends an error webhook and leaves the job queued. It does not move the job to a GitHub-hosted runner. At the start of the watcher, a blocked geoblock sends an error webhook as well. Each order still checks geoblock on its own and is skipped when `blocked` is true.
+When a game is due and the Mac does not pick up the watcher, the run sends an error webhook and leaves the job queued. It does not move the job to a GitHub-hosted runner. At the start of the watcher, a blocked geoblock sends an error webhook as well. Each order checks geoblock again, skips when `blocked` is true, and sends an error webhook.
 
 ## How to stop it
 
-Put an empty file named `KILL` in `bot/` on the `ice-paper` branch and push that branch. The next watcher run sees it and stops. No dry-run order is written after that, and no real order is sent.
+Turn live off by setting the secret `BOT_ENABLED` to `false`, or by putting an empty file named `KILL` in `bot/` on the `ice-paper` branch and pushing that branch. Either one stops the next order. The `KILL` file also stops the dry-run write. Deleting `KILL` does not by itself start live orders again.
 
-On your own machine, the same file at `bot/KILL` stops it. Deleting the file turns that switch off. `BOT_ENABLED` and `mode` still have to be set before a real order can go out.
+On your own machine, `bot/KILL` is the same stop. Removing that file leaves the secret in charge.
 
 ## Shadow
 
