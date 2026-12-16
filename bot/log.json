@@ -1795,8 +1795,7 @@
       "size": 5,
       "stake": 5.0,
       "style": "maker",
-      "status": "void",
-      "voided_at": "2026-12-16T02:27:18Z"
+      "status": "seen"
     },
     {
       "at": "2026-12-16T02:10:13Z",
@@ -1808,7 +1807,7 @@
       "market": "",
       "kind": "skip",
       "reason": "would cross",
-      "status": "void",
+      "status": "skip",
       "order": {
         "ticker": "KXNHLGAME-26DEC15NYRNJ-NJ",
         "client_order_id": "8cfcc9ab-75d0-524a-8d5e-be9a4ab754c9",
@@ -1834,8 +1833,64 @@
       "paper_price": 0.9047,
       "size": 5,
       "stake": 5.0,
+      "style": "maker"
+    },
+    {
+      "at": "2026-12-16T02:28:54Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020537:fast goal at confirm:period:1797387998",
+      "strategy": "fast goal at confirm",
+      "game": "CGY@BUF",
+      "game_id": 2026020537,
+      "market": "period",
+      "kind": "intent",
+      "venue": "kalshi",
+      "market_id": "KXNHL3P-26DEC15CGYBUF-BUF",
+      "side": "no",
+      "limit_price": 0.68,
+      "paper_price": 0.6874,
+      "size": 7,
+      "stake": 5.0,
       "style": "maker",
-      "voided_at": "2026-12-16T02:27:18Z"
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T02:28:54Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020537:fast goal at confirm:period:1797387998",
+      "strategy": "fast goal at confirm",
+      "game": "CGY@BUF",
+      "game_id": 2026020537,
+      "market": "period",
+      "kind": "skip",
+      "reason": "would cross",
+      "status": "skip",
+      "order": {
+        "ticker": "KXNHL3P-26DEC15CGYBUF-BUF",
+        "client_order_id": "8fa9bc14-a1b4-54f7-a3e1-96bdb5f14b6a",
+        "side": "ask",
+        "count": "7.00",
+        "price": "0.3200",
+        "time_in_force": "good_till_canceled",
+        "self_trade_prevention_type": "taker_at_cross",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.42,
+        "best_ask": 0.55,
+        "bid_size": 24.12,
+        "ask_size": 16.0,
+        "size_at_limit": 56.43,
+        "likely_fill": false
+      },
+      "venue": "kalshi",
+      "market_id": "KXNHL3P-26DEC15CGYBUF-BUF",
+      "side": "no",
+      "limit_price": 0.68,
+      "paper_price": 0.6874,
+      "size": 7,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -1891,7 +1946,8 @@
     "2026020545:middle-visitor",
     "2026020539:fast goal:period:1797386256",
     "2026020543:fast goal:moneyline:1797386577",
-    "2026020539:kalshi moneyline:853"
+    "2026020539:kalshi moneyline:853",
+    "2026020537:fast goal at confirm:period:1797387998"
   ],
   "rest_seeded": true
 }
