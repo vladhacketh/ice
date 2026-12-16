@@ -158,8 +158,73 @@ def row_identity(row):
     return ("raw", json.dumps(row, sort_keys=True, default=str))
 
 
+# Once a goal is published, a later snapshot must not replace these.
+# A restarted watcher re-detects the same NHL event and would otherwise
+# stamp a new detect_at, a long lag, and the prices it saw at restart.
+DETECTION_FIELDS = (
+    "detect_at",
+    "detect_time",
+    "detected_at",
+    "delay_seconds",
+    "action_at",
+    "goal_at",
+    "goal_time",
+    "clock",
+    "period",
+    "period_type",
+    "polymarket_before",
+    "polymarket_before_source",
+    "polymarket_before_reason",
+    "polymarket_after",
+    "polymarket_after_source",
+    "polymarket_after_reason",
+    "prices_before",
+    "fair",
+    "price",
+    "our_price",
+    "side",
+    "gap",
+    "fill_at_detection",
+    "kalshi",
+    "line_side",
+    "reason",
+    "skip",
+    "alert_id",
+    "home_score",
+    "away_score",
+)
+
+
+def _keeps_detection(row) -> bool:
+    """A goal, or a strategy row written for one goal."""
+    if not isinstance(row, dict):
+        return False
+    if row.get("event_id") is not None and row.get("game_id") is not None:
+        return True
+    return row.get("detect_at") is not None or row.get("detect_time") is not None
+
+
+def _merge_detection(latest_row, our_row):
+    """Keep the published detection, prices, and fair. Fill only what was blank."""
+    merged = copy.deepcopy(our_row)
+    if not isinstance(latest_row, dict):
+        return merged
+    for field in DETECTION_FIELDS:
+        if latest_row.get(field) is not None:
+            merged[field] = copy.deepcopy(latest_row[field])
+    for field, value in latest_row.items():
+        if field not in merged or merged.get(field) is None:
+            merged[field] = copy.deepcopy(value)
+    return merged
+
+
 def union_rows(latest_rows, ours_rows):
-    """Latest rows, then ours. The same identity is kept once, and ours wins."""
+    """Latest rows, then ours. One identity, one row.
+
+    A goal is the NHL event (game id + event id). Its published
+    detect_at, prices, and fair stay. A row that is not a goal still
+    lets ours replace the latest copy. A new identity is appended.
+    """
     merged = []
     index = {}
     for row in latest_rows or []:
@@ -171,7 +236,11 @@ def union_rows(latest_rows, ours_rows):
     for row in ours_rows or []:
         key = row_identity(row)
         if key in index:
-            merged[index[key]] = copy.deepcopy(row)
+            current = merged[index[key]]
+            if _keeps_detection(current) or _keeps_detection(row):
+                merged[index[key]] = _merge_detection(current, row)
+            else:
+                merged[index[key]] = copy.deepcopy(row)
         else:
             index[key] = len(merged)
             merged.append(copy.deepcopy(row))
@@ -193,8 +262,9 @@ def _union_scalars(latest_rows, ours_rows):
 def merge_tree(latest, ours):
     """Union two JSON values. A list of records matches on identity.
 
-    Ours wins when both sides have the same record. A record that is only
-    on the latest side stays. A retried merge of the same ours does not
+    A goal keeps the published detect_at, prices, and fair. Any other
+    record lets ours replace the latest copy. A record that is only on
+    the latest side stays. A retried merge of the same ours does not
     add a second copy.
     """
     if ours is None:

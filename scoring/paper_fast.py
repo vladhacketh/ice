@@ -261,7 +261,7 @@ def _goals(log, game_id) -> list:
     for goal in log.get("goals") or []:
         if str(goal.get("game_id")) != str(game_id):
             continue
-        if not alert.regulation(goal):
+        if not alert.regulation(goal) or goal.get("skip") == alert.RESTART_SKIP:
             continue
         rows.append(goal)
     rows.sort(key=lambda goal: (goal.get("goal_time") or goal.get("detect_time") or 0, str(goal.get("event_id"))))

@@ -291,7 +291,7 @@ def _goals(log: dict, game_id) -> list:
             continue
         if not alert.regulation(goal):
             continue
-        if goal.get("skip") in ("not regulation", "no score on the play"):
+        if goal.get("skip") in ("not regulation", "no score on the play", alert.RESTART_SKIP):
             continue
         rows.append(goal)
     rows.sort(key=lambda goal: (goal.get("detect_time") or 0, str(goal.get("event_id"))))

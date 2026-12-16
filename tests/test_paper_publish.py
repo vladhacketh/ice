@@ -107,6 +107,69 @@ def test_alerts_and_bot_rows_merge_without_loss_or_duplicates():
     check(bot_again["seen"] == ["fade-row", "uta-row"], "merging the bot log again duplicated a seen key")
 
 
+def test_a_replay_does_not_replace_a_goals_detection_or_fair():
+    """The restarted watcher saw CAR@CBJ 134 again at 00:42:25Z.
+
+    The published detection, the before prices, and the fair stay.
+    A team learned later can still fill a blank.
+    """
+    latest = {
+        "goals": [{
+            "game_id": 2026020541,
+            "event_id": 134,
+            "detect_at": "2026-12-16T00:20:16Z",
+            "detect_time": 1797380416,
+            "delay_seconds": 63,
+            "polymarket_before": 0.11,
+            "prices_before": {"kalshi": 0.11, "polymarket": 0.11},
+            "skip": "no fill at the ask",
+            "team": None,
+        }],
+        "edges": [{
+            "id": "2026020541:resting bid:134",
+            "game_id": 2026020541,
+            "strategy": "resting bid",
+            "detect_at": "2026-12-16T00:20:16Z",
+            "fair": 0.0817,
+            "reason": "not 8 cents under the model",
+        }],
+    }
+    ours = {
+        "goals": [{
+            "game_id": 2026020541,
+            "event_id": 134,
+            "detect_at": "2026-12-16T00:42:25Z",
+            "detect_time": 1797381745,
+            "delay_seconds": 1392,
+            "polymarket_before": 0.09,
+            "prices_before": {"kalshi": 0.18, "polymarket": 0.23},
+            "skip": "seen before restart",
+            "team": "CAR",
+        }],
+        "edges": [{
+            "id": "2026020541:resting bid:134",
+            "game_id": 2026020541,
+            "strategy": "resting bid",
+            "detect_at": "2026-12-16T00:42:25Z",
+            "fair": 0.0806,
+            "reason": "another goal within 2 minutes",
+        }],
+    }
+    merged = paper_merge.merge_tree(latest, ours)
+    goal = merged["goals"][0]
+    check(goal["detect_at"] == "2026-12-16T00:20:16Z", "a replay replaced detect_at")
+    check(goal["delay_seconds"] == 63, "a replay replaced the lag")
+    check(goal["polymarket_before"] == 0.11, "a replay replaced the Polymarket price")
+    check(goal["prices_before"]["kalshi"] == 0.11, "a replay replaced the Kalshi price")
+    check(goal["skip"] == "no fill at the ask", "a replay replaced the skip")
+    check(goal["team"] == "CAR", "a blank team was not filled")
+    edge = merged["edges"][0]
+    check(edge["fair"] == 0.0817, "a replay replaced the fair")
+    check(edge["detect_at"] == "2026-12-16T00:20:16Z", "a replay replaced the edge detect_at")
+    check(edge["reason"] == "not 8 cents under the model", "a replay replaced the edge reason")
+    check(len(merged["goals"]) == 1, "the replay duplicated the goal")
+
+
 def test_the_watch_step_publishes_during_the_run_and_commits_at_the_end():
     text = (_ice_root / ".github" / "workflows" / "goal-alert.yml").read_text(encoding="utf-8")
     check("python3 watcher/paper_publish.py --every 300" in text, "the watch step does not publish every five minutes")
@@ -250,6 +313,7 @@ def test_a_rejected_push_merges_onto_the_tip_that_moved():
 if __name__ == "__main__":
     test_a_retried_push_keeps_fade_rows_and_does_not_duplicate()
     test_alerts_and_bot_rows_merge_without_loss_or_duplicates()
+    test_a_replay_does_not_replace_a_goals_detection_or_fair()
     test_the_watch_step_publishes_during_the_run_and_commits_at_the_end()
     test_a_rejected_push_merges_onto_the_tip_that_moved()
     print("paper publish checks passed")

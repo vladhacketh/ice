@@ -154,18 +154,113 @@ def clock_seconds(text: str):
     return live.elapsed_seconds((text or "").strip())
 
 
+# A goal first noticed this long after it happened was already on the
+# board before this process started. It is not a new detection.
+RESTART_SECONDS = 180
+RESTART_SKIP = "seen before restart"
+
+
 def fresh_goals(already: list, goals: list, joined: bool):
     """Goals that appeared after we started watching.
 
     The first look at a live game only records what is already on the
     board. Those goals are not alerts, because we did not see them arrive.
+    Event ids are compared as text so a seeded int matches the feed.
     """
     ids = [goal["event_id"] for goal in goals]
     if not joined:
         return [], ids, True
-    known = set(already)
-    fresh = [goal for goal in goals if goal["event_id"] not in known]
+    known = {str(item) for item in already}
+    fresh = [goal for goal in goals if str(goal["event_id"]) not in known]
     return fresh, already + [goal["event_id"] for goal in fresh], True
+
+
+def _remember_event(seen: dict, game_id, event_id) -> None:
+    if game_id is None or event_id is None or event_id == "":
+        return
+    key = str(game_id)
+    ids = seen.setdefault(key, [])
+    if str(event_id) not in {str(item) for item in ids}:
+        ids.append(event_id)
+
+
+def _paper_event(text) -> tuple:
+    """game id and NHL event id from `game:event` or `game:strategy:event`.
+
+    A longer id, such as a fast-goal stamp, is not an event id.
+    """
+    parts = [part for part in str(text or "").split(":") if part != ""]
+    if len(parts) not in (2, 3) or not parts[0].isdigit() or not parts[-1].isdigit():
+        return None, None
+    return parts[0], parts[-1]
+
+
+def _bot_book():
+    """The bot log on disk. bot/ is not on the import path."""
+    raw = os.environ.get("BOT_LOG") or ""
+    file = Path(raw) if raw else Path(__file__).resolve().parents[1] / "bot" / "log.json"
+    if not file.is_file():
+        return None
+    try:
+        data = json.loads(file.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def seed_seen(log: dict, book=None) -> None:
+    """Mark goals this process already inherited, so a restart does not re-score them.
+
+    The paper log is the previous run. The bot log is the same games.
+    A goal id is the NHL event, not the time we happened to notice it.
+    """
+    seen = log.setdefault("seen", {})
+    for goal in log.get("goals") or []:
+        _remember_event(seen, goal.get("game_id"), goal.get("event_id"))
+    for alert in log.get("alerts") or []:
+        game_id, event_id = _paper_event(alert.get("id"))
+        _remember_event(seen, game_id or alert.get("game_id"), event_id)
+    for row in log.get("edges") or []:
+        game_id, event_id = _paper_event(row.get("id"))
+        _remember_event(seen, game_id or row.get("game_id"), event_id or row.get("event_id"))
+    for entry in (book or {}).get("entries") or []:
+        game_id, event_id = _paper_event(entry.get("paper_id"))
+        _remember_event(seen, game_id or entry.get("game_id"), event_id or entry.get("event_id"))
+    for key in (book or {}).get("seen") or []:
+        game_id, event_id = _paper_event(key)
+        _remember_event(seen, game_id, event_id)
+
+
+def replay_of_restart(goal: dict) -> bool:
+    """True when the first look is more than three minutes after the goal."""
+    detect = goal.get("detect_time")
+    wall = goal.get("goal_time")
+    if detect is None or wall is None:
+        return False
+    try:
+        return int(detect) - int(wall) > RESTART_SECONDS
+    except (TypeError, ValueError):
+        return False
+
+
+def mark_restart(goal: dict) -> bool:
+    """Log an old first look. Do not keep the late lag as a detection delay."""
+    if goal.get("skip") not in (None, RESTART_SKIP):
+        return False
+    if not replay_of_restart(goal):
+        return False
+    goal["skip"] = RESTART_SKIP
+    goal["delay_seconds"] = None
+    return True
+
+
+def drop_restart_pending(log: dict) -> None:
+    still = []
+    for goal in log.get("pending") or []:
+        if mark_restart(goal):
+            continue
+        still.append(goal)
+    log["pending"] = still
 
 
 def other_goal_in_window(goal: dict, others: list) -> bool:
@@ -311,9 +406,23 @@ def remember_wallclock(goal: dict, wall) -> bool:
         return False
     goal["goal_time"] = wall
     goal["goal_at"] = iso(wall)
-    if goal.get("detect_time") is not None:
+    if goal.get("detect_time") is not None and goal.get("skip") != RESTART_SKIP:
         goal["delay_seconds"] = delay_seconds(goal["detect_time"], wall)
+    mark_restart(goal)
     return True
+
+
+def scoring_team(payload: dict, play: dict):
+    """The club that scored this play, from eventOwnerTeamId. Not the score delta."""
+    details = (play or {}).get("details") or {}
+    owner = details.get("eventOwnerTeamId")
+    if owner is None:
+        return None
+    for side in ("homeTeam", "awayTeam"):
+        club = (payload or {}).get(side) or {}
+        if club.get("id") is not None and club.get("id") == owner:
+            return club.get("abbrev") or club.get("abbreviation")
+    return None
 
 
 def nhl_goals(payload: dict) -> list[dict]:
@@ -331,6 +440,7 @@ def nhl_goals(payload: dict) -> list[dict]:
             "situation": play.get("situationCode"),
             "home_score": details.get("homeScore"),
             "away_score": details.get("awayScore"),
+            "team": scoring_team(payload, play),
         })
     return rows
 
@@ -1028,6 +1138,7 @@ def _queue(log: dict, game: dict, goal: dict, detect: float) -> dict:
         "situation": goal.get("situation"),
         "home_score": goal.get("home_score"),
         "away_score": goal.get("away_score"),
+        "team": goal.get("team"),
         "alert_id": None,
         "skip": None,
     }
@@ -1235,9 +1346,15 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
         log["joined"][key] = iso(now)
         return
     info = _book(log, game, now)
+    queued = []
     for goal in fresh:
         record = _queue(log, game, goal, now)
         log["goals"].append(record)
+        queued.append(record)
+    _attach_clocks(log, info)
+    for record in queued:
+        if mark_restart(record):
+            continue
         try:
             import webhook
             webhook.remember_before(log, record)
@@ -1245,7 +1362,6 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
             pass
         if record["skip"] is None:
             log["pending"].append(record)
-    _attach_clocks(log, info)
 
 
 def _score(team: dict | None):
@@ -1424,6 +1540,8 @@ def _chain(started: float, budget: float, once: bool, chain: int, games: list, l
 def run() -> dict:
     """Poll the slate once, or through the window when a budget is set."""
     log = load_log()
+    seed_seen(log, _bot_book())
+    drop_restart_pending(log)
     once = os.environ.get("ALERT_ONCE", "") in ("1", "true", "True")
     budget = 0.0 if once else float(os.environ.get("ALERT_BUDGET_SECONDS", BUDGET_SECONDS))
     chain = int(os.environ.get("ALERT_CHAIN", "0") or 0)

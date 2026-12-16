@@ -333,6 +333,85 @@ def test_period_decide_posts_without_a_three_minute_quote():
     check(not cut.get("filled"), "a print after the horn still filled")
 
 
+def _play(event_id, owner, away, home, clock):
+    return {
+        "typeDescKey": "goal",
+        "eventId": event_id,
+        "periodDescriptor": {"number": 1, "periodType": "REG"},
+        "timeInPeriod": clock,
+        "situationCode": "1551",
+        "details": {"homeScore": home, "awayScore": away, "eventOwnerTeamId": owner},
+    }
+
+
+def test_the_scoring_team_comes_from_the_play():
+    payload = {
+        "homeTeam": {"id": 29, "abbrev": "CBJ"},
+        "awayTeam": {"id": 12, "abbrev": "CAR"},
+        "plays": [_play(364, 12, 4, 1, "16:04"), _play(378, 29, 4, 2, "17:57")],
+    }
+    goals = alert.nhl_goals(payload)
+    check(goals[0]["team"] == "CAR", "event 364 was not Carolina")
+    check(goals[1]["team"] == "CBJ", "event 378 was not Columbus")
+    check(goals[0]["event_id"] == 364, "the event id was dropped")
+
+
+def test_a_restart_seeds_seen_goals_and_does_not_score_an_old_one():
+    log = alert.blank_log()
+    log["goals"] = [{
+        "game_id": 2026020536,
+        "event_id": 181,
+        "detect_time": 1797380783,
+        "goal_time": 1797380718,
+        "delay_seconds": 65,
+        "skip": "no fill at the ask",
+    }]
+    log["edges"] = [{"id": "2026020541:resting bid:87", "game_id": 2026020541}]
+    book = {"entries": [{"paper_id": "2026020540:resting bid:190"}], "seen": ["2026020539:179"]}
+    alert.seed_seen(log, book)
+    check("181" in {str(item) for item in log["seen"]["2026020536"]}, "the paper goal was not seeded")
+    check("87" in {str(item) for item in log["seen"]["2026020541"]}, "the edge was not seeded")
+    check("190" in {str(item) for item in log["seen"]["2026020540"]}, "the bot row was not seeded")
+    check("179" in {str(item) for item in log["seen"]["2026020539"]}, "the bot seen key was not seeded")
+
+    now = 1_797_381_745
+    log["joined"]["2026020541"] = "earlier"
+    log["games"]["2026020541"] = {
+        "game_id": 2026020541,
+        "strength": 0.5,
+        "kalshi_opening": 0.4,
+        "poly_opening": 0.4,
+    }
+    game = {"id": 2026020541, "awayTeam": {"abbrev": "CAR"}, "homeTeam": {"abbrev": "CBJ"}, "gameState": "LIVE"}
+    payload = {
+        "homeTeam": {"id": 29, "abbrev": "CBJ"},
+        "awayTeam": {"id": 12, "abbrev": "CAR"},
+        "plays": [_play(134, 12, 2, 0, "07:02"), _play(378, 29, 4, 2, "17:57")],
+    }
+
+    def stamp(sheet, info):
+        for goal in sheet["goals"]:
+            if goal.get("event_id") == 134:
+                goal["goal_time"] = now - 1392
+            if goal.get("event_id") == 378:
+                goal["goal_time"] = now - 59
+
+    original = alert._attach_clocks
+    alert._attach_clocks = stamp
+    try:
+        alert.watch_game(log, game, now, payload)
+    finally:
+        alert._attach_clocks = original
+    by_event = {row["event_id"]: row for row in log["goals"] if row.get("game_id") == 2026020541}
+    check(by_event[134]["skip"] == "seen before restart", "the old goal was scored")
+    check(by_event[134]["delay_seconds"] is None, "the old goal kept a 1392s lag")
+    check(by_event[134]["team"] == "CAR", "the old goal lost its club")
+    check(134 not in [row.get("event_id") for row in log["pending"]], "the old goal was queued")
+    check(by_event[378]["skip"] is None, "a one-minute goal was treated as a replay")
+    check(378 in [row.get("event_id") for row in log["pending"]], "a one-minute goal was not queued")
+    check(sum(1 for row in log["goals"] if row.get("event_id") == 181) == 1, "the seeded goal was logged again")
+
+
 if __name__ == "__main__":
     test_sweep_fills_at_our_bid()
     test_fill_skips_the_signal_second()
@@ -346,4 +425,6 @@ if __name__ == "__main__":
     test_a_lingering_game_holds_the_chain_and_reloads()
     test_a_decided_or_far_book_is_not_a_period_fill()
     test_period_decide_posts_without_a_three_minute_quote()
+    test_the_scoring_team_comes_from_the_play()
+    test_a_restart_seeds_seen_goals_and_does_not_score_an_old_one()
     print("rule match checks passed")
