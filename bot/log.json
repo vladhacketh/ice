@@ -1777,6 +1777,63 @@
       "size": 7,
       "stake": 5.0,
       "style": "maker"
+    },
+    {
+      "at": "2026-12-16T02:10:13Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020539:kalshi moneyline:853",
+      "strategy": "kalshi moneyline",
+      "game": "NYR@NJD",
+      "game_id": 2026020539,
+      "market": "",
+      "kind": "intent",
+      "venue": "kalshi",
+      "market_id": "KXNHLGAME-26DEC15NYRNJ-NJ",
+      "side": "yes",
+      "limit_price": 0.9,
+      "paper_price": 0.9047,
+      "size": 5,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T02:10:13Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020539:kalshi moneyline:853",
+      "strategy": "kalshi moneyline",
+      "game": "NYR@NJD",
+      "game_id": 2026020539,
+      "market": "",
+      "kind": "skip",
+      "reason": "would cross",
+      "status": "skip",
+      "order": {
+        "ticker": "KXNHLGAME-26DEC15NYRNJ-NJ",
+        "client_order_id": "8cfcc9ab-75d0-524a-8d5e-be9a4ab754c9",
+        "side": "bid",
+        "count": "5.00",
+        "price": "0.9000",
+        "time_in_force": "good_till_canceled",
+        "self_trade_prevention_type": "taker_at_cross",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.83,
+        "best_ask": 0.84,
+        "bid_size": 2295.18,
+        "ask_size": 36532.23,
+        "size_at_limit": 94004.05,
+        "likely_fill": false
+      },
+      "venue": "kalshi",
+      "market_id": "KXNHLGAME-26DEC15NYRNJ-NJ",
+      "side": "yes",
+      "limit_price": 0.9,
+      "paper_price": 0.9047,
+      "size": 5,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -1831,7 +1888,8 @@
     "2026020545:rested-visitor",
     "2026020545:middle-visitor",
     "2026020539:fast goal:period:1797386256",
-    "2026020543:fast goal:moneyline:1797386577"
+    "2026020543:fast goal:moneyline:1797386577",
+    "2026020539:kalshi moneyline:853"
   ],
   "rest_seeded": true
 }
