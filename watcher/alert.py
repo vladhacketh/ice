@@ -47,6 +47,7 @@ import json
 import os
 import time
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 
 import cache
@@ -85,6 +86,15 @@ SEED = 6500
 # API can stamp a bucket on the puck minute after hours of silence.
 OPEN_NEAR = 30 * 60
 OPEN_RETRY = 30
+# History can go quiet while the book is still two-sided. A midpoint
+# from the public CLOB book fills that hole. The quote has to be taken
+# in the ten minutes before the drop, or in the minute after it, and
+# the spread has to be 3 cents or less.
+BOOK_BEFORE = 10 * 60
+BOOK_AFTER = 60
+BOOK_SPREAD = 0.03
+BOOK_SOURCE = "polymarket_book"
+CLOB = "https://clob.polymarket.com"
 
 LOG_PATH = cache.REPO_ROOT / os.environ.get("ALERT_LOG", "web/alerts.json")
 CHAIN_FLAG = os.environ.get("ALERT_CHAIN_FLAG", "/tmp/alert-continue")
@@ -682,6 +692,116 @@ def _due(info: dict, key: str, now: float, force: bool) -> bool:
     return True
 
 
+def _price_level(rows, pick):
+    """Best price on one side. The CLOB book is not sorted best-first."""
+    found = []
+    for row in rows or []:
+        raw = row.get("price") if isinstance(row, dict) else row
+        try:
+            found.append(float(raw))
+        except (TypeError, ValueError):
+            continue
+    if not found:
+        return None
+    return pick(found)
+
+
+def _fetch_book(token: str):
+    """Public CLOB book for one token. A miss is None. The watcher must not stall."""
+    url = f"{CLOB}/book?token_id={urllib.parse.quote(str(token))}"
+    request = urllib.request.Request(
+        url,
+        headers={"Accept": "application/json", "User-Agent": "ice-paper"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return None
+    if not isinstance(payload, dict) or payload.get("error"):
+        return None
+    return payload
+
+
+def _book_quote(payload) -> dict | None:
+    """Best bid, best ask, and the midpoint. None when either side is missing."""
+    if not isinstance(payload, dict):
+        return None
+    bid = _price_level(payload.get("bids"), max)
+    ask = _price_level(payload.get("asks"), min)
+    if bid is None or ask is None or ask < bid:
+        return None
+    return {
+        "bid": round(bid, 4),
+        "ask": round(ask, 4),
+        "mid": round((bid + ask) / 2.0, 4),
+        "spread": round(ask - bid, 4),
+    }
+
+
+def _read_book(token: str):
+    return _book_quote(_fetch_book(token))
+
+
+def _capture_one(info: dict, token_key: str, snap_key: str, now: float) -> None:
+    token = info.get(token_key)
+    if not token:
+        return
+    previous = info.get(snap_key) or {}
+    try:
+        prev_t = float(previous.get("t") or 0)
+    except (TypeError, ValueError):
+        prev_t = 0
+    if prev_t and now - prev_t < 15:
+        return
+    quote = _read_book(token)
+    if not quote:
+        return
+    info[snap_key] = {"t": int(now), "token": str(token), **quote}
+
+
+def _capture_book(info: dict, puck: int, now: float) -> None:
+    """Latest book inside the opening window, for the home token and the away token."""
+    if puck is None or now < puck - BOOK_BEFORE or now > puck + BOOK_AFTER:
+        return
+    _capture_one(info, "token", "book_snap", now)
+    _capture_one(info, "away_token", "away_snap", now)
+
+
+def _snap_mid(snap, puck) -> float | None:
+    """Midpoint of a stored book, when it was taken in the window and the spread is tight."""
+    if not isinstance(snap, dict) or puck is None:
+        return None
+    try:
+        stamp = int(snap.get("t"))
+        bid = float(snap.get("bid"))
+        ask = float(snap.get("ask"))
+        mid = float(snap.get("mid"))
+    except (TypeError, ValueError):
+        return None
+    if stamp < puck - BOOK_BEFORE or stamp > puck + BOOK_AFTER:
+        return None
+    if ask < bid or round(ask - bid, 4) > BOOK_SPREAD:
+        return None
+    if not _in_band(mid):
+        return None
+    return mid
+
+
+def _snap_price(info: dict, puck: int) -> float | None:
+    """Home midpoint. The away book is the complement when the home book is not usable."""
+    home = _snap_mid(info.get("book_snap"), puck)
+    if home is not None:
+        return home
+    away = _snap_mid(info.get("away_snap"), puck)
+    if away is None:
+        return None
+    home_mid = round(1.0 - away, 4)
+    if not _in_band(home_mid):
+        return None
+    return home_mid
+
+
 def _use_open(info: dict, price, source: str) -> None:
     info["opening"] = price
     info["opening_source"] = source
@@ -690,18 +810,24 @@ def _use_open(info: dict, price, source: str) -> None:
 
 
 def _fill_openings(info: dict, puck: int, now: float, force: bool) -> None:
-    """The 6-hour read missed. Try the day of history, then Kalshi, before a goal."""
-    if info.get("poly_opening") is None and info.get("token") and _due(info, "poly_try", now, force):
-        try:
-            points = _poly_fallback_points(info["token"], puck)
-        except RuntimeError:
-            points = []
-        price = _history_open(points, puck)
-        if price is not None:
-            info["poly_opening"] = price
-            _use_open(info, price, "polymarket")
-        else:
-            info["opening_reason"] = "no Polymarket price within 30 minutes of puck drop"
+    """The 6-hour read missed. Day of history, then the live book, then Kalshi."""
+    if info.get("poly_opening") is None and info.get("token"):
+        if _due(info, "poly_try", now, force):
+            try:
+                points = _poly_fallback_points(info["token"], puck)
+            except RuntimeError:
+                points = []
+            price = _history_open(points, puck)
+            if price is not None:
+                info["poly_opening"] = price
+                _use_open(info, price, "polymarket")
+            else:
+                info["opening_reason"] = "no Polymarket price within 30 minutes of puck drop"
+        if info.get("poly_opening") is None:
+            mid = _snap_price(info, puck)
+            if mid is not None:
+                info["poly_opening"] = mid
+                _use_open(info, mid, BOOK_SOURCE)
     if info.get("kalshi_opening") is None and info.get("ticker") and _due(info, "kalshi_try", now, force):
         try:
             price = _kalshi_open_price(info["ticker"], puck)
@@ -719,10 +845,12 @@ def _fill_openings(info: dict, puck: int, now: float, force: bool) -> None:
 def _book(log: dict, game: dict, now: float | None = None, force: bool = False) -> dict:
     """The market handles for one game. Fetched once, then reused.
 
-    The opening is the Polymarket price at puck drop. When that 6-hour
-    history has a hole, the day of history is read, and Kalshi's price
-    at the drop is used if Polymarket still has none. A goal needs the
-    strength before it is scored.
+    The opening is the Polymarket price at puck drop. A history print
+    within 30 minutes, with no hole longer than that in front of it,
+    wins. When history is empty or gappy, the live book midpoint is
+    used if it was taken in the ten minutes before the drop (or the
+    minute after) and the spread is 3 cents or less. Kalshi's price
+    at the drop is next. A goal needs the strength before it is scored.
     """
     if now is None:
         now = time.time()
@@ -769,6 +897,7 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
             info["taker_only"] = bool(schedule.get("takerOnly")) if market.get("feesEnabled") else False
     puck = start_of(game)
     if info.get("token") and info.get("poly_opening") is None and puck:
+        _capture_book(info, puck, now)
         points = paper._poly_points(info["token"], puck - 6 * 3600, puck + 60)
         price = _history_open(points, puck)
         if price is not None:
@@ -1105,7 +1234,7 @@ def watch_game(log: dict, game: dict, now: float, payload=None) -> None:
     if key not in log["joined"]:
         log["joined"][key] = iso(now)
         return
-    info = _book(log, game)
+    info = _book(log, game, now)
     for goal in fresh:
         record = _queue(log, game, goal, now)
         log["goals"].append(record)
@@ -1347,7 +1476,7 @@ def run() -> dict:
             polling = {game.get("id") for game in live_games}
             for game in watched:
                 if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
-                    info = _book(log, game)
+                    info = _book(log, game, now)
                     try:
                         import webhook
                         webhook.note_market(log, game, info)
