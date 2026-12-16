@@ -1357,7 +1357,7 @@
       "market": "",
       "kind": "dry-run",
       "reason": "dry-run",
-      "status": "open",
+      "status": "settled",
       "shadow": true,
       "order": {
         "token_id": "704602930647882154832593439888985988674807498894917522423074928917424898048",
@@ -1891,6 +1891,69 @@
       "size": 7,
       "stake": 5.0,
       "style": "maker"
+    },
+    {
+      "at": "2026-12-16T02:32:09Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020539:fast goal:moneyline:1797388189",
+      "strategy": "fast goal",
+      "game": "NYR@NJD",
+      "game_id": 2026020539,
+      "market": "moneyline",
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "785901598920228807779196602146303256457518131455328416234291780552541339648",
+      "side": "buy",
+      "limit_price": 0.9,
+      "paper_price": 0.9092,
+      "size": 5,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T02:32:09Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020539:fast goal:moneyline:1797388189",
+      "strategy": "fast goal",
+      "game": "NYR@NJD",
+      "game_id": 2026020539,
+      "market": "moneyline",
+      "kind": "skip",
+      "reason": "decided market",
+      "status": "skip",
+      "order": {
+        "token_id": "785901598920228807779196602146303256457518131455328416234291780552541339648",
+        "price": 0.9,
+        "size": 5.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.99,
+        "best_ask": null,
+        "bid_size": 34095.46,
+        "ask_size": 0.0,
+        "size_at_limit": 0,
+        "likely_fill": false
+      },
+      "venue": "polymarket",
+      "market_id": "785901598920228807779196602146303256457518131455328416234291780552541339648",
+      "side": "buy",
+      "limit_price": 0.9,
+      "paper_price": 0.9092,
+      "size": 5,
+      "stake": 5.0,
+      "style": "maker"
+    },
+    {
+      "at": "2026-12-16T02:36:10Z",
+      "kind": "fill",
+      "paper_id": "2026020541:meeting-visitor",
+      "profit": 1.89,
+      "day": "2026-12-16",
+      "status": "settled"
     }
   ],
   "seen": [
@@ -1947,7 +2010,8 @@
     "2026020539:fast goal:period:1797386256",
     "2026020543:fast goal:moneyline:1797386577",
     "2026020539:kalshi moneyline:853",
-    "2026020537:fast goal at confirm:period:1797387998"
+    "2026020537:fast goal at confirm:period:1797387998",
+    "2026020539:fast goal:moneyline:1797388189"
   ],
   "rest_seeded": true
 }
