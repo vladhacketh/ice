@@ -10,9 +10,13 @@ if (_ice_root / "icepath.py").is_file():
     import icepath  # noqa: F401
 
 import os
+import subprocess
 import sys
 
 import yaml
+
+import mac_runner
+import puck_path
 
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -83,6 +87,111 @@ def test_goal_alert_workflow():
     check(all("origin/main:watcher/webhook.py" in step["run"] for step in billing), "the billing note imports webhook from the log branch")
     check(all("sys.path.insert(0,\"backtest\")" not in step["run"] for step in billing), "the billing note still imports from the working tree")
     check(all("elapsed\" -ge 5" not in step["run"] and "elapsed\" -lt 5" not in step["run"] for step in billing), "a fast success is still called a billing kill")
+    triggers = set(doc["on"])
+    check("pull_request" not in triggers and "pull_request_target" not in triggers, "a pull request can start the watcher")
+    check(doc["on"]["push"]["branches"] == ["main", "watch-kick"], "the kick branch list changed")
+    check(gate["runs-on"] == "ubuntu-latest", "the gate left GitHub-hosted runners")
+    check(watch["runs-on"] == ["self-hosted", "ice-mac"], "the watcher can fall back to a GitHub-hosted runner")
+    check("ubuntu-latest" not in str(watch["runs-on"]), "the watcher still names ubuntu-latest")
+    allowed = "github.event_name == 'schedule'"
+    check(allowed in watch["if"] and "workflow_dispatch" in watch["if"] and "workflow_run" in watch["if"], "the watcher accepts an event that is not on the list")
+    check("pull_request" not in watch["if"], "the watcher if names a pull request")
+    check("refs/heads/main" in watch["if"], "a push of another branch can run the watcher")
+    guard = next(step for step in watch["steps"] if step.get("name") == "Accept only this repo on main")
+    check("vladhacketh/ice" in guard["run"] and "refs/heads/main" in guard["run"], "the Mac guard does not check the repo and ref")
+    check(not any(str(step.get("uses", "")).startswith("actions/setup-python") for step in watch["steps"]), "the Mac job uses setup-python")
+    check("apt-get" not in "\n".join(step.get("run") or "" for step in watch["steps"]), "the Mac job uses apt-get")
+    check("job_python.sh" in "\n".join(step.get("run") or "" for step in watch["steps"]), "the Mac job does not build a venv")
+    check("puck_path.py" in "\n".join(step.get("run") or "" for step in watch["steps"]), "puck drop does not check geoblock")
+    ready = doc["jobs"]["mac-ready"]
+    check(ready["runs-on"] == "ubuntu-latest", "the offline check runs on the Mac")
+    check("mac_runner.py" in ready["steps"][-1]["run"], "an offline Mac does not send a webhook")
+    check(watch["if"] == ready["if"], "the offline check runs when the watcher does not")
+    hand = next(step for step in gate["steps"] if step.get("name") == "Hand a kick branch to the Mac")
+    check("--ref main" in hand["run"] and "goal-alert.yml" in hand["run"], "a kick branch starts the watcher on itself")
+
+
+def _guard(script, repo, ref):
+    env = os.environ.copy()
+    env["GITHUB_REPOSITORY"] = repo
+    env["GITHUB_REF"] = ref
+    return subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True)
+
+
+def test_mac_guard_and_offline():
+    watch = load("goal-alert.yml")["jobs"]["watch"]
+    proof = load("polymarket-proof.yml")["jobs"]["proof"]
+    script = next(step for step in watch["steps"] if step.get("name") == "Accept only this repo on main")["run"]
+    other = next(step for step in proof["steps"] if step.get("name") == "Accept only this repo on main")["run"]
+    check(script == other, "the proof guard does not match the watcher guard")
+    check(_guard(script, "vladhacketh/ice", "refs/heads/main").returncode == 0, "main was refused")
+    check(_guard(script, "other/ice", "refs/heads/main").returncode != 0, "another repo was accepted")
+    check(_guard(script, "vladhacketh/ice", "refs/pull/1/merge").returncode != 0, "a pull request ref was accepted")
+    check(_guard(script, "vladhacketh/ice", "refs/heads/watch-kick").returncode != 0, "watch-kick was accepted on the Mac")
+    queued = {"jobs": [{"name": "watch", "status": "queued"}, {"name": "mac-ready", "status": "in_progress"}]}
+    started = {"jobs": [{"name": "watch", "status": "in_progress"}]}
+    check(mac_runner.watch_state(queued) == "queued", "a queued watcher looked started")
+    check(mac_runner.watch_state(started) == "started", "a started watcher looked queued")
+    check(mac_runner.watch_state({"jobs": []}) == "missing", "a missing watcher looked queued")
+    seen = []
+
+    def fetch():
+        seen.append(1)
+        return queued
+
+    state = mac_runner.wait_for_watch(fetch, attempts=2, pause=0, sleep=lambda _seconds: None)
+    check(state == "queued" and len(seen) == 2, "the offline wait did not retry")
+    seen.clear()
+
+    def fetch_started():
+        seen.append(1)
+        if len(seen) == 1:
+            return queued
+        return started
+
+    state = mac_runner.wait_for_watch(fetch_started, attempts=3, pause=0, sleep=lambda _seconds: None)
+    check(state == "started" and len(seen) == 2, "the wait did not stop once the Mac took the job")
+
+
+def test_puck_drop_geoblock():
+    class Clear:
+        def geoblock(self):
+            return {"blocked": False, "country": "UA", "region": "30", "ip": "1.2.3.4"}
+
+    class Blocked:
+        def geoblock(self):
+            return {"blocked": True, "country": "US", "region": "VA", "ip": "9.9.9.9"}
+
+    class Silent:
+        def geoblock(self):
+            raise RuntimeError("down")
+
+    check(puck_path.blocked_reason(Clear()) is None, "a clear path was blocked")
+    check(puck_path.blocked_reason(Blocked()) == "geoblock US-VA 9.9.9.9 at puck drop", "a block was not named")
+    check(puck_path.blocked_reason(Silent()) == "geoblock did not answer at puck drop", "a miss was ignored")
+    check(
+        puck_path.startup_reason({"POLYMARKET_RELAY_URL": "https://relay.example"}) == "relay url and token are both required",
+        "a half-set relay was accepted",
+    )
+
+
+def test_proof_workflow():
+    doc = load("polymarket-proof.yml")
+    triggers = set(doc["on"])
+    check(triggers == {"workflow_dispatch"}, "the proof job is not dispatch-only")
+    choice = doc["on"]["workflow_dispatch"]["inputs"]["runner"]
+    check(choice["default"] == "ice-mac", "the proof defaults off the Mac")
+    check(choice["options"] == ["ice-mac", "github"], "the proof runner choices changed")
+    proof = doc["jobs"]["proof"]
+    check("pull_request" not in proof["if"], "the proof if names a pull request")
+    check("workflow_dispatch" in proof["if"] and "refs/heads/main" in proof["if"], "the proof allowlist dropped an allowed event")
+    runs_on = proof["runs-on"]
+    check("ice-mac" in runs_on and "self-hosted" in runs_on and "ubuntu-latest" in runs_on, "the proof runner expression dropped a choice")
+    check("inputs.runner == 'github'" in runs_on, "github is the default proof runner")
+    setup = next(step for step in proof["steps"] if str(step.get("uses", "")).startswith("actions/setup-python"))
+    check(setup["if"] == "inputs.runner == 'github'", "setup-python runs on the Mac")
+    check("apt-get" not in "\n".join(step.get("run") or "" for step in proof["steps"]), "the proof job uses apt-get")
+    check("job_python.sh client" in "\n".join(step.get("run") or "" for step in proof["steps"]), "the proof job does not install the pinned client")
 
 
 def test_fade_workflow():
@@ -104,5 +213,8 @@ def test_fade_workflow():
 if __name__ == "__main__":
     test_chain_limit()
     test_goal_alert_workflow()
+    test_mac_guard_and_offline()
+    test_puck_drop_geoblock()
+    test_proof_workflow()
     test_fade_workflow()
     print("runner audit checks passed")

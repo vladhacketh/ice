@@ -36,7 +36,7 @@ Leave mode as `dry-run` until you mean to send orders.
 
 The account is a Polymarket Deposit Wallet, the kind created with email login after 4 May 2026. The signer is `POLYMARKET_PRIVATE_KEY`. The deposit wallet is `POLYMARKET_FUNDER` (`0xaa77b24f7734d89f237edd7d23689aeb873617e2`). The client is `polymarket-client` 0.24.0. It derives the CLOB API credentials from the private key when a live call starts. Orders use signature type 3. A relayer key is not used.
 
-GitHub's runners are in the United States, and Polymarket rejects orders from there. A free Cloudflare Worker (`bot/relay/`) was placed in Spain, Ireland, Sweden, and Switzerland. The isolate ran in Madrid, London, Stockholm, and Zurich, and each geoblock check still returned `blocked: true` for the same Cloudflare IPv6 in the US. Placement moves the isolate. It does not give the order a European address, so that worker is not the live path. Leave the two relay secrets unset. The bot then checks geoblock on the machine it is running on and skips the bet while that check says blocked. Set both secrets only for a relay whose own geoblock check returns `blocked: false`.
+The watcher that can send an order runs on the Mac, which is the order path. GitHub-hosted runners are in the United States, and the watch job does not fall back to one. Leave the two relay secrets unset unless a relay's own geoblock check returns `blocked: false`.
 
 ## Secrets
 
@@ -54,7 +54,17 @@ The proof job installs the client. A watch run installs it only when `BOT_ENABLE
 
 ## Proof
 
-`Polymarket account proof` is a `workflow_dispatch` job. It does not post an order and it does not turn live mode on. It prints the geoblock result from the order path, checks the signer and the funder, reads the available collateral, and signs a $1 limit order. Exit 2 means `POLYMARKET_PRIVATE_KEY` or `POLYMARKET_FUNDER` is missing. Exit 3 means those checks passed and the order path is geoblocked, so live orders would be refused.
+`Polymarket account proof` is a `workflow_dispatch` job. It does not post an order and it does not turn live mode on. The runner choice defaults to `ice-mac`. `github` runs the same checks on a GitHub-hosted machine. It prints the geoblock result from the order path, checks the signer and the funder, reads the available collateral, and signs a $1 limit order. Exit 2 means `POLYMARKET_PRIVATE_KEY` or `POLYMARKET_FUNDER` is missing. Exit 3 means those checks passed and the order path is geoblocked, so live orders would be refused.
+
+## Mac runner
+
+Live orders run on the MacBook Air. The self-hosted runner is named `vlad-macbook-air`. Its labels are `self-hosted`, `macOS`, `ARM64`, and `ice-mac`. The watch job asks for `self-hosted` and `ice-mac`.
+
+Keep the Mac awake, plugged in, and on the VPN. Sleep or a VPN that leaves Ukraine makes the geoblock check fail, and the bot skips the order.
+
+From the runner's folder, `./run.sh` starts it in the foreground and Ctrl-C stops it. If it was installed as a service, `./svc.sh start` starts it and `./svc.sh stop` stops it.
+
+When a game is due and the Mac does not pick up the watcher, the run sends an error webhook and leaves the job queued. It does not move the job to a GitHub-hosted runner. At the start of the watcher, a blocked geoblock sends an error webhook as well. Each order still checks geoblock on its own and is skipped when `blocked` is true.
 
 ## How to stop it
 
