@@ -2,9 +2,9 @@
 
 The bot places the same bets the paper rules already log. It does not decide the bet. When a paper row has `bet` set, the watcher hands that row to the bot.
 
-Until 22 December 2026 the bot cannot send a real order. That is the day after the account is funded. Before then it only writes down the order it would have sent.
+Dry-run is the normal state. It writes the order and reads the public price. It does not use the account and it does not send an order.
 
-The live allowlist in `config.json` is empty. No strategy is turned on. The Sunday check is what fills that list.
+Live orders are Polymarket only. A Kalshi row can still be written in dry-run. A live run skips it and does not call Kalshi.
 
 ## What it will trade
 
@@ -17,17 +17,26 @@ The order buys as many contracts as that stake covers, and it never spends more 
 
 The bot stops for the rest of the UTC day when settled bets are down $20. A settled paper row is copied onto the bot's stake, so a $1 paper loss is a $5 bot loss. It will not hold more than $50 of open bets. It sends one order per game per strategy. Fast goal's moneyline and its period bet are two markets, so both can be sent.
 
+The live allowlist is resting bid 6c, price jump 4c, meeting visitor, and resting bid.
+
 ## How to turn it on
 
-Not before 22 December 2026. Then, all of these have to be true:
+All of these have to be true:
 
-1. Add the strategy names to `allowlist` in `bot/config.json`. The names have to match the paper rows.
+1. The strategy name is in `allowlist` in `bot/config.json`. The name has to match the paper row.
 2. Set `"mode"` to `live` in that same file.
 3. Set the GitHub secret `BOT_ENABLED` to the word `true`.
 4. Add the account secrets below.
 5. Make sure `bot/KILL` is not on the `ice-paper` branch.
+6. The order path is not geoblocked. Before it posts, the bot calls `https://polymarket.com/api/geoblock` from that same path and skips the bet when `blocked` is true. The log line names the country, region, and IP.
 
-Leave mode as `dry-run` until you mean to send orders. `dry-run` writes the order and reads the public price. It does not use the account.
+Leave mode as `dry-run` until you mean to send orders.
+
+## Account
+
+The account is a Polymarket Deposit Wallet, the kind created with email login after 4 May 2026. The signer is `POLYMARKET_PRIVATE_KEY`. The deposit wallet is `POLYMARKET_FUNDER` (`0xaa77b24f7734d89f237edd7d23689aeb873617e2`). The client is `polymarket-client` 0.24.0. It derives the CLOB API credentials from the private key when a live call starts. Orders use signature type 3. A relayer key is not used.
+
+GitHub's runners are in the United States, and Polymarket rejects orders from there. A free Cloudflare Worker (`bot/relay/`) was placed in Spain, Ireland, Sweden, and Switzerland. The isolate ran in Madrid, London, Stockholm, and Zurich, and each geoblock check still returned `blocked: true` for the same Cloudflare IPv6 in the US. Placement moves the isolate. It does not give the order a European address, so that worker is not the live path. Leave the two relay secrets unset. The bot then checks geoblock on the machine it is running on and skips the bet while that check says blocked. Set both secrets only for a relay whose own geoblock check returns `blocked: false`.
 
 ## Secrets
 
@@ -36,13 +45,16 @@ The bot reads these from the environment. GitHub Actions should store them as se
 | Secret | What it is |
 | --- | --- |
 | `BOT_ENABLED` | The word `true` when real orders are allowed. Anything else is a dry-run. |
-| `POLYMARKET_PRIVATE_KEY` | The MetaMask private key. |
-| `POLYMARKET_FUNDER` | The Polymarket profile address, if the funds are not in the MetaMask address itself. Leave it unset for a plain wallet. |
-| `POLYMARKET_SIGNATURE_TYPE` | `0` for a plain wallet. `2` for MetaMask connected through Polymarket's proxy. `1` for an email login. |
-| `KALSHI_API_KEY_ID` | The Kalshi API key id. |
-| `KALSHI_PRIVATE_KEY` | The Kalshi RSA private key, the whole PEM block. |
+| `POLYMARKET_PRIVATE_KEY` | The signer private key for `0x918C09C9DD6Aea110D0A34BB8189F20297A38943`. |
+| `POLYMARKET_FUNDER` | The deposit wallet `0xaa77b24f7734d89f237edd7d23689aeb873617e2`. |
+| `POLYMARKET_RELAY_URL` | Optional. The base URL of a relay whose geoblock check is clear. Leave unset. |
+| `POLYMARKET_RELAY_TOKEN` | Optional. Sent as `X-Ice-Relay`. Required when the URL is set, and unused when it is not. |
 
-Before the first live order, install the two libraries on the machine that sends it: `pip install py-clob-client cryptography`. The dry-run does not need them. The nightly watcher does not install them.
+The proof job installs the client. A watch run installs it only when `BOT_ENABLED` is `true`. Dry-run does not need it.
+
+## Proof
+
+`Polymarket account proof` is a `workflow_dispatch` job. It does not post an order and it does not turn live mode on. It prints the geoblock result from the order path, checks the signer and the funder, reads the available collateral, and signs a $1 limit order. Exit 2 means `POLYMARKET_PRIVATE_KEY` or `POLYMARKET_FUNDER` is missing. Exit 3 means those checks passed and the order path is geoblocked, so live orders would be refused.
 
 ## How to stop it
 

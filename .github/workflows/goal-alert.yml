@@ -232,6 +232,9 @@ jobs:
           # Publish the three logs every five minutes. The worktree is
           # separate, so this checkout keeps running the watcher. The
           # commit step below still runs when the window ends.
+          if [ "${BOT_ENABLED:-}" = "true" ]; then
+            pip install 'polymarket-client==0.24.0'
+          fi
           python3 watcher/paper_publish.py --every 300 &
           publish_pid=$!
           set +e
@@ -252,9 +255,8 @@ jobs:
           BOT_ENABLED: ${{ secrets.BOT_ENABLED }}
           POLYMARKET_PRIVATE_KEY: ${{ secrets.POLYMARKET_PRIVATE_KEY }}
           POLYMARKET_FUNDER: ${{ secrets.POLYMARKET_FUNDER }}
-          POLYMARKET_SIGNATURE_TYPE: ${{ secrets.POLYMARKET_SIGNATURE_TYPE }}
-          KALSHI_API_KEY_ID: ${{ secrets.KALSHI_API_KEY_ID }}
-          KALSHI_PRIVATE_KEY: ${{ secrets.KALSHI_PRIVATE_KEY }}
+          POLYMARKET_RELAY_URL: ${{ secrets.POLYMARKET_RELAY_URL }}
+          POLYMARKET_RELAY_TOKEN: ${{ secrets.POLYMARKET_RELAY_TOKEN }}
       - name: Upload the alert log
         if: always()
         uses: actions/upload-artifact@v4

@@ -17,7 +17,9 @@ import bot.gate as gate
 import bot.hook as hook
 import bot.intent as intent
 import bot.logbook as logbook
+import bot.prove as prove
 import bot.risk as risk
+import bot.route as route
 import bot.run as run
 import bot.shadow as shadow
 import webhook
@@ -100,8 +102,9 @@ def _use(directory):
 def test_config_starts_empty():
     config = run.load_config()
     check("allowlist", config["allowlist"] == [
-        "resting bid 6c", "kalshi moneyline", "price jump 4c", "meeting visitor", "resting bid",
+        "resting bid 6c", "price jump 4c", "meeting visitor", "resting bid",
     ])
+    check("kalshi stays off the live list", "kalshi moneyline" not in config["allowlist"])
     check("mode", config["mode"] == "dry-run")
     check("stake", config["stake"] == 5.0)
     check("loss", config["daily_loss_cap"] == 20)
@@ -176,7 +179,9 @@ def test_kill_switch():
         now=datetime(2026, 12, 21, 23, 0, tzinfo=timezone.utc),
         venue=spy,
     )
-    check("before the 22nd", early["kind"] == "dry-run")
+    check("date does not block", early["kind"] == "live")
+    check("date sent", spy.calls == ["balance", "place_order"])
+    spy.calls.clear()
     os.environ.pop("BOT_ENABLED", None)
     off = run.handle(
         _log(),
@@ -492,8 +497,147 @@ def test_hook_cannot_break_the_watcher():
         webhook._hand_bot_rest({"edges": []})
     finally:
         hook.on_paper_bet = original
-    check("gate file", gate.LIVE_START == "2026-12-22")
+    os.environ["BOT_ENABLED"] = "true"
+    check(
+        "no date gate",
+        gate.live_on({"mode": "live"}, datetime(2026, 1, 1, tzinfo=timezone.utc)) is True,
+    )
+    os.environ.pop("BOT_ENABLED", None)
     check("log still a log", isinstance(logbook.load(), dict))
+
+
+class _Body:
+    def __init__(self, raw):
+        self.raw = raw
+
+    def read(self):
+        return self.raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+
+def test_geoblock_and_kalshi_live():
+    direct = route.OrderRoute()
+    check("direct geoblock", direct.geoblock_url() == "https://polymarket.com/api/geoblock")
+    relay = route.OrderRoute("https://relay.example", "test-token")
+    seen = {}
+
+    def opener(request, timeout):
+        del timeout
+        seen["url"] = request.full_url
+        seen["token"] = request.get_header("X-ice-relay")
+        return _Body(b'{"blocked": false, "ip": "1.1.1.1", "country": "ES", "region": "MD"}')
+
+    relay._opener = opener
+    cleared = relay.require_clear()
+    check("relay url", seen["url"] == "https://relay.example/geoblock")
+    check("relay token", seen["token"] == "test-token")
+    check("clear", cleared["country"] == "ES")
+
+    def blocked_opener(request, timeout):
+        del request, timeout
+        return _Body(b'{"blocked": true, "ip": "9.9.9.9", "country": "US", "region": "CA"}')
+
+    blocked = route.OrderRoute(opener=blocked_opener)
+    try:
+        blocked.require_clear()
+        raise SystemExit("a blocked path was allowed")
+    except route.Geoblocked as error:
+        check("blocked why", str(error) == "geoblock US-CA 9.9.9.9")
+
+    def silent(request, timeout):
+        del request, timeout
+        raise TimeoutError("slow")
+
+    try:
+        route.OrderRoute(opener=silent).require_clear()
+        raise SystemExit("a failed geoblock was allowed")
+    except route.Geoblocked as error:
+        check("geoblock miss", str(error) == "geoblock did not answer")
+
+    try:
+        route.OrderRoute.from_env({"POLYMARKET_RELAY_URL": "https://relay.example"})
+        raise SystemExit("a half-set relay was allowed")
+    except RuntimeError as error:
+        check("relay pair", str(error) == "relay url and token are both required")
+
+    class Stopped(books.PolymarketBook):
+        def _client(self):
+            raise AssertionError("client was built")
+
+    try:
+        Stopped().place_order(
+            {"token_id": "t", "price": 0.5, "size": 2},
+            order_route=route.OrderRoute(opener=blocked_opener),
+        )
+        raise SystemExit("blocked place_order continued")
+    except route.Geoblocked as error:
+        check("place stopped", "US-CA" in str(error))
+
+    try:
+        books.KalshiBook().place_order({})
+        raise SystemExit("kalshi order was allowed")
+    except RuntimeError as error:
+        check("kalshi method", str(error) == "kalshi is not live")
+
+    url = books.positions_url("0xaa77b24f7734d89f237edd7d23689aeb873617e2")
+    check("positions v2", url.startswith("https://data-api.polymarket.com/v2/positions?"))
+    check("positions user", "user=0xaa77b24f7734d89f237edd7d23689aeb873617e2" in url)
+    rows = books.position_rows({
+        "data": [{"token_id": "tok", "current_size": 3, "size": 9}],
+    })
+    check("position token", rows == [{"token_id": "tok", "size": 3}])
+    check(
+        "secret names",
+        prove.missing(prove.ACCOUNT_SECRETS, {}) == list(prove.ACCOUNT_SECRETS),
+    )
+
+    spy = Spy()
+    os.environ["BOT_ENABLED"] = "true"
+    try:
+        refused = run.handle(
+            _log(),
+            _row(
+                id="kalshi-live",
+                strategy="kalshi moneyline",
+                side="yes",
+                ticker="KXNHL-TEST",
+                our_price=0.40,
+                price=0.40,
+                market="ml",
+            ),
+            config=_config(mode="live", allowlist=["kalshi moneyline"]),
+            now=datetime(2026, 12, 21, tzinfo=timezone.utc),
+            venue=spy,
+        )
+    finally:
+        os.environ.pop("BOT_ENABLED", None)
+    check("kalshi live skip", refused["reason"] == "kalshi is not live")
+    check("kalshi live did not send", spy.calls == [])
+
+    class Geo(Spy):
+        def place_order(self, order):
+            self.calls.append("place_order")
+            raise route.Geoblocked("geoblock US-CA 1.2.3.4")
+
+    geo = Geo()
+    os.environ["BOT_ENABLED"] = "true"
+    try:
+        logged = run.handle(
+            _log(),
+            _row(id="geo-live", market="geo"),
+            config=_config(mode="live"),
+            now=datetime(2026, 12, 21, tzinfo=timezone.utc),
+            venue=geo,
+        )
+    finally:
+        os.environ.pop("BOT_ENABLED", None)
+    check("geoblock logged", logged["reason"] == "geoblock US-CA 1.2.3.4")
+    check("geoblock kind", logged["kind"] == "skip")
 
 
 def main():
@@ -511,6 +655,7 @@ def main():
     test_allowlist()
     test_risk_caps()
     test_hook_cannot_break_the_watcher()
+    test_geoblock_and_kalshi_live()
     print("bot checks passed")
 
 

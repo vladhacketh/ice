@@ -212,13 +212,32 @@ def _prices(built: dict) -> dict:
     }
 
 
+def _skip_reason(failure) -> str:
+    """Geoblock and a rejected order keep the reason. Anything else is the type."""
+    if isinstance(failure, (books.route.Geoblocked, books.route.OrderRejected)):
+        return str(failure)
+    return failure.__class__.__name__
+
+
 def _send(saved: dict, base: dict, built: dict, key: str, venue) -> dict:
     """The only path that calls the venue. A failure is logged by its type."""
+    if built.get("venue") != "polymarket":
+        entry = {
+            **base,
+            "kind": "skip",
+            "reason": "kalshi is not live",
+            "status": "skipped",
+            **_prices(built),
+        }
+        logbook.add(saved, entry)
+        logbook.mark(saved, key)
+        logbook.save(saved)
+        return entry
     book = venue if venue is not None else books.open_book(built["venue"])
     try:
         cash = book.balance()
     except Exception as failure:
-        entry = {**base, "kind": "skip", "reason": failure.__class__.__name__, "status": "skipped"}
+        entry = {**base, "kind": "skip", "reason": _skip_reason(failure), "status": "skipped"}
         logbook.add(saved, entry)
         logbook.mark(saved, key)
         logbook.save(saved)
@@ -232,7 +251,7 @@ def _send(saved: dict, base: dict, built: dict, key: str, venue) -> dict:
     try:
         result = book.place_order(built["order"])
     except Exception as failure:
-        entry = {**base, "kind": "skip", "reason": failure.__class__.__name__, "status": "skipped"}
+        entry = {**base, "kind": "skip", "reason": _skip_reason(failure), "status": "skipped"}
         logbook.add(saved, entry)
         logbook.mark(saved, key)
         logbook.save(saved)
