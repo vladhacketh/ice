@@ -15114,7 +15114,7 @@
       "away_score": 2,
       "team": "PIT",
       "alert_id": null,
-      "skip": null,
+      "skip": "no fill at the ask",
       "prices_before": {
         "kalshi": 0.99,
         "polymarket": 0.999
@@ -15124,6 +15124,72 @@
         "after": 1797389420
       },
       "polymarket_before": 0.999,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.9995,
+      "polymarket_after_source": "mid"
+    },
+    {
+      "game_id": 2026020536,
+      "event_id": 1133,
+      "away": "FLA",
+      "home": "BOS",
+      "date": "2026-12-15",
+      "detect_time": 1797389471,
+      "detect_at": "2026-12-16T02:51:11Z",
+      "goal_time": 1797389390,
+      "goal_at": "2026-12-16T02:49:50Z",
+      "delay_seconds": 81,
+      "period": 4,
+      "period_type": "OT",
+      "clock": "04:57",
+      "situation": "1331",
+      "home_score": 4,
+      "away_score": 3,
+      "team": "BOS",
+      "alert_id": null,
+      "skip": "not regulation",
+      "prices_before": {
+        "kalshi": 0.99,
+        "polymarket": 0.5
+      },
+      "polymarket_capture": {
+        "before": 1797389504,
+        "after": 1797389552
+      },
+      "polymarket_before": 0.5,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.9995,
+      "polymarket_after_source": "mid"
+    },
+    {
+      "game_id": 2026020537,
+      "event_id": 1178,
+      "away": "CGY",
+      "home": "BUF",
+      "date": "2026-12-15",
+      "detect_time": 1797389528,
+      "detect_at": "2026-12-16T02:52:08Z",
+      "goal_time": 1797389443,
+      "goal_at": "2026-12-16T02:50:43Z",
+      "delay_seconds": 85,
+      "period": 4,
+      "period_type": "OT",
+      "clock": "03:04",
+      "situation": "1331",
+      "home_score": 4,
+      "away_score": 3,
+      "team": "BUF",
+      "alert_id": null,
+      "skip": "not regulation",
+      "prices_before": {
+        "kalshi": 0.99,
+        "polymarket": 0.522
+      },
+      "polymarket_capture": {
+        "before": 1797389552,
+        "after": 1797389595
+      },
+      "polymarket_before": 0.522,
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.9995,
       "polymarket_after_source": "mid"
@@ -16544,7 +16610,8 @@
       1004,
       1054,
       1093,
-      1148
+      1148,
+      1178
     ],
     "2026020536": [
       69,
@@ -16552,7 +16619,8 @@
       421,
       780,
       857,
-      948
+      948,
+      1133
     ],
     "2026020539": [
       169,
@@ -18196,7 +18264,7 @@
       "taker_only": true,
       "ticker": "KXNHLGAME-26DEC14UTACOL-COL",
       "espn_id": "401892929",
-      "poly_try": 1797389465.7193823,
+      "poly_try": 1797389760.0200846,
       "kalshi_try": 1797311188.4350376,
       "kalshi_opening": 0.6,
       "opening": 0.6,
@@ -18507,7 +18575,10 @@
     "2026020534": 1797309869.576865,
     "2026020535": 1797313096.0689843,
     "2026020539": 1797388303.3928025,
-    "2026020541": 1797388545.0745957
+    "2026020541": 1797388545.0745957,
+    "2026020536": 1797389471.679921,
+    "2026020537": 1797389528.9480348,
+    "2026020540": 1797389552.3535104
   },
   "runs": [
     {
@@ -20765,8 +20836,8 @@
     "roi": null,
     "roi_low": null,
     "roi_high": null,
-    "avg_detection_delay": 55.9,
-    "goals_seen": 589
+    "avg_detection_delay": 56.0,
+    "goals_seen": 591
   },
   "edges": [
     {
@@ -212703,9 +212774,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": true,
+      "profit": 0.5158,
       "replay": false,
       "venue": "kalshi",
       "fill_model": "bid",
@@ -212715,7 +212786,9 @@
       "price_5m_checked": true,
       "price_close": 0.98,
       "clv": 0.3203,
-      "price_close_checked": true
+      "price_close_checked": true,
+      "period_home": 1,
+      "period_away": 0
     },
     {
       "id": "2026020537:fast goal at confirm:period:1797380331",
@@ -212931,9 +213004,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": true,
+      "profit": 0.5279,
       "replay": false,
       "venue": "polymarket",
       "fill_model": "bid",
@@ -212943,7 +213016,9 @@
       "price_5m_checked": true,
       "price_close": 0.5089,
       "clv": -0.1456,
-      "price_close_checked": true
+      "price_close_checked": true,
+      "home_goals": 4,
+      "away_goals": 3
     },
     {
       "id": "2026020537:fast goal at confirm:moneyline:1797380331",
@@ -215369,9 +215444,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": true,
+      "profit": 0.1368,
       "replay": false,
       "venue": "kalshi",
       "fill_model": "bid",
@@ -215381,7 +215456,9 @@
       "price_close_checked": true,
       "price_5m": 0.99,
       "clv_5m": 0.1103,
-      "price_5m_checked": true
+      "price_5m_checked": true,
+      "period_home": 1,
+      "period_away": 2
     },
     {
       "strategy": "intermission",
@@ -224687,9 +224764,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": true,
+      "profit": 0.4548,
       "replay": false,
       "venue": "kalshi",
       "fill_model": "bid",
@@ -224699,7 +224776,9 @@
       "price_5m_checked": true,
       "price_close": 0.99,
       "clv": 0.3026,
-      "price_close_checked": true
+      "price_close_checked": true,
+      "period_home": 1,
+      "period_away": 3
     },
     {
       "id": "2026020536:fast goal:moneyline:1797388008",
@@ -227456,9 +227535,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": false,
+      "profit": -1.0,
       "replay": false,
       "venue": "polymarket",
       "fill_model": "bid",
@@ -227468,7 +227547,9 @@
       "price_close_checked": true,
       "price_5m": 0.479,
       "clv_5m": 0.0726,
-      "price_5m_checked": true
+      "price_5m_checked": true,
+      "home_goals": 4,
+      "away_goals": 3
     },
     {
       "id": "2026020537:fast goal at confirm:period:1797389076",
@@ -227527,15 +227608,20 @@
       "bet": true,
       "fee": 0.029,
       "stake": 25.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": false,
+      "profit": -1.029,
       "replay": false,
       "venue": "polymarket",
       "clv_backfill": false,
       "price_close": 0.49,
       "clv": 0.07,
-      "price_close_checked": true
+      "price_close_checked": true,
+      "price_5m": 0.479,
+      "clv_5m": 0.059,
+      "price_5m_checked": true,
+      "home_goals": 4,
+      "away_goals": 3
     },
     {
       "id": "2026020537:fast goal:moneyline:1797389066",
@@ -228071,6 +228157,309 @@
         "our_price": null,
         "side": null
       }
+    },
+    {
+      "id": "2026020537:price jump:1797389016:0.6467",
+      "strategy": "price jump",
+      "game_id": 2026020537,
+      "away": "CGY",
+      "home": "BUF",
+      "date": "2026-12-15",
+      "event_at": "2026-12-16T02:43:36Z",
+      "detect_at": null,
+      "action_at": "2026-12-16T02:44:21Z",
+      "fill_at": null,
+      "side": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "filled": false,
+      "reason": "a goal within 2 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "home_goals": null,
+      "away_goals": null,
+      "kalshi": null,
+      "detected_at": "2026-12-16T02:49:37Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "a goal within 2 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020537:price jump 4c:1797389016:0.6467",
+      "strategy": "price jump 4c",
+      "game_id": 2026020537,
+      "away": "CGY",
+      "home": "BUF",
+      "date": "2026-12-15",
+      "event_at": "2026-12-16T02:43:36Z",
+      "detect_at": null,
+      "action_at": "2026-12-16T02:44:21Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "a goal within 2 minutes",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket",
+      "detected_at": "2026-12-16T02:49:37Z",
+      "fill_at_detection": {
+        "filled": false,
+        "price": null,
+        "fill_at": null,
+        "reason": "a goal within 2 minutes",
+        "our_price": null,
+        "side": null
+      }
+    },
+    {
+      "id": "2026020540:goal alert 6c:1072",
+      "strategy": "goal alert 6c",
+      "game_id": 2026020540,
+      "away": "TBL",
+      "home": "PIT",
+      "date": "2026-12-15",
+      "event_at": "2026-12-16T02:47:47Z",
+      "detect_at": "2026-12-16T02:49:11Z",
+      "action_at": "2026-12-16T02:49:41Z",
+      "fill_at": null,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": 1.0,
+      "gap": null,
+      "filled": false,
+      "reason": "no ask after we could act",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 25.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020536:fast goal:moneyline:1797389389",
+      "strategy": "fast goal",
+      "market": "moneyline",
+      "game_id": 2026020536,
+      "away": "FLA",
+      "home": "BOS",
+      "date": "2026-12-15",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-16T02:49:49Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": 0.26,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020536:fast goal:period:1797389389",
+      "strategy": "fast goal",
+      "market": "period",
+      "game_id": 2026020536,
+      "away": "FLA",
+      "home": "BOS",
+      "date": "2026-12-15",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-16T02:49:49Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": 0.26,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi"
+    },
+    {
+      "id": "2026020537:fast goal:moneyline:1797389442",
+      "strategy": "fast goal",
+      "market": "moneyline",
+      "game_id": 2026020537,
+      "away": "CGY",
+      "home": "BUF",
+      "date": "2026-12-15",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-16T02:50:42Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": 0.2,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020537:fast goal:period:1797389442",
+      "strategy": "fast goal",
+      "market": "period",
+      "game_id": 2026020537,
+      "away": "CGY",
+      "home": "BUF",
+      "date": "2026-12-15",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-16T02:50:42Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": 0.2,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi"
+    },
+    {
+      "id": "2026020546:fast goal:moneyline:1797389512",
+      "strategy": "fast goal",
+      "market": "moneyline",
+      "game_id": 2026020546,
+      "away": "WSH",
+      "home": "DAL",
+      "date": "2026-12-15",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-16T02:51:52Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": 0.08,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020546:fast goal:period:1797389512",
+      "strategy": "fast goal",
+      "market": "period",
+      "game_id": 2026020546,
+      "away": "WSH",
+      "home": "DAL",
+      "date": "2026-12-15",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-16T02:51:52Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": 0.08,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi"
     }
   ],
   "edge_decided": {
@@ -229801,15 +230190,19 @@
       "jump": [
         "1797389013:0.5920",
         "1797389016:0.6500",
-        "1797389016:0.6475"
+        "1797389016:0.6475",
+        "1797389016:0.6467"
       ],
       "jump_seen": {
         "1797389013:0.5920": 1797389142,
         "1797389016:0.6500": 1797389222,
         "1797389016:0.6475": 1797389297,
-        "1797389016:0.6467": 1797389377
+        "1797389016:0.6467": 1797389377,
+        "1797389016:0.6499": 1797389471
       },
-      "jump_cursor": 1797389016
+      "jump_cursor": 1797389016,
+      "final_at": 1797389528,
+      "jumps_closed": true
     },
     "2026020536": {
       "rest": [
@@ -229828,7 +230221,10 @@
         "1797380720:0.4300": 1797381745,
         "1797380721:0.4300": 1797381807
       },
-      "jump_cursor": 1797388900
+      "jump_cursor": 1797388900,
+      "final_at": 1797389471,
+      "jumps_closed": true,
+      "closed": true
     },
     "2026020539": {
       "rest": [
@@ -229876,7 +230272,10 @@
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389519,
+      "final_at": 1797389552,
+      "jumps_closed": true,
+      "closed": true
     },
     "2026020541": {
       "rest": [
@@ -229906,7 +230305,7 @@
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020542": {
       "rest": [
@@ -229915,7 +230314,7 @@
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020543": {
       "rest": [
@@ -229940,7 +230339,7 @@
         "1797386583:0.2907": 1797386973,
         "1797386583:0.3118": 1797387057
       },
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020544": {
       "rest": [
@@ -229954,7 +230353,7 @@
       "jump_seen": {
         "1797388521:0.4800": 1797388653
       },
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020545": {
       "rest": [
@@ -229962,13 +230361,13 @@
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020546": {
       "rest": [],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     }
   },
   "edge_summary": {
@@ -229984,10 +230383,10 @@
       "roi_high": null
     },
     "price jump": {
-      "decisions": 200,
+      "decisions": 201,
       "bets": 0,
       "fills": 0,
-      "no_fills": 200,
+      "no_fills": 201,
       "open": 0,
       "settled": 0,
       "roi": null,
@@ -235566,6 +235965,60 @@
         "home": "CBJ",
         "away": "CAR"
       }
+    },
+    {
+      "game_id": 2026020536,
+      "row": {
+        "game_id": 2026020536,
+        "date": "2026-12-15",
+        "home_win": 1,
+        "scored": true,
+        "elo": 0.008778210203304807,
+        "xg": -0.03435862032404052,
+        "pp": 0.009313576933165452,
+        "pk": -0.02506510775669224,
+        "pen": 0.19248362454738022,
+        "gsax_expected": 0.24313642132452376,
+        "rest": 0,
+        "home": "BOS",
+        "away": "FLA"
+      }
+    },
+    {
+      "game_id": 2026020537,
+      "row": {
+        "game_id": 2026020537,
+        "date": "2026-12-15",
+        "home_win": 1,
+        "scored": true,
+        "elo": 0.37418376480535054,
+        "xg": 0.004573250587549593,
+        "pp": 0.007792067825958371,
+        "pk": -0.01631269627031673,
+        "pen": 0.008426440521784428,
+        "gsax_expected": -0.2363920876791862,
+        "rest": 0,
+        "home": "BUF",
+        "away": "CGY"
+      }
+    },
+    {
+      "game_id": 2026020540,
+      "row": {
+        "game_id": 2026020540,
+        "date": "2026-12-15",
+        "home_win": 1,
+        "scored": true,
+        "elo": -0.5533837423416803,
+        "xg": -0.06056477067341637,
+        "pp": 0.03229778008203743,
+        "pk": -0.028395903158037528,
+        "pen": 0.7661298208307712,
+        "gsax_expected": -0.6642318778145747,
+        "rest": 0,
+        "home": "PIT",
+        "away": "TBL"
+      }
     }
   ],
   "period_markets": {
@@ -239608,7 +240061,8 @@
         "1054",
         "1093",
         "1148"
-      ]
+      ],
+      "final_at": 1797389528
     },
     "2026020536": {
       "kalshi moneyline": [
@@ -239626,7 +240080,8 @@
         "780",
         "857",
         "948"
-      ]
+      ],
+      "final_at": 1797389471
     },
     "2026020539": {
       "kalshi moneyline": [
@@ -239669,7 +240124,8 @@
         "832",
         "844",
         "1072"
-      ]
+      ],
+      "final_at": 1797389552
     },
     "2026020541": {
       "kalshi moneyline": [
@@ -245103,7 +245559,8 @@
       "jump": [
         "1797389013:0.5920",
         "1797389016:0.6500",
-        "1797389016:0.6475"
+        "1797389016:0.6475",
+        "1797389016:0.6467"
       ],
       "period": [
         "144",
@@ -245118,8 +245575,11 @@
         "1797389013:0.5920": 1797389142,
         "1797389016:0.6500": 1797389222,
         "1797389016:0.6475": 1797389297,
-        "1797389016:0.6467": 1797389377
-      }
+        "1797389016:0.6467": 1797389377,
+        "1797389016:0.6499": 1797389471
+      },
+      "final_at": 1797389528,
+      "jumps_closed": true
     },
     "2026020536": {
       "goal": [
@@ -245156,7 +245616,9 @@
       "jump_seen": {
         "1797380720:0.4300": 1797381745,
         "1797380721:0.4300": 1797381807
-      }
+      },
+      "final_at": 1797389471,
+      "jumps_closed": true
     },
     "2026020539": {
       "goal": [
@@ -245214,7 +245676,8 @@
         "683",
         "781",
         "832",
-        "844"
+        "844",
+        "1072"
       ],
       "rest": [
         "66",
@@ -245244,7 +245707,9 @@
         "683",
         "781"
       ],
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389519,
+      "final_at": 1797389552,
+      "jumps_closed": true
     },
     "2026020541": {
       "goal": [
@@ -245318,7 +245783,7 @@
         "642",
         "682"
       ],
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020542": {
       "goal": [
@@ -245338,7 +245803,7 @@
         "590",
         "699"
       ],
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020543": {
       "goal": [
@@ -245380,7 +245845,7 @@
         "622",
         "709"
       ],
-      "jump_cursor": 1797389300,
+      "jump_cursor": 1797389644,
       "jump_seen": {
         "1797386582:0.3400": 1797386741,
         "1797386582:0.3854": 1797386828,
@@ -245413,7 +245878,7 @@
         "219",
         "327"
       ],
-      "jump_cursor": 1797389300,
+      "jump_cursor": 1797389644,
       "jump_seen": {
         "1797388521:0.4800": 1797388653
       }
@@ -245432,7 +245897,7 @@
       "detect": [
         "76"
       ],
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     },
     "2026020546": {
       "goal": [],
@@ -245440,17 +245905,17 @@
       "jump": [],
       "period": [],
       "detect": [],
-      "jump_cursor": 1797389300
+      "jump_cursor": 1797389644
     }
   },
   "wave10_summary": {
     "goal alert 6c": {
-      "decisions": 418,
+      "decisions": 419,
       "bets": 1,
-      "no_fills": 417,
-      "open": 1,
-      "settled": 0,
-      "roi": null
+      "no_fills": 418,
+      "open": 0,
+      "settled": 1,
+      "roi": -1.029
     },
     "resting bid 6c": {
       "decisions": 419,
@@ -245461,9 +245926,9 @@
       "roi": -0.7101
     },
     "price jump 4c": {
-      "decisions": 166,
+      "decisions": 167,
       "bets": 0,
-      "no_fills": 166,
+      "no_fills": 167,
       "open": 0,
       "settled": 0,
       "roi": null
@@ -245486,12 +245951,12 @@
     }
   },
   "fast_summary": {
-    "decisions": 703,
+    "decisions": 709,
     "bets": 26,
-    "no_fills": 663,
-    "open": 4,
-    "settled": 22,
-    "roi": 0.158,
+    "no_fills": 669,
+    "open": 1,
+    "settled": 25,
+    "roi": 0.1862,
     "lead_median": 45,
     "moneyline_bets": 14,
     "period_bets": 12
@@ -285833,7 +286298,7 @@
       ]
     },
     "2026020537": {
-      "cursor": 1797389425,
+      "cursor": 1797389505,
       "tape": [
         {
           "t": 1797379424,
@@ -294418,6 +294883,926 @@
           "side": "BUY",
           "token": "home",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389428,
+          "p": 0.52,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389430,
+          "p": 0.52,
+          "s": 9.3,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389433,
+          "p": 0.52,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389435,
+          "p": 0.52,
+          "s": 3.72,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389436,
+          "p": 0.52,
+          "s": 85.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389440,
+          "p": 0.49,
+          "s": 0.2,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389440,
+          "p": 0.52,
+          "s": 0.05,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389440,
+          "p": 0.53,
+          "s": 32.82,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.84,
+          "s": 68.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.56,
+          "s": 0.38,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.75,
+          "s": 13.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.9,
+          "s": 3.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.89,
+          "s": 3.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.91,
+          "s": 51.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.54,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.61,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.92,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.93,
+          "s": 84.75,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.55,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.78,
+          "s": 48.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.79,
+          "s": 87.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.58,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.73,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.74,
+          "s": 12.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.57,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.81,
+          "s": 68.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.72,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.69,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.6,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.86,
+          "s": 0.48,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.95,
+          "s": 6.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.87,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.63,
+          "s": 0.42,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.66,
+          "s": 0.23,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.77,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389441,
+          "p": 0.53,
+          "s": 0.45,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.09,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.99,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.98,
+          "s": 20.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.96,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.88,
+          "s": 40.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.85,
+          "s": 8.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.94,
+          "s": 10.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389442,
+          "p": 0.72,
+          "s": 8.92,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389443,
+          "p": 0.99,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389443,
+          "p": 0.01,
+          "s": 0.3,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389443,
+          "p": 0.96,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389443,
+          "p": 0.98,
+          "s": 68.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389443,
+          "p": 0.94,
+          "s": 20.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389444,
+          "p": 0.02,
+          "s": 0.11,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.05,
+          "s": 19.56,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.03,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.07,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.06,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.99,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389445,
+          "p": 0.98,
+          "s": 68.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389447,
+          "p": 0.06,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389447,
+          "p": 0.07,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389447,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389447,
+          "p": 0.98,
+          "s": 10.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389447,
+          "p": 0.99,
+          "s": 5.56,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389448,
+          "p": 0.99,
+          "s": 29.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389449,
+          "p": 0.98,
+          "s": 68.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389449,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389450,
+          "p": 0.02,
+          "s": 4.91,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389451,
+          "p": 0.99,
+          "s": 3.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389451,
+          "p": 0.02,
+          "s": 43.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389452,
+          "p": 0.99,
+          "s": 24.75,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389452,
+          "p": 0.02,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389454,
+          "p": 0.05,
+          "s": 0.08,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389454,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389454,
+          "p": 0.02,
+          "s": 27.88,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389454,
+          "p": 0.03,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389456,
+          "p": 0.98,
+          "s": 3.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389456,
+          "p": 0.97,
+          "s": 5.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389456,
+          "p": 0.06,
+          "s": 9.72,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389456,
+          "p": 0.04,
+          "s": 0.16,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389456,
+          "p": 0.05,
+          "s": 0.39,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389458,
+          "p": 0.06,
+          "s": 0.11,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389458,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389459,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389459,
+          "p": 0.06,
+          "s": 100.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389459,
+          "p": 0.07,
+          "s": 0.25,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389460,
+          "p": 0.98,
+          "s": 100.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389460,
+          "p": 0.99,
+          "s": 210.78,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389461,
+          "p": 0.06,
+          "s": 0.16,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389461,
+          "p": 0.04,
+          "s": 0.25,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389461,
+          "p": 0.05,
+          "s": 19.51,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389463,
+          "p": 0.98,
+          "s": 14.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389463,
+          "p": 0.03,
+          "s": 14.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389463,
+          "p": 0.04,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389464,
+          "p": 0.98,
+          "s": 6.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389467,
+          "p": 0.99,
+          "s": 64.52,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389467,
+          "p": 0.98,
+          "s": 0.25,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389467,
+          "p": 0.06,
+          "s": 0.06,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389467,
+          "p": 0.05,
+          "s": 0.36,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389467,
+          "p": 0.04,
+          "s": 0.47,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389467,
+          "p": 0.97,
+          "s": 0.45,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389468,
+          "p": 0.01,
+          "s": 41.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389469,
+          "p": 0.01,
+          "s": 372.11,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389470,
+          "p": 0.01,
+          "s": 25.98,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389478,
+          "p": 0.01,
+          "s": 11.1,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389480,
+          "p": 0.01,
+          "s": 186.05,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389481,
+          "p": 0.01,
+          "s": 742.32,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389482,
+          "p": 0.01,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389484,
+          "p": 0.01,
+          "s": 29.79,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389486,
+          "p": 0.01,
+          "s": 16.21,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389487,
+          "p": 0.01,
+          "s": 123.11,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389489,
+          "p": 0.01,
+          "s": 102.18,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389490,
+          "p": 0.01,
+          "s": 31.21,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389496,
+          "p": 0.01,
+          "s": 10.04,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389500,
+          "p": 0.01,
+          "s": 48.55,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389504,
+          "p": 0.01,
+          "s": 36.98,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389505,
+          "p": 0.01,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
         }
       ],
       "pending": [
@@ -294471,7 +295856,11 @@
         "1797389113:moneyline",
         "1797389113:period",
         "confirm:1797389113:moneyline",
-        "confirm:1797389113:period"
+        "confirm:1797389113:period",
+        "1797389442:moneyline",
+        "1797389442:period",
+        "confirm:1797389442:moneyline",
+        "confirm:1797389442:period"
       ]
     },
     "2026020536": {
@@ -307782,7 +309171,11 @@
         "1797388182:moneyline",
         "1797388182:period",
         "confirm:1797388182:moneyline",
-        "confirm:1797388182:period"
+        "confirm:1797388182:period",
+        "1797389389:moneyline",
+        "1797389389:period",
+        "confirm:1797389389:moneyline",
+        "confirm:1797389389:period"
       ]
     },
     "2026020539": {
@@ -321163,6 +322556,14 @@
           "side": "BUY",
           "token": "away",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389361,
+          "p": 0.001,
+          "s": 5.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
         }
       ],
       "pending": [
@@ -322656,7 +324057,7 @@
       ]
     },
     "2026020538": {
-      "cursor": 1797389383,
+      "cursor": 1797389722,
       "tape": [
         {
           "t": 1797381512,
@@ -325777,6 +327178,110 @@
           "side": "BUY",
           "token": "home",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389610,
+          "p": 0.01,
+          "s": 37.37,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389619,
+          "p": 0.01,
+          "s": 15.51,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389623,
+          "p": 0.01,
+          "s": 5.13,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389690,
+          "p": 0.01,
+          "s": 34.17,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389693,
+          "p": 0.01,
+          "s": 1.4,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389586,
+          "p": 0.993,
+          "s": 25.0,
+          "side": "SELL",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389591,
+          "p": 0.0070142623,
+          "s": 142.566667,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389595,
+          "p": 0.008265905,
+          "s": 120.978889,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389631,
+          "p": 0.992,
+          "s": 1.008,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389645,
+          "p": 0.987,
+          "s": 44.34,
+          "side": "SELL",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389649,
+          "p": 0.0091610326,
+          "s": 109.158,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389654,
+          "p": 0.009,
+          "s": 5.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797389722,
+          "p": 0.01,
+          "s": 50.94,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
         }
       ],
       "pending": [
@@ -325800,7 +327305,7 @@
       ]
     },
     "2026020542": {
-      "cursor": 1797389405,
+      "cursor": 1797389769,
       "tape": [
         {
           "t": 1797383100,
@@ -329497,6 +331002,318 @@
           "side": "BUY",
           "token": "home",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389584,
+          "p": 0.52,
+          "s": 2100.57,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389593,
+          "p": 0.52,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389595,
+          "p": 0.52,
+          "s": 3.72,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389600,
+          "p": 0.52,
+          "s": 18.6,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389605,
+          "p": 0.52,
+          "s": 1.86,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389610,
+          "p": 0.52,
+          "s": 16.74,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389623,
+          "p": 0.49,
+          "s": 0.06,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389638,
+          "p": 0.52,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389639,
+          "p": 0.52,
+          "s": 18.6,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389641,
+          "p": 0.52,
+          "s": 10.66,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389645,
+          "p": 0.52,
+          "s": 148.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389649,
+          "p": 0.52,
+          "s": 93.02,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389657,
+          "p": 0.52,
+          "s": 9.3,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389675,
+          "p": 0.52,
+          "s": 57.21,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389678,
+          "p": 0.52,
+          "s": 46.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389679,
+          "p": 0.53,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389679,
+          "p": 0.54,
+          "s": 0.21,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389679,
+          "p": 0.55,
+          "s": 0.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389679,
+          "p": 0.52,
+          "s": 0.37,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389679,
+          "p": 0.56,
+          "s": 17.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389687,
+          "p": 0.52,
+          "s": 3.72,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389689,
+          "p": 0.52,
+          "s": 5.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389698,
+          "p": 0.52,
+          "s": 0.44,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389701,
+          "p": 0.48,
+          "s": 0.02,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389702,
+          "p": 0.52,
+          "s": 35.18,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389707,
+          "p": 0.52,
+          "s": 26.04,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389709,
+          "p": 0.52,
+          "s": 46.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389713,
+          "p": 0.52,
+          "s": 18.6,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389717,
+          "p": 0.52,
+          "s": 5.57,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389724,
+          "p": 0.52,
+          "s": 6.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389725,
+          "p": 0.52,
+          "s": 15.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389739,
+          "p": 0.49,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389743,
+          "p": 0.52,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389747,
+          "p": 0.52,
+          "s": 123.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389752,
+          "p": 0.52,
+          "s": 22.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389755,
+          "p": 0.52,
+          "s": 38.43,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389761,
+          "p": 0.52,
+          "s": 3.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389765,
+          "p": 0.52,
+          "s": 27.9,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389769,
+          "p": 0.52,
+          "s": 0.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
         }
       ],
       "pending": [],
@@ -329512,7 +331329,7 @@
       ]
     },
     "2026020543": {
-      "cursor": 1797389425,
+      "cursor": 1797389764,
       "tape": [
         {
           "t": 1797383362,
@@ -334001,6 +335818,254 @@
           "side": "BUY",
           "token": "away",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389593,
+          "p": 0.17,
+          "s": 294.11,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389604,
+          "p": 0.17,
+          "s": 27.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389605,
+          "p": 0.17,
+          "s": 27.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389608,
+          "p": 0.17,
+          "s": 111.18,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389609,
+          "p": 0.84,
+          "s": 110.4,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389610,
+          "p": 0.17,
+          "s": 100.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389613,
+          "p": 0.17,
+          "s": 27.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389617,
+          "p": 0.17,
+          "s": 55.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389618,
+          "p": 0.17,
+          "s": 208.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389624,
+          "p": 0.17,
+          "s": 225.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389634,
+          "p": 0.17,
+          "s": 30.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389636,
+          "p": 0.17,
+          "s": 461.42,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389645,
+          "p": 0.17,
+          "s": 277.96,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389653,
+          "p": 0.17,
+          "s": 27.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389655,
+          "p": 0.17,
+          "s": 111.18,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389668,
+          "p": 0.17,
+          "s": 661.56,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389680,
+          "p": 0.84,
+          "s": 9.66,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389686,
+          "p": 0.17,
+          "s": 150.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389690,
+          "p": 0.17,
+          "s": 277.96,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389694,
+          "p": 0.17,
+          "s": 277.96,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389696,
+          "p": 0.17,
+          "s": 5.55,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389697,
+          "p": 0.17,
+          "s": 138.98,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389717,
+          "p": 0.17,
+          "s": 5.55,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389721,
+          "p": 0.17,
+          "s": 5.55,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389722,
+          "p": 0.17,
+          "s": 150.1,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389727,
+          "p": 0.17,
+          "s": 48.03,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389728,
+          "p": 0.17,
+          "s": 13.89,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389732,
+          "p": 0.17,
+          "s": 26.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389749,
+          "p": 0.17,
+          "s": 27.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389752,
+          "p": 0.84,
+          "s": 9.66,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389764,
+          "p": 0.84,
+          "s": 1.17,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
         }
       ],
       "pending": [
@@ -334058,7 +336123,7 @@
       ]
     },
     "2026020544": {
-      "cursor": 1797389417,
+      "cursor": 1797389768,
       "tape": [
         {
           "t": 1797383357,
@@ -345059,6 +347124,758 @@
           "side": "BUY",
           "token": "away",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389584,
+          "p": 0.36,
+          "s": 5.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389585,
+          "p": 0.36,
+          "s": 132.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389587,
+          "p": 0.36,
+          "s": 93.05,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389590,
+          "p": 0.36,
+          "s": 64.76,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389592,
+          "p": 0.36,
+          "s": 3.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389594,
+          "p": 0.36,
+          "s": 2.65,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389595,
+          "p": 0.36,
+          "s": 132.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389596,
+          "p": 0.36,
+          "s": 2.65,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389597,
+          "p": 0.36,
+          "s": 39.88,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389599,
+          "p": 0.36,
+          "s": 15.95,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389602,
+          "p": 0.36,
+          "s": 132.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389603,
+          "p": 0.36,
+          "s": 132.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389605,
+          "p": 0.36,
+          "s": 31.9,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389608,
+          "p": 0.36,
+          "s": 132.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389614,
+          "p": 0.36,
+          "s": 26.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389616,
+          "p": 0.36,
+          "s": 16.23,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389619,
+          "p": 0.36,
+          "s": 66.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389620,
+          "p": 0.36,
+          "s": 345.62,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389625,
+          "p": 0.36,
+          "s": 14.3,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389628,
+          "p": 0.36,
+          "s": 26.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389634,
+          "p": 0.36,
+          "s": 53.17,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389636,
+          "p": 0.36,
+          "s": 0.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389637,
+          "p": 0.36,
+          "s": 106.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389639,
+          "p": 0.36,
+          "s": 5.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389640,
+          "p": 0.36,
+          "s": 638.33,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389642,
+          "p": 0.36,
+          "s": 7.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389646,
+          "p": 0.36,
+          "s": 199.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389647,
+          "p": 0.36,
+          "s": 265.86,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389650,
+          "p": 0.36,
+          "s": 26.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389655,
+          "p": 0.36,
+          "s": 66.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389659,
+          "p": 0.36,
+          "s": 1378.15,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389659,
+          "p": 0.37,
+          "s": 354.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389664,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389666,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389667,
+          "p": 0.36,
+          "s": 2.65,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389668,
+          "p": 0.36,
+          "s": 332.33,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389671,
+          "p": 0.36,
+          "s": 13.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389672,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389676,
+          "p": 0.65,
+          "s": 11.44,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389679,
+          "p": 0.36,
+          "s": 20.47,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389680,
+          "p": 0.36,
+          "s": 132.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389682,
+          "p": 0.36,
+          "s": 398.8,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389683,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389684,
+          "p": 0.36,
+          "s": 265.86,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389685,
+          "p": 0.36,
+          "s": 86.16,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389686,
+          "p": 0.36,
+          "s": 5.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389689,
+          "p": 0.36,
+          "s": 26.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389690,
+          "p": 0.36,
+          "s": 162.17,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389693,
+          "p": 0.36,
+          "s": 106.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389696,
+          "p": 0.36,
+          "s": 1595.2,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389697,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389698,
+          "p": 0.36,
+          "s": 5.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389699,
+          "p": 0.36,
+          "s": 52.6,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389700,
+          "p": 0.36,
+          "s": 53.17,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389703,
+          "p": 0.36,
+          "s": 53.17,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389705,
+          "p": 0.36,
+          "s": 1.32,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389707,
+          "p": 0.36,
+          "s": 11.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389710,
+          "p": 0.36,
+          "s": 66.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389712,
+          "p": 0.36,
+          "s": 5.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389713,
+          "p": 0.36,
+          "s": 207.37,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389721,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389722,
+          "p": 0.65,
+          "s": 72.34,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389723,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389724,
+          "p": 0.36,
+          "s": 139.44,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389725,
+          "p": 0.36,
+          "s": 5.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389726,
+          "p": 0.36,
+          "s": 100.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389729,
+          "p": 0.36,
+          "s": 66.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389731,
+          "p": 0.36,
+          "s": 39.44,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389732,
+          "p": 0.36,
+          "s": 53.17,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389733,
+          "p": 0.36,
+          "s": 0.26,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389736,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389737,
+          "p": 0.36,
+          "s": 13.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389738,
+          "p": 0.36,
+          "s": 15.95,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389740,
+          "p": 0.36,
+          "s": 134.55,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389741,
+          "p": 0.36,
+          "s": 125.09,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389742,
+          "p": 0.36,
+          "s": 13.85,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389743,
+          "p": 0.36,
+          "s": 26.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389744,
+          "p": 0.36,
+          "s": 1329.33,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389746,
+          "p": 0.36,
+          "s": 2.65,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389749,
+          "p": 0.36,
+          "s": 5.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389750,
+          "p": 0.36,
+          "s": 25.21,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389751,
+          "p": 0.36,
+          "s": 25.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389752,
+          "p": 0.36,
+          "s": 26.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389754,
+          "p": 0.36,
+          "s": 0.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389754,
+          "p": 0.37,
+          "s": 1287.42,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389755,
+          "p": 0.36,
+          "s": 0.05,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389760,
+          "p": 0.36,
+          "s": 101.02,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389763,
+          "p": 0.36,
+          "s": 0.02,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389764,
+          "p": 0.65,
+          "s": 66.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389764,
+          "p": 0.36,
+          "s": 420.81,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389765,
+          "p": 0.36,
+          "s": 2.65,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389767,
+          "p": 0.36,
+          "s": 0.39,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389767,
+          "p": 0.65,
+          "s": 49.8,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389768,
+          "p": 0.36,
+          "s": 39.88,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
         }
       ],
       "pending": [
@@ -345130,7 +347947,7 @@
       ]
     },
     "2026020545": {
-      "cursor": 1797389423,
+      "cursor": 1797389756,
       "tape": [
         {
           "t": 1797386743,
@@ -347075,6 +349892,206 @@
           "side": "BUY",
           "token": "home",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389589,
+          "p": 0.33,
+          "s": 434.18,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389591,
+          "p": 0.33,
+          "s": 28.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389595,
+          "p": 0.33,
+          "s": 4149.65,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389604,
+          "p": 0.33,
+          "s": 34.73,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389607,
+          "p": 0.33,
+          "s": 5.78,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389623,
+          "p": 0.33,
+          "s": 3.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389631,
+          "p": 0.33,
+          "s": 283.69,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389634,
+          "p": 0.33,
+          "s": 14.47,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389638,
+          "p": 0.33,
+          "s": 457.33,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389645,
+          "p": 0.33,
+          "s": 130.25,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389648,
+          "p": 0.33,
+          "s": 1.44,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389652,
+          "p": 0.33,
+          "s": 52.62,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389653,
+          "p": 0.33,
+          "s": 72.36,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389655,
+          "p": 0.33,
+          "s": 104.2,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389658,
+          "p": 0.33,
+          "s": 28.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389661,
+          "p": 0.33,
+          "s": 283.66,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389698,
+          "p": 0.33,
+          "s": 2.89,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389702,
+          "p": 0.33,
+          "s": 144.72,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389704,
+          "p": 0.33,
+          "s": 100.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389720,
+          "p": 0.33,
+          "s": 8.68,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389736,
+          "p": 0.33,
+          "s": 57.89,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389737,
+          "p": 0.68,
+          "s": 154.62,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389740,
+          "p": 0.33,
+          "s": 137.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389750,
+          "p": 0.33,
+          "s": 72.36,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389756,
+          "p": 0.33,
+          "s": 14.47,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
         }
       ],
       "pending": [],
@@ -347090,7 +350107,7 @@
       ]
     },
     "2026020546": {
-      "cursor": 1797389424,
+      "cursor": 1797389769,
       "tape": [
         {
           "t": 1797389248,
@@ -347451,10 +350468,775 @@
           "side": "BUY",
           "token": "home",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797389585,
+          "p": 0.54,
+          "s": 22.08,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389586,
+          "p": 0.54,
+          "s": 3.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389587,
+          "p": 0.54,
+          "s": 226.05,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389589,
+          "p": 0.54,
+          "s": 71.76,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389591,
+          "p": 0.54,
+          "s": 134.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389592,
+          "p": 0.54,
+          "s": 50.23,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389595,
+          "p": 0.54,
+          "s": 17.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389597,
+          "p": 0.54,
+          "s": 26.91,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389600,
+          "p": 0.54,
+          "s": 118.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389601,
+          "p": 0.54,
+          "s": 53.82,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389603,
+          "p": 0.54,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389605,
+          "p": 0.54,
+          "s": 41.19,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389608,
+          "p": 0.54,
+          "s": 53.84,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389610,
+          "p": 0.54,
+          "s": 144.28,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389611,
+          "p": 0.54,
+          "s": 89.7,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389613,
+          "p": 0.54,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389616,
+          "p": 0.54,
+          "s": 8.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389617,
+          "p": 0.54,
+          "s": 57.41,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389618,
+          "p": 0.54,
+          "s": 53.82,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389625,
+          "p": 0.54,
+          "s": 8.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389628,
+          "p": 0.54,
+          "s": 127.37,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389631,
+          "p": 0.54,
+          "s": 53.82,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389633,
+          "p": 0.54,
+          "s": 17.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389635,
+          "p": 0.54,
+          "s": 67.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389636,
+          "p": 0.54,
+          "s": 123.79,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389638,
+          "p": 0.54,
+          "s": 7.17,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389640,
+          "p": 0.54,
+          "s": 179.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389642,
+          "p": 0.54,
+          "s": 44.85,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389644,
+          "p": 0.54,
+          "s": 113.02,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389645,
+          "p": 0.54,
+          "s": 44.85,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389646,
+          "p": 0.54,
+          "s": 493.37,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389647,
+          "p": 0.54,
+          "s": 43.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389650,
+          "p": 0.54,
+          "s": 269.11,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389651,
+          "p": 0.54,
+          "s": 3.08,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389652,
+          "p": 0.54,
+          "s": 59.2,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389661,
+          "p": 0.54,
+          "s": 8.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389663,
+          "p": 0.54,
+          "s": 0.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389663,
+          "p": 0.55,
+          "s": 117.56,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389664,
+          "p": 0.55,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389665,
+          "p": 0.55,
+          "s": 7.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389667,
+          "p": 0.55,
+          "s": 35.25,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389672,
+          "p": 0.55,
+          "s": 269.41,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389673,
+          "p": 0.55,
+          "s": 17.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389677,
+          "p": 0.55,
+          "s": 7.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389678,
+          "p": 0.55,
+          "s": 39.88,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389684,
+          "p": 0.55,
+          "s": 14.1,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389686,
+          "p": 0.56,
+          "s": 0.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389689,
+          "p": 0.56,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389689,
+          "p": 0.57,
+          "s": 21.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389689,
+          "p": 0.55,
+          "s": 0.22,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389689,
+          "p": 0.58,
+          "s": 0.75,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389692,
+          "p": 0.55,
+          "s": 479.46,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389693,
+          "p": 0.55,
+          "s": 35.71,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389696,
+          "p": 0.55,
+          "s": 352.53,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389697,
+          "p": 0.55,
+          "s": 61.69,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389698,
+          "p": 0.55,
+          "s": 1.76,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389702,
+          "p": 0.55,
+          "s": 66.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389703,
+          "p": 0.55,
+          "s": 74.03,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389705,
+          "p": 0.46,
+          "s": 0.07,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389706,
+          "p": 0.54,
+          "s": 44.06,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389707,
+          "p": 0.54,
+          "s": 48.44,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389708,
+          "p": 0.54,
+          "s": 448.52,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389710,
+          "p": 0.54,
+          "s": 53.82,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389712,
+          "p": 0.54,
+          "s": 23.32,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389716,
+          "p": 0.54,
+          "s": 17.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389717,
+          "p": 0.54,
+          "s": 44.85,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389720,
+          "p": 0.55,
+          "s": 3.88,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389720,
+          "p": 0.54,
+          "s": 0.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389721,
+          "p": 0.55,
+          "s": 17.62,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389723,
+          "p": 0.55,
+          "s": 26.29,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389730,
+          "p": 0.46,
+          "s": 200.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389734,
+          "p": 0.54,
+          "s": 8.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389735,
+          "p": 0.54,
+          "s": 12.55,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389736,
+          "p": 0.47,
+          "s": 4.1,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389737,
+          "p": 0.54,
+          "s": 134.55,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389739,
+          "p": 0.54,
+          "s": 10.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389741,
+          "p": 0.54,
+          "s": 1794.08,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389742,
+          "p": 0.54,
+          "s": 25.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389748,
+          "p": 0.54,
+          "s": 51.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389749,
+          "p": 0.54,
+          "s": 26.91,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389753,
+          "p": 0.54,
+          "s": 3.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389754,
+          "p": 0.54,
+          "s": 98.67,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389756,
+          "p": 0.54,
+          "s": 20.45,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389756,
+          "p": 0.55,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389757,
+          "p": 0.54,
+          "s": 136.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389757,
+          "p": 0.55,
+          "s": 105.34,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389759,
+          "p": 0.46,
+          "s": 0.38,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389759,
+          "p": 0.55,
+          "s": 14.1,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389760,
+          "p": 0.54,
+          "s": 44.85,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389761,
+          "p": 0.54,
+          "s": 179.4,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389762,
+          "p": 0.54,
+          "s": 34.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389763,
+          "p": 0.54,
+          "s": 75.63,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389764,
+          "p": 0.54,
+          "s": 17.94,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389768,
+          "p": 0.54,
+          "s": 8.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797389769,
+          "p": 0.54,
+          "s": 7.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
         }
       ],
       "pending": [],
-      "done": []
+      "done": [
+        "1797389512:moneyline",
+        "1797389512:period",
+        "confirm:1797389512:moneyline",
+        "confirm:1797389512:period"
+      ]
     }
   },
   "fast_fees": {
@@ -350601,7 +354383,10 @@
     "goal:2026020543:709",
     "bet:2026020537:fast goal at confirm:moneyline:1797389076",
     "bet:2026020537:goal alert 6c:1148",
-    "goal:2026020537:1148"
+    "goal:2026020537:1148",
+    "goal:2026020540:1072",
+    "goal:2026020536:1133",
+    "goal:2026020537:1178"
   ],
   "webhook_seeded": true,
   "collect_horns": {
@@ -352841,9 +356626,9 @@
     "decisions": 334,
     "bets": 12,
     "no_fills": 321,
-    "open": 2,
-    "settled": 10,
-    "roi": -0.0815,
+    "open": 0,
+    "settled": 12,
+    "roi": -0.1134,
     "lead_median": 45,
     "moneyline_bets": 2,
     "period_bets": 10
