@@ -1721,6 +1721,62 @@
       "size": 6,
       "stake": 5.0,
       "style": "maker"
+    },
+    {
+      "at": "2026-12-16T02:06:21Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020543:fast goal:moneyline:1797386577",
+      "strategy": "fast goal",
+      "game": "SEA@NSH",
+      "game_id": 2026020543,
+      "market": "moneyline",
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "810282083687338366293553960287553805340006257484500550277705417060557783040",
+      "side": "buy",
+      "limit_price": 0.66,
+      "paper_price": 0.6648,
+      "size": 7,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-16T02:06:21Z",
+      "day": "2026-12-16",
+      "paper_id": "2026020543:fast goal:moneyline:1797386577",
+      "strategy": "fast goal",
+      "game": "SEA@NSH",
+      "game_id": 2026020543,
+      "market": "moneyline",
+      "kind": "dry-run",
+      "reason": "dry-run",
+      "status": "shadow",
+      "shadow": true,
+      "order": {
+        "token_id": "810282083687338366293553960287553805340006257484500550277705417060557783040",
+        "price": 0.66,
+        "size": 7.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "book": {
+        "best_bid": 0.67,
+        "best_ask": 0.68,
+        "bid_size": 440.0,
+        "ask_size": 333.39,
+        "size_at_limit": 0,
+        "likely_fill": false
+      },
+      "venue": "polymarket",
+      "market_id": "810282083687338366293553960287553805340006257484500550277705417060557783040",
+      "side": "buy",
+      "limit_price": 0.66,
+      "paper_price": 0.6648,
+      "size": 7,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -1774,7 +1830,8 @@
     "2026020536:fast goal:period:1797382124",
     "2026020545:rested-visitor",
     "2026020545:middle-visitor",
-    "2026020539:fast goal:period:1797386256"
+    "2026020539:fast goal:period:1797386256",
+    "2026020543:fast goal:moneyline:1797386577"
   ],
   "rest_seeded": true
 }
