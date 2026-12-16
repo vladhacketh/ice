@@ -14559,7 +14559,10 @@
       "polymarket_before": 0.88,
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.83,
-      "polymarket_after_source": "ask"
+      "polymarket_after_source": "ask",
+      "status": "retracted",
+      "retracted_at": "2026-12-16T02:27:18Z",
+      "retract_reason": "event left the play-by-play"
     },
     {
       "game_id": 2026020545,
@@ -15308,7 +15311,10 @@
         "before": 1797386904
       },
       "polymarket_before": 0.88,
-      "polymarket_before_source": "last_trade"
+      "polymarket_before_source": "last_trade",
+      "status": "retracted",
+      "retracted_at": "2026-12-16T02:27:18Z",
+      "retract_reason": "event left the play-by-play"
     }
   ],
   "seen": {
@@ -221022,7 +221028,7 @@
       "bet": false,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "no-fill",
+      "status": "void",
       "won": null,
       "profit": null,
       "home_goals": null,
@@ -221045,7 +221051,8 @@
         "reason": "no trade in the previous 3 minutes",
         "our_price": null,
         "side": null
-      }
+      },
+      "voided_at": "2026-12-16T02:27:18Z"
     },
     {
       "id": "2026020543:price jump:1797386583:0.3200",
@@ -221107,7 +221114,7 @@
       "bet": false,
       "fee": 0.0,
       "stake": 25.0,
-      "status": "no-fill",
+      "status": "void",
       "won": null,
       "profit": null,
       "replay": false,
@@ -221120,7 +221127,8 @@
         "reason": "no trade in the previous 3 minutes",
         "our_price": null,
         "side": null
-      }
+      },
+      "voided_at": "2026-12-16T02:27:18Z"
     },
     {
       "id": "2026020543:price jump 4c:1797386583:0.3200",
@@ -221181,7 +221189,7 @@
       "bet": true,
       "fee": 0.01,
       "stake": 50.0,
-      "status": "open",
+      "status": "void",
       "won": null,
       "profit": null,
       "home_goals": null,
@@ -221201,7 +221209,8 @@
       "clv_backfill": false,
       "price_5m": 0.87,
       "clv_5m": -0.0347,
-      "price_5m_checked": true
+      "price_5m_checked": true,
+      "voided_at": "2026-12-16T02:27:18Z"
     },
     {
       "id": "2026020539:puck line:853",
@@ -221223,7 +221232,7 @@
       "bet": false,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "no-fill",
+      "status": "void",
       "won": null,
       "profit": null,
       "home_goals": null,
@@ -221237,7 +221246,8 @@
         "reason": "no trade in the previous 3 minutes",
         "our_price": null,
         "side": null
-      }
+      },
+      "voided_at": "2026-12-16T02:27:18Z"
     },
     {
       "id": "2026020539:goal alert 6c:853",
@@ -221263,11 +221273,12 @@
       "bet": false,
       "fee": 0.0,
       "stake": 25.0,
-      "status": "no-fill",
+      "status": "void",
       "won": null,
       "profit": null,
       "replay": false,
-      "venue": "polymarket"
+      "venue": "polymarket",
+      "voided_at": "2026-12-16T02:27:18Z"
     },
     {
       "id": "2026020544:fast goal:moneyline:1797386871",
@@ -225880,7 +225891,9 @@
     "2026020539": {
       "start": true,
       "goals": [
-        "788"
+        "788",
+        "853",
+        "890"
       ],
       "start_seen": 1797379712
     },
@@ -227576,12 +227589,16 @@
       "winner": [
         "169",
         "179",
-        "788"
+        "788",
+        "853",
+        "890"
       ],
       "total": [
         "169",
         "179",
-        "788"
+        "788",
+        "853",
+        "890"
       ]
     },
     "2026020537": {
