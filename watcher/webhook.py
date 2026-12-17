@@ -1010,6 +1010,24 @@ def _hand_bot_rest(log) -> None:
         print(f"bot hook failed: {failure.__class__.__name__}", flush=True)
 
 
+def _hand_bot_live(log, games, now: float) -> None:
+    """Action-time live orders, then cancel a window that has expired.
+
+    A bot failure stays here. The paper log still saves.
+    """
+    try:
+        from pathlib import Path
+
+        root = str(Path(__file__).resolve().parents[1])
+        if root not in sys.path:
+            sys.path.insert(0, root)
+        import bot.hook as bot_hook
+
+        bot_hook.maintain(log, games, now)
+    except Exception as failure:
+        print(f"bot live failed: {failure.__class__.__name__}", flush=True)
+
+
 def _emit_bets(log) -> None:
     for alert in log.get("alerts") or []:
         if not alert.get("id"):
@@ -1106,6 +1124,7 @@ def tick(log, games, now: float) -> None:
         watcher_start(games, now)
         capture_goal_prices(log, now)
         _emit_goals(log, now)
+        _hand_bot_live(log, games, now)
         _emit_bets(log)
         _emit_logged_errors(log)
         _hand_bot_rest(log)

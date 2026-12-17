@@ -1414,13 +1414,23 @@ def _void_row(row, when: str) -> bool:
 
 
 def _void_bot(goal, when: str) -> None:
-    """Paper and dry-run rows for this goal are not graded. A live fill stays."""
+    """Paper and dry-run rows for this goal are not graded.
+
+    An open live order is cancelled. A fill that already matched stays
+    open so settlement can grade the shares. A settled fill is left alone.
+    """
     try:
+        import bot.hook as bot_hook
         import bot.logbook as logbook
     except Exception:
         return
     saved = logbook.load()
     changed = False
+    try:
+        if bot_hook.cancel_open_for_goal(saved, goal, when):
+            changed = True
+    except Exception as failure:
+        print(f"order cancel failed: {failure.__class__.__name__}", flush=True)
     for entry in saved.get("entries") or []:
         if not _same_event(entry, goal):
             continue

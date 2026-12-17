@@ -78,17 +78,26 @@ def reject(intent: dict, book: dict, config: dict, now: datetime, allowlist: boo
     return None
 
 
-def note_fill(book: dict, paper_id: str, profit: float, day: str, at: str) -> None:
-    """Record a settled fill and free the stake it was holding."""
+def note_fill(book: dict, paper_id: str, profit: float, day: str, at: str, extra=None) -> None:
+    """Record a settled fill and free the stake it was holding.
+
+    `extra` is copied onto the order and the fill. Live settlement puts
+    the matched size and the fill price there.
+    """
+    profit = round(float(profit), 4)
+    details = dict(extra or {})
     for entry in book.get("entries") or []:
         if entry.get("paper_id") == paper_id and entry.get("status") == "open":
             entry["status"] = "settled"
+            entry["profit"] = profit
+            entry.update(details)
     add_fill = {
         "at": at,
         "kind": "fill",
         "paper_id": paper_id,
-        "profit": round(float(profit), 4),
+        "profit": profit,
         "day": day,
         "status": "settled",
     }
+    add_fill.update(details)
     book.setdefault("entries", []).append(add_fill)

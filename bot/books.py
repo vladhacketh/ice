@@ -29,6 +29,10 @@ class Book:
     def cancel(self, order_id: str, ticker: str = "") -> dict:
         raise NotImplementedError
 
+    def order_status(self, order_id: str) -> dict:
+        """Matched size, fill price, and venue status for one order."""
+        raise NotImplementedError
+
     def positions(self) -> list:
         raise NotImplementedError
 
@@ -127,6 +131,16 @@ class PolymarketBook(Book):
             client.close()
         return {"order_id": order_id, "status": "cancelled"}
 
+    def order_status(self, order_id: str) -> dict:
+        """Matched size and price. get_order reads any status, including a fill."""
+        client = self._client()
+        try:
+            route.OrderRoute.from_env().attach(client)
+            found = client.get_order(order_id=str(order_id))
+        finally:
+            client.close()
+        return normalize_match(found)
+
     def balance(self) -> float:
         client = self._client()
         try:
@@ -163,11 +177,62 @@ class KalshiBook(Book):
         del order_id, ticker
         raise RuntimeError("kalshi is not live")
 
+    def order_status(self, order_id: str) -> dict:
+        del order_id
+        raise RuntimeError("kalshi is not live")
+
     def balance(self) -> float:
         raise RuntimeError("kalshi is not live")
 
     def positions(self) -> list:
         raise RuntimeError("kalshi is not live")
+
+
+def order_id_of(entry) -> str:
+    """The venue order id stored on a bot row. Empty when it was never sent."""
+    result = entry.get("result") if isinstance(entry, dict) else None
+    if not isinstance(result, dict):
+        return ""
+    for name in ("order_id", "orderID", "id"):
+        if result.get(name):
+            return str(result[name])
+    return ""
+
+
+def normalize_match(payload) -> dict:
+    """size_matched, fill_price, and status from a venue order.
+
+    A dict or an OpenOrder both work. The fill price prefers an average
+    when the venue sends one, and otherwise uses the order's limit.
+    """
+    if payload is None:
+        raise ValueError("no order")
+    if not isinstance(payload, dict):
+        payload = {
+            "status": getattr(payload, "status", None),
+            "size_matched": getattr(payload, "size_matched", None),
+            "price": getattr(payload, "price", None),
+            "average_price": getattr(payload, "average_price", None),
+        }
+    order = payload.get("order") if isinstance(payload.get("order"), dict) else payload
+    if not isinstance(order, dict):
+        raise ValueError("no order")
+    matched = order.get("size_matched")
+    if matched is None:
+        matched = order.get("sizeMatched")
+    if matched is None:
+        matched = 0
+    price = None
+    for name in ("average_price", "avg_price", "fill_price", "price"):
+        if order.get(name) not in (None, ""):
+            price = order.get(name)
+            break
+    status = str(order.get("status") or "")
+    return {
+        "size_matched": float(matched or 0),
+        "fill_price": None if price is None else float(price),
+        "status": status,
+    }
 
 
 def _usdc(payload) -> float:

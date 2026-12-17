@@ -44,6 +44,10 @@ class Spy(books.Book):
         self.calls.append("cancel")
         return {"order_id": order_id}
 
+    def order_status(self, order_id):
+        self.calls.append("order_status")
+        return {"order_id": order_id, "size_matched": 0, "fill_price": None, "status": "LIVE"}
+
     def positions(self):
         self.calls.append("positions")
         return []
@@ -646,6 +650,424 @@ def test_geoblock_and_kalshi_live():
     check("geoblock webhook", notes == [("geoblock", "geoblock US-CA 1.2.3.4", "NYR@NJD")])
 
 
+GOAL = 1_700_000_000
+GAME = 2026020991
+JUMP_GAME = 2026020992
+
+
+def _live_config():
+    return _config(
+        mode="live",
+        allowlist=["resting bid 6c", "price jump 4c", "meeting visitor", "resting bid"],
+    )
+
+
+def _alert(game_id, goals, strength=0.0):
+    return {
+        "joined": {str(game_id): "1970-01-01T00:00:00Z"},
+        "games": {
+            str(game_id): {
+                "token": "home-token",
+                "away_token": "away-token",
+                "condition": "cond",
+                "strength": strength,
+            },
+        },
+        "goals": goals,
+        "edges": [],
+    }
+
+
+def _slate(game_id, period=1, clock="0:00", home=0, away=0):
+    return {
+        "id": game_id,
+        "gameState": "LIVE",
+        "period": period,
+        "clock": clock,
+        "awayTeam": {"abbrev": "WPG", "score": away},
+        "homeTeam": {"abbrev": "MIN", "score": home},
+    }
+
+
+def _goal(game_id, event_id, when):
+    return {
+        "game_id": game_id,
+        "event_id": event_id,
+        "goal_time": when,
+        "detect_time": when + 2,
+        "period": 1,
+        "period_type": "REG",
+        "clock": "0:00",
+        "home_score": 0,
+        "away_score": 0,
+        "situation": "1551",
+        "away": "WPG",
+        "home": "MIN",
+    }
+
+
+def test_action_time_emits_once():
+    """Resting bids go out at 45 seconds. The later paper row does not send again."""
+    import paper_edges
+    import bot.early as early
+
+    goal = _goal(GAME, 501, GOAL)
+    alert = _alert(GAME, [goal])
+    alert["edges"].append({"strategy": "meeting visitor", "bet": True, "id": "meet"})
+    act = GOAL + paper_edges.ACT_DELAY
+    model = paper_edges.fair_at(0.0, 1, "0:00", 0, 0, {}, "1551")
+    trades = [{"t": act - 5, "p": round(model - 0.20, 4), "s": 100, "side": "BUY", "token": "home"}]
+    slate = [_slate(GAME)]
+
+    def trades_for(_game_id):
+        return trades
+
+    early_rows = early.due(alert, slate, act - 1, trades_for)
+    check("too early to bid", early_rows == [])
+    check("paper edges were not written", alert["edges"] == [{"strategy": "meeting visitor", "bet": True, "id": "meet"}])
+    paper_rows, waiting = paper_edges.records_for({
+        "game_id": GAME,
+        "trades": trades,
+        "goals": [goal],
+        "goal_times": [GOAL],
+        "strength": 0.0,
+    }, act)
+    check("paper still waits at 45 seconds", waiting and not any(row.get("bet") for row in paper_rows))
+
+    rows = early.due(alert, slate, act, trades_for)
+    names = [row["strategy"] for row in rows]
+    check("both resting bids", names == ["resting bid", "resting bid 6c"])
+    check("meeting visitor is not an action-time order", "meeting visitor" not in names)
+    by_name = {row["strategy"]: row for row in rows}
+    check("8 cent bid", by_name["resting bid"]["our_price"] == round(model - 0.08, 4))
+    check("6 cent bid", by_name["resting bid 6c"]["our_price"] == round(model - 0.06, 4))
+    check("same id the paper row will use", by_name["resting bid"]["id"] == f"{GAME}:resting bid:501")
+    check("window is the fill window", by_name["resting bid"]["window_end"] == act + paper_edges.FILL_WINDOW)
+    check("no bid after the window", early.due(alert, slate, act + paper_edges.FILL_WINDOW, trades_for) == [])
+
+    os.environ.pop("BOT_ENABLED", None)
+    held = early.emit(alert, slate, act, config=_live_config(), venue=Spy(), trades_for=trades_for)
+    check("live flag still required", held == [])
+    check("dry-run did not take the id", logbook.load().get("seen") == [])
+    spy = Spy()
+    os.environ["BOT_ENABLED"] = "true"
+    sent = early.emit(alert, slate, act, config=_live_config(), venue=spy, trades_for=trades_for)
+    live = [entry for entry in sent if entry and entry.get("kind") == "live"]
+    check("two live orders", [entry["strategy"] for entry in live] == ["resting bid", "resting bid 6c"])
+    check("posted at the bid", live[0]["limit_price"] == round(model - 0.08, 4))
+    check("six cent posted at its bid", live[1]["limit_price"] == round(model - 0.06, 4))
+    check("maker", live[0]["order"]["post_only"] is True)
+    places = spy.calls.count("place_order")
+    check("sent twice", places == 2)
+    again = early.emit(alert, slate, act + 1, config=_live_config(), venue=spy, trades_for=trades_for)
+    check("second pass is quiet", again == [])
+    check("no duplicate send", spy.calls.count("place_order") == places)
+    paper = {
+        "id": f"{GAME}:resting bid:501",
+        "strategy": "resting bid",
+        "game_id": GAME,
+        "away": "WPG",
+        "home": "MIN",
+        "side": "home",
+        "our_price": round(model - 0.08, 4),
+        "price": round(model - 0.08, 4),
+        "bet": True,
+        "fill_model": "bid",
+        "market": "",
+    }
+    later = datetime.fromtimestamp(act + 120, timezone.utc)
+    duplicate = run.handle(alert, paper, config=_live_config(), now=later, venue=spy)
+    check("paper row is the same order", duplicate is None)
+    check("paper row did not send", spy.calls.count("place_order") == places)
+    other = run.handle(
+        alert,
+        _row(id=f"{GAME}:resting bid:999", game_id=GAME, market=""),
+        config=_live_config(),
+        now=later,
+        venue=spy,
+    )
+    check("second goal is already ordered", other["reason"] == "already ordered this game")
+    check("second goal was not sent", spy.calls.count("place_order") == places)
+
+
+def test_jump_emits_when_detected():
+    """Price jump 4c is sent when the jump prints, not 120 seconds later."""
+    import paper_edges
+    import paper_wave10
+    import bot.early as early
+
+    stamp = GOAL + 1000
+    trades = [
+        {"t": stamp - 50, "p": 0.40, "s": 100, "side": "BUY", "token": "home"},
+        {"t": stamp - 10, "p": 0.10, "s": 100, "side": "BUY", "token": "away"},
+        {"t": stamp, "p": 0.52, "s": 100, "side": "BUY", "token": "home"},
+    ]
+    alert = _alert(JUMP_GAME, [])
+    slate = [_slate(JUMP_GAME)]
+    capped = early.jump_quote(
+        [{"t": 10, "p": 0.47, "s": 1, "side": "BUY", "token": "home"}],
+        0.50, 10, paper_wave10.JUMP_EDGE,
+    )
+    check("a price above the 4 cent edge is not bought", capped is None)
+    under = early.jump_quote(
+        [{"t": 10, "p": 0.40, "s": 1, "side": "BUY", "token": "home"}],
+        0.50, 10, paper_wave10.JUMP_EDGE,
+    )
+    check("signal price is the limit", under["our_price"] == 0.40)
+    check("signal stays under the model", under["our_price"] <= 0.50 - paper_wave10.JUMP_EDGE)
+
+    now = stamp + 1
+    check("paper would still be waiting", stamp > now - paper_edges.SHOCK_GOAL_PAD)
+    rows = early.due(alert, slate, now, lambda _game: trades)
+    check("one jump", len(rows) == 1)
+    check("jump strategy", rows[0]["strategy"] == "price jump 4c")
+    check("jump id", rows[0]["id"] == f"{JUMP_GAME}:price jump 4c:{stamp}:0.5200")
+    check("cheap side", rows[0]["side"] == "away")
+    check("capped at the signal", rows[0]["our_price"] == 0.10)
+    check("not above fair minus 4 cents", rows[0]["our_price"] <= 0.50 - paper_wave10.JUMP_EDGE + 1e-9)
+
+    spy = Spy()
+    os.environ["BOT_ENABLED"] = "true"
+    sent = early.emit(alert, slate, now, config=_live_config(), venue=spy, trades_for=lambda _game: trades)
+    check("jump sent", sent and sent[-1]["kind"] == "live")
+    check("taker", sent[-1]["order"]["post_only"] is False)
+    check("limit is the signal", sent[-1]["limit_price"] <= rows[0]["our_price"] + 1e-9)
+    places = spy.calls.count("place_order")
+    paper = dict(rows[0])
+    paper["bet"] = True
+    duplicate = run.handle(
+        alert, paper, config=_live_config(),
+        now=datetime.fromtimestamp(now + 120, timezone.utc), venue=spy,
+    )
+    check("later paper jump is not a second order", duplicate is None)
+    check("jump was sent once", spy.calls.count("place_order") == places)
+
+
+def _live_entry(paper_id, game_id, strategy, order_id, stake=5, limit=0.42, window_end=None, event_id=None):
+    entry = {
+        "kind": "live",
+        "status": "open",
+        "paper_id": paper_id,
+        "strategy": strategy,
+        "game_id": game_id,
+        "market": "",
+        "stake": stake,
+        "limit_price": limit,
+        "side": "home",
+        "result": {"order_id": order_id},
+        "day": "2026-12-16",
+    }
+    if window_end is not None:
+        entry["window_end"] = window_end
+    if event_id is not None:
+        entry["event_id"] = event_id
+    return entry
+
+
+def test_cancel_on_window_and_overturn():
+    """An unfilled resting bid is cancelled when the window ends or the goal is taken off."""
+    import alert
+    import bot.early as early
+
+    saved = logbook.load()
+    saved["entries"].extend([
+        _live_entry("g:resting bid:1", "g", "resting bid", "oid-open", window_end=GOAL),
+        _live_entry("g:resting bid 6c:1", "g", "resting bid 6c", "oid-six", window_end=GOAL + 10),
+        _live_entry("g:price jump 4c:1", "g", "price jump 4c", "oid-jump"),
+        _live_entry("final:resting bid:2", "final-game", "resting bid", "oid-final", event_id=2),
+    ])
+    logbook.save(saved)
+    before = risk.open_exposure(logbook.load())
+    spy = Spy()
+    hook.sync_orders(
+        {"goals": []},
+        [{"id": "final-game", "gameState": "FINAL"}],
+        GOAL + 5,
+        venue=spy,
+    )
+    saved = logbook.load()
+    by_id = {entry["paper_id"]: entry for entry in saved["entries"] if entry.get("kind") == "live"}
+    check("window cancel", by_id["g:resting bid:1"]["status"] == "cancelled")
+    check("window profit", by_id["g:resting bid:1"]["profit"] == 0)
+    check("window size", by_id["g:resting bid:1"]["size_matched"] == 0)
+    check("later window still open", by_id["g:resting bid 6c:1"]["status"] == "open")
+    check("jump is not a resting cancel", by_id["g:price jump 4c:1"]["status"] == "open")
+    check("final game cancels the bid", by_id["final:resting bid:2"]["status"] == "cancelled")
+    check("exposure freed", risk.open_exposure(saved) == before - 10)
+    check("cancel was called", spy.calls.count("cancel") == 2)
+
+    partial = Spy()
+    partial.order_status = lambda order_id: {
+        "size_matched": 8, "fill_price": 0.42, "status": "LIVE",
+    }
+    hook.sync_orders({"goals": []}, [], GOAL + 10, venue=partial)
+    saved = logbook.load()
+    six = [entry for entry in saved["entries"] if entry.get("paper_id") == "g:resting bid 6c:1" and entry.get("kind") == "live"][0]
+    check("partial stays open", six["status"] == "open")
+    check("partial size", six["size_matched"] == 8)
+    check("partial price", six["fill_price"] == 0.42)
+    check("partial stake", six["stake"] == round(8 * 0.42, 2))
+
+    overturn_game = 2026020993
+    goal = _goal(overturn_game, 501, GOAL)
+    alert_log = _alert(overturn_game, [goal])
+    os.environ["BOT_ENABLED"] = "true"
+    overturn_spy = Spy()
+    early.emit(
+        alert_log, [_slate(overturn_game)], GOAL + 45,
+        config=_live_config(), venue=overturn_spy,
+        trades_for=lambda _game: [{
+            "t": GOAL + 40, "p": 0.30, "s": 100, "side": "BUY", "token": "home",
+        }],
+    )
+    live = [
+        entry for entry in logbook.load()["entries"]
+        if entry.get("kind") == "live" and str(entry.get("game_id")) == str(overturn_game)
+    ]
+    check("overturn setup", len(live) == 2 and all(entry["status"] == "open" for entry in live))
+    original = books.open_book
+    books.open_book = lambda venue="polymarket": overturn_spy
+    try:
+        alert._void_bot(goal, "2026-12-16T00:00:00Z")
+    finally:
+        books.open_book = original
+    live = [
+        entry for entry in logbook.load()["entries"]
+        if entry.get("kind") == "live" and str(entry.get("game_id")) == str(overturn_game)
+    ]
+    check("overturn cancelled", live and all(entry["status"] == "cancelled" for entry in live))
+    check("overturn profit", all(entry["profit"] == 0 for entry in live))
+    check("overturn asked the venue", overturn_spy.calls.count("cancel") == 2)
+
+    class Down(Spy):
+        def order_status(self, order_id):
+            raise TimeoutError("down")
+
+        def cancel(self, order_id, ticker=""):
+            raise TimeoutError("down")
+
+    saved = logbook.load()
+    saved["entries"].append(_live_entry("down:resting bid:3", "down", "resting bid", "oid-down", window_end=GOAL))
+    logbook.save(saved)
+    hook.sync_orders({"goals": []}, [], GOAL + 1, venue=Down())
+    down = [
+        entry for entry in logbook.load()["entries"]
+        if entry.get("paper_id") == "down:resting bid:3"
+    ][0]
+    check("status hiccup leaves the order open", down["status"] == "open")
+    books.open_book = lambda venue="polymarket": Down()
+    try:
+        alert._void_bot({"game_id": "down", "event_id": 3}, "2026-12-16T00:01:00Z")
+    finally:
+        books.open_book = original
+    down = [
+        entry for entry in logbook.load()["entries"]
+        if entry.get("paper_id") == "down:resting bid:3"
+    ][0]
+    check("cancel hiccup leaves the order open", down["status"] == "open")
+
+
+def test_live_pnl_uses_the_fill():
+    """A live loss is the matched shares. An unfilled order is not a loss. Dry-run stays scaled."""
+    day = datetime(2026, 12, 16, 5, 0, tzinfo=timezone.utc)
+    saved = logbook.load()
+    saved["entries"].extend([
+        _live_entry("pnl:win", "pnl", "resting bid", "oid-win", limit=0.40),
+        _live_entry("pnl:loss", "pnl", "resting bid 6c", "oid-loss", limit=0.40),
+        _live_entry("pnl:none", "pnl", "price jump 4c", "oid-none", limit=0.40),
+        {
+            "kind": "dry-run",
+            "status": "open",
+            "paper_id": "pnl:dry",
+            "strategy": "resting bid",
+            "game_id": "dry",
+            "market": "dry",
+            "stake": 5,
+            "day": "2026-12-16",
+        },
+    ])
+    logbook.save(saved)
+
+    class Fills(Spy):
+        def order_status(self, order_id):
+            self.calls.append("order_status")
+            if order_id == "oid-win":
+                return {"size_matched": 10, "fill_price": 0.40, "status": "MATCHED"}
+            if order_id == "oid-loss":
+                return {"size_matched": 10, "price": 0.40, "status": "MATCHED"}
+            return {"size_matched": 0, "status": "CANCELED"}
+
+    edges = [
+        {"id": "pnl:win", "status": "settled", "profit": -1.0, "won": True, "strategy": "resting bid"},
+        {"id": "pnl:loss", "status": "settled", "profit": -1.0, "won": False, "strategy": "resting bid 6c"},
+        {"id": "pnl:none", "status": "settled", "profit": -1.0, "won": False, "strategy": "price jump 4c"},
+        {"id": "pnl:dry", "status": "settled", "profit": -1.0, "won": False, "strategy": "resting bid"},
+    ]
+    hook.settle_open({"edges": edges, "alerts": [], "games": {}}, now=day, venue=Fills())
+    saved = logbook.load()
+    fills = {}
+    for entry in saved["entries"]:
+        if entry.get("kind") == "fill":
+            fills.setdefault(entry["paper_id"], []).append(entry)
+    orders = {
+        entry["paper_id"]: entry
+        for entry in saved["entries"]
+        if entry.get("kind") in ("live", "dry-run") and str(entry.get("paper_id", "")).startswith("pnl:")
+    }
+    check("win profit", fills["pnl:win"][0]["profit"] == 6.0)
+    check("win size", fills["pnl:win"][0]["size_matched"] == 10)
+    check("win price", fills["pnl:win"][0]["fill_price"] == 0.40)
+    check("win stored on the order", orders["pnl:win"]["profit"] == 6.0)
+    check("loss is the shares", fills["pnl:loss"][0]["profit"] == -4.0)
+    check("unfilled has no fill", "pnl:none" not in fills)
+    check("unfilled status", orders["pnl:none"]["status"] == "unfilled")
+    check("unfilled profit", orders["pnl:none"]["profit"] == 0)
+    check("dry-run still scales", fills["pnl:dry"][0]["profit"] == -5.0)
+    check("dry-run closed", orders["pnl:dry"]["status"] == "settled")
+
+
+def test_final_score_settles_without_paper():
+    """A real fill is graded from the final score when the paper row never settles."""
+    saved = logbook.load()
+    saved.setdefault("entries", []).append({
+        "at": "2026-02-09T00:00:00Z",
+        "day": "2026-02-09",
+        "paper_id": "finalscore:resting bid:1",
+        "strategy": "resting bid",
+        "game": "A@B",
+        "game_id": "finalscore",
+        "event_id": 1,
+        "side": "home",
+        "market": "m",
+        "limit_price": 0.40,
+        "stake": 5,
+        "order_type": "GTC",
+        "post_only": True,
+        "kind": "live",
+        "status": "open",
+        "window_end": 1,
+        "result": {"order_id": "ord-final"},
+    })
+    logbook.save(saved)
+
+    class Filled(Spy):
+        def order_status(self, order_id):
+            self.calls.append("order_status")
+            return {"size_matched": 10, "fill_price": 0.40, "status": "MATCHED", "order_id": order_id}
+
+    hook.sync_orders([], [{
+        "id": "finalscore",
+        "gameState": "FINAL",
+        "homeTeam": {"score": 3},
+        "awayTeam": {"score": 1},
+    }], 9_999, venue=Filled())
+    saved = logbook.load()
+    graded = next(row for row in saved["entries"] if row.get("paper_id") == "finalscore:resting bid:1" and row.get("kind") == "live")
+    check("final score pays the real fill", graded["status"] == "settled" and graded["profit"] == 6.0)
+    fills = [row for row in logbook.load()["entries"] if row.get("kind") == "fill" and row.get("paper_id") == "finalscore:resting bid:1"]
+    check("final fill is one row", len(fills) == 1 and fills[0]["profit"] == 6.0)
+
+
 def main():
     folder = tempfile.mkdtemp(prefix="ice-bot-test-")
     _use(folder)
@@ -662,6 +1084,17 @@ def main():
     test_risk_caps()
     test_hook_cannot_break_the_watcher()
     test_geoblock_and_kalshi_live()
+    folder = tempfile.mkdtemp(prefix="ice-bot-live-")
+    _use(folder)
+    shadow.quote = _quiet_book
+    try:
+        test_action_time_emits_once()
+        test_jump_emits_when_detected()
+        test_cancel_on_window_and_overturn()
+        test_live_pnl_uses_the_fill()
+        test_final_score_settles_without_paper()
+    finally:
+        os.environ.pop("BOT_ENABLED", None)
     print("bot checks passed")
 
 
