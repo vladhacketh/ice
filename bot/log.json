@@ -2747,6 +2747,45 @@
       "profit": 0,
       "size_matched": 0,
       "cancelled_at": "2026-12-17T02:44:10Z"
+    },
+    {
+      "at": "2026-12-17T02:47:21Z",
+      "day": "2026-12-17",
+      "paper_id": "2026020550:wednesday-visitor",
+      "strategy": "wednesday visitor",
+      "game": "SJS@VGK",
+      "game_id": 2026020550,
+      "market": "",
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "626924745157271509934285966612740035341164339317806425936167722417647517696",
+      "side": "buy",
+      "limit_price": 0.33,
+      "paper_price": 0.33,
+      "size": 15,
+      "stake": 5.0,
+      "style": "taker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-17T02:47:21Z",
+      "day": "2026-12-17",
+      "paper_id": "2026020550:wednesday-visitor",
+      "strategy": "wednesday visitor",
+      "game": "SJS@VGK",
+      "game_id": 2026020550,
+      "market": "",
+      "kind": "skip",
+      "reason": "not on the allowlist",
+      "status": "skipped",
+      "venue": "polymarket",
+      "market_id": "626924745157271509934285966612740035341164339317806425936167722417647517696",
+      "side": "buy",
+      "limit_price": 0.33,
+      "paper_price": 0.33,
+      "size": 15,
+      "stake": 5.0,
+      "style": "taker"
     }
   ],
   "seen": [
@@ -2822,7 +2861,8 @@
     "2026020548:middle-visitor",
     "2026020548:resting bid 6c:191",
     "2026020548:resting bid:340",
-    "2026020548:resting bid 6c:340"
+    "2026020548:resting bid 6c:340",
+    "2026020550:wednesday-visitor"
   ],
   "rest_seeded": true
 }
