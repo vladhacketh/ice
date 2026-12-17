@@ -19,6 +19,10 @@ RESTING = ("resting bid", "resting bid 6c")
 # Anything older than this was already on the log before the bot started.
 REST_WINDOW = 6 * 3600
 
+# The same rejected order was logged on every tick. One line, then quiet.
+_STATUS_SEEN = {}
+STATUS_QUIET = 15 * 60
+
 PREGAME = (
     "intermission",
     "power_play",
@@ -94,10 +98,20 @@ def settle_open(alert_log, now=None, venue=None) -> None:
         logbook.save(saved)
 
 
-def live_profit(size, price, won: bool) -> float:
-    """Dollars from matched shares. A win pays $1 a share. A loss pays nothing."""
-    payout = 1.0 if won else 0.0
-    return round(float(size) * (payout - float(price)), 4)
+def live_profit(size, price, won: bool, fee=None, total_cost=None) -> float:
+    """Dollars from matched shares. A win pays $1 a share. A loss pays nothing.
+
+    When the venue reports the all-in cost, that is the wallet change.
+    16 shares bought at 0.30 with a 0.168 fee cost 4.968, so a loss is -4.968.
+    """
+    shares = float(size)
+    payout = shares if won else 0.0
+    if total_cost is not None:
+        return round(payout - float(total_cost), 4)
+    cost = shares * float(price)
+    if fee is not None:
+        cost += float(fee)
+    return round(payout - cost, 4)
 
 
 def _settle_live(saved, entry, row, book, day, stamp) -> bool:
@@ -117,19 +131,12 @@ def _settle_live(saved, entry, row, book, day, stamp) -> bool:
         else:
             _mark_flat(entry, "unfilled", "unfilled")
         return True
-    price = match["fill_price"]
-    if price is None:
-        price = entry.get("fill_price")
-    if price is None:
-        price = entry.get("limit_price")
-    if price is None:
+    priced = _priced(match, entry)
+    if priced is None:
         return False
-    price = float(price)
-    profit = live_profit(matched, price, won)
-    risk.note_fill(saved, entry["paper_id"], profit, day, stamp, {
-        "size_matched": matched,
-        "fill_price": price,
-    })
+    price, fee, total = priced
+    profit = live_profit(matched, 0 if price is None else price, won, fee=fee, total_cost=total)
+    risk.note_fill(saved, entry["paper_id"], profit, day, stamp, _fill_details(matched, price, fee, total))
     return True
 
 
@@ -141,16 +148,75 @@ def _mark_flat(entry, status, reason) -> None:
     entry["reason"] = reason
 
 
+def _note_status(failure, order_id: str) -> None:
+    """One line per order and error, then quiet. The message is not a secret.
+
+    The key is the exception type, not the whole text. A venue that puts a
+    new request id in every message still logs once.
+    """
+    text = books.public_error(failure)
+    status = getattr(failure, "status", None)
+    if status is None:
+        status = getattr(failure, "status_code", None)
+    key = (str(order_id), type(failure).__name__, status)
+    now = time.time()
+    last = _STATUS_SEEN.get(key)
+    if last is not None and now - last < STATUS_QUIET:
+        return
+    _STATUS_SEEN[key] = now
+    print(f"order status failed: {order_id} {text}", flush=True)
+
+
+def _read_order(book, order_id, entry):
+    """order_status(order_id, entry=...). A test double may take only the id."""
+    try:
+        return book.order_status(order_id, entry=entry)
+    except TypeError as failure:
+        if "entry" not in str(failure):
+            raise
+        return book.order_status(order_id)
+
+
 def _match(book, entry):
     """The venue's matched size. None when the read failed."""
     order_id = books.order_id_of(entry)
     if not order_id or book is None:
         return None
     try:
-        return books.normalize_match(book.order_status(order_id))
+        found = _read_order(book, order_id, entry)
     except Exception as failure:
-        print(f"order status failed: {failure.__class__.__name__}", flush=True)
+        _note_status(failure, order_id)
         return None
+    try:
+        return books.normalize_match(found)
+    except Exception as failure:
+        _note_status(failure, order_id)
+        return None
+
+
+def _priced(match, entry):
+    """Fill price, fee, and all-in cost. None when the price and the cost are both missing."""
+    fee = match.get("fee")
+    total = match.get("total_cost")
+    price = match.get("fill_price")
+    if price is None:
+        price = entry.get("fill_price")
+    if price is None:
+        price = entry.get("limit_price")
+    if price is None and total is None:
+        return None
+    return price, fee, total
+
+
+def _fill_details(matched, price, fee, total) -> dict:
+    details = {"size_matched": matched}
+    if price is not None:
+        details["fill_price"] = float(price)
+    if fee is not None:
+        details["fee"] = float(fee)
+    if total is not None:
+        details["total_cost"] = float(total)
+    return details
 
 
 def _paper_rows(alert_log) -> dict:
@@ -388,16 +454,18 @@ def _grade_final(saved, entry, game, now) -> bool:
         return False
     price = entry.get("fill_price")
     won = _won_score(game, entry.get("side"))
-    if price is None or won is None:
+    fee = entry.get("fee")
+    total = entry.get("total_cost")
+    if (price is None and total is None) or won is None:
         return False
     moment = _moment(now)
     risk.note_fill(
         saved,
         entry["paper_id"],
-        live_profit(matched, price, won),
+        live_profit(matched, 0 if price is None else price, won, fee=fee, total_cost=total),
         moment.strftime("%Y-%m-%d"),
         moment.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        {"size_matched": matched, "fill_price": float(price)},
+        _fill_details(matched, price, fee, total),
     )
     return True
 
@@ -430,6 +498,10 @@ def _resolve_resting(entry, book, now) -> bool:
     if price is not None:
         entry["fill_price"] = float(price)
         entry["stake"] = round(matched * float(price), 2)
+    if match.get("fee") is not None:
+        entry["fee"] = float(match["fee"])
+    if match.get("total_cost") is not None:
+        entry["total_cost"] = float(match["total_cost"])
     if _still_open(match["status"]):
         _cancel_quiet(book, order_id)
     return True

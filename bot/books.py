@@ -14,6 +14,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 import bot.route as route
@@ -21,9 +22,19 @@ import bot.route as route
 _SECURE_CLIENT = None
 
 CLOB = "https://clob.polymarket.com"
-DATA_POSITIONS = "https://data-api.polymarket.com/v2/positions"
+DATA = "https://data-api.polymarket.com"
+DATA_POSITIONS = DATA + "/v2/positions"
+DATA_ACTIVITY = DATA + "/v2/activity"
 KALSHI = "https://external-api.kalshi.com"
 KALSHI_PREFIX = "/trade-api/v2"
+# A fill and the order that sent it. Farther apart is a different trade.
+FILL_WINDOW = 6 * 3600
+_SECRET_ENV = (
+    "POLYMARKET_PRIVATE_KEY",
+    "POLYMARKET_RELAY_TOKEN",
+    "KALSHI_PRIVATE_KEY",
+    "ICE_WEBHOOK_SECRET",
+)
 
 
 class Book:
@@ -61,24 +72,96 @@ def _pem(raw: str) -> str:
     return text
 
 
-def positions_url(address: str, cursor: str | None = None) -> str:
-    """Data API v2 open positions for one wallet. v1 is retired."""
-    query = {"user": address, "status": "OPEN", "limit": "500"}
+def _funder() -> str:
+    return (os.environ.get("POLYMARKET_FUNDER") or "").strip()
+
+
+def positions_url(address: str, cursor: str | None = None, status: str | None = None) -> str:
+    """Data API v2 positions for one wallet.
+
+    v1 `/positions` is HTTP 410. Leave status unset: a lost game is
+    REDEEMABLE, and filtering to OPEN hides the fill we have to settle.
+    """
+    query = {"user": address, "limit": "500"}
+    if status:
+        query["status"] = status
     if cursor:
         query["cursor"] = cursor
     return DATA_POSITIONS + "?" + urllib.parse.urlencode(query)
 
 
+def activity_url(address: str, cursor: str | None = None) -> str:
+    """Data API v2 activity for one wallet. v1 `/activity` is HTTP 410."""
+    query = {"user": address, "limit": "500"}
+    if cursor:
+        query["cursor"] = cursor
+    return DATA_ACTIVITY + "?" + urllib.parse.urlencode(query)
+
+
+def _v2_data(payload) -> list:
+    """The row list from a v2 page. A bare list is the retired v1 shape."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        raise RuntimeError("Polymarket data was not a v2 page")
+    return payload["data"]
+
+
+def _next_cursor(payload):
+    if not isinstance(payload, dict):
+        return None
+    page = payload.get("pagination")
+    if not isinstance(page, dict):
+        return None
+    cursor = page.get("next_cursor")
+    if cursor in (None, ""):
+        return None
+    return str(cursor)
+
+
+def _keep(row: dict, source: str, dest: str, parsed: dict) -> None:
+    if row.get(source) not in (None, ""):
+        parsed[dest] = row.get(source)
+
+
 def position_rows(payload) -> list:
-    data = payload.get("data") if isinstance(payload, dict) else None
+    """token, size, price, and fees from `{"data": [...]}`."""
     rows = []
-    for row in data or []:
+    for row in _v2_data(payload):
         if not isinstance(row, dict):
             continue
-        rows.append({
-            "token_id": row.get("token_id"),
-            "size": row.get("current_size"),
-        })
+        size = row.get("current_size")
+        if size is None:
+            size = row.get("total_size")
+        parsed = {
+            "token_id": None if row.get("token_id") is None else str(row.get("token_id")),
+            "size": size,
+        }
+        _keep(row, "avg_price", "avg_price", parsed)
+        _keep(row, "entry_fees_usdc", "fee", parsed)
+        _keep(row, "total_cost_usdc", "total_cost", parsed)
+        _keep(row, "total_size", "total_size", parsed)
+        _keep(row, "first_entry_at", "first_entry_at", parsed)
+        _keep(row, "status", "status", parsed)
+        _keep(row, "current_price", "current_price", parsed)
+        rows.append(parsed)
+    return rows
+
+
+def activity_rows(payload) -> list:
+    """Trades from `{"data": [...]}`. `usdc_size` is the all-in cost."""
+    rows = []
+    for row in _v2_data(payload):
+        if not isinstance(row, dict):
+            continue
+        parsed = {
+            "token_id": None if row.get("token_id") is None else str(row.get("token_id")),
+            "side": row.get("side"),
+            "size": row.get("size"),
+            "price": row.get("price"),
+            "timestamp": row.get("timestamp"),
+            "type": row.get("type"),
+        }
+        _keep(row, "usdc_size", "total_cost", parsed)
+        rows.append(parsed)
     return rows
 
 
@@ -219,15 +302,35 @@ class PolymarketBook(Book):
             client.close()
         return {"order_id": order_id, "status": "cancelled"}
 
-    def order_status(self, order_id: str) -> dict:
-        """Matched size and price. get_order reads any status, including a fill."""
+    def order_status(self, order_id: str, entry=None) -> dict:
+        """Matched size and price.
+
+        get_order raises RequestRejectedError once a fill is matched and
+        the book has moved on. Data API v2 positions and activity still
+        have the size, the average price, and the fee.
+        """
+        failure = None
+        found = None
         client = self._client()
         try:
             route.OrderRoute.from_env().attach(client)
             found = client.get_order(order_id=str(order_id))
+        except Exception as error:
+            failure = error
         finally:
             client.close()
-        return normalize_match(found)
+        if failure is None:
+            return normalize_match(found)
+        if not status_rejected(failure):
+            raise failure
+        hint = entry if isinstance(entry, dict) else entry_for_order(str(order_id))
+        try:
+            recovered = recover_fill(hint) if hint else None
+        except Exception as again:
+            raise RuntimeError(f"{public_error(failure)}; fallback {public_error(again)}") from None
+        if not recovered:
+            raise failure
+        return normalize_match(recovered)
 
     def balance(self) -> float:
         client = self._client()
@@ -239,19 +342,10 @@ class PolymarketBook(Book):
         return _usdc({"balance": payload.balance})
 
     def positions(self) -> list:
-        address = (os.environ.get("POLYMARKET_FUNDER") or "").strip()
+        address = _funder()
         if not address:
             raise RuntimeError("Polymarket funder is not set")
-        rows = []
-        cursor = None
-        for _ in range(5):
-            payload = _get_public(positions_url(address, cursor))
-            rows.extend(position_rows(payload))
-            page = payload.get("pagination") if isinstance(payload, dict) else None
-            cursor = page.get("next_cursor") if isinstance(page, dict) else None
-            if not cursor:
-                break
-        return rows
+        return _collect(lambda cursor: positions_url(address, cursor), position_rows)
 
 
 class KalshiBook(Book):
@@ -316,11 +410,317 @@ def normalize_match(payload) -> dict:
             price = order.get(name)
             break
     status = str(order.get("status") or "")
-    return {
+    result = {
         "size_matched": float(matched or 0),
         "fill_price": None if price is None else float(price),
         "status": status,
     }
+    fee = _first_number(order, ("fee", "entry_fees_usdc"))
+    total = _first_number(order, ("total_cost", "total_cost_usdc"))
+    if fee is not None:
+        result["fee"] = fee
+    if total is not None:
+        result["total_cost"] = total
+    return result
+
+
+def _first_number(order: dict, names):
+    for name in names:
+        if order.get(name) not in (None, ""):
+            return float(order[name])
+    return None
+
+
+def _number(value):
+    if value is None or value == "":
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _token(value) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def public_error(error) -> str:
+    """The exception name, message, and code. Secrets are not included."""
+    name = type(error).__name__
+    detail = str(error).strip()
+    text = name if not detail or detail == name else f"{name}: {detail}"
+    status = getattr(error, "status", None)
+    if status is None:
+        status = getattr(error, "status_code", None)
+    code = getattr(error, "code", None)
+    if status not in (None, ""):
+        text = f"{text} status={status}"
+    if code not in (None, "") and code != status:
+        text = f"{text} code={code}"
+    for secret_name in _SECRET_ENV:
+        secret = (os.environ.get(secret_name) or "").strip().strip('"')
+        if len(secret) >= 8 and secret in text:
+            text = text.replace(secret, "[redacted]")
+    return text[:400]
+
+
+def status_rejected(error) -> bool:
+    """True when get_order will not return a matched or resolved order."""
+    if type(error).__name__ == "RequestRejectedError":
+        return True
+    status = getattr(error, "status", None)
+    if status is None:
+        status = getattr(error, "status_code", None)
+    if status in (404, 410) or str(status) in ("404", "410"):
+        return True
+    text = str(error).lower()
+    if "order" in text and ("matched" in text or "resolved" in text or "not found" in text):
+        return True
+    return False
+
+
+def _entry_time(entry: dict):
+    text = entry.get("at")
+    if text:
+        try:
+            moment = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+        except ValueError:
+            moment = None
+        if moment is not None:
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+            return moment.timestamp()
+    return _number(entry.get("time"))
+
+
+def order_hint(entry) -> dict:
+    """token, side, size, price, and time from the order we sent."""
+    order = entry.get("order") if isinstance(entry, dict) and isinstance(entry.get("order"), dict) else {}
+    token = order.get("token_id")
+    if token in (None, "") and isinstance(entry, dict):
+        token = entry.get("market_id")
+    size = _number(order.get("size"))
+    if size is None and isinstance(entry, dict):
+        size = _number(entry.get("size"))
+    price = _number(order.get("price"))
+    if price is None and isinstance(entry, dict):
+        price = _number(entry.get("limit_price"))
+    return {
+        "token_id": _token(token),
+        "side": str(order.get("side") or "BUY").upper(),
+        "size": size,
+        "price": price,
+        "time": _entry_time(entry) if isinstance(entry, dict) else None,
+    }
+
+
+def _near(hint, when) -> bool:
+    if hint.get("time") is None or when is None:
+        return True
+    return abs(when - hint["time"]) <= FILL_WINDOW
+
+
+def _position_size(row: dict):
+    size = _number(row.get("total_size"))
+    if size is None or size <= 0:
+        size = _number(row.get("size"))
+    if size is None or size <= 0:
+        size = _number(row.get("current_size"))
+    return size
+
+
+def _same_size(hint, size) -> bool:
+    if hint.get("size") is None or size is None:
+        return False
+    return abs(size - hint["size"]) <= 0.05
+
+
+def _closest(hint, rows, field):
+    if hint.get("time") is None:
+        return rows[0]
+    return min(rows, key=lambda row: abs((_number(row.get(field)) or hint["time"]) - hint["time"]))
+
+
+def _positions_for(hint, rows):
+    found = []
+    for row in rows or []:
+        if not isinstance(row, dict) or _token(row.get("token_id")) != hint["token_id"]:
+            continue
+        if not _near(hint, _number(row.get("first_entry_at"))):
+            continue
+        found.append(row)
+    return found
+
+
+def _trades_for(hint, rows):
+    found = []
+    for row in rows or []:
+        if not isinstance(row, dict) or _token(row.get("token_id")) != hint["token_id"]:
+            continue
+        kind = str(row.get("type") or "TRADE").upper()
+        if kind not in ("TRADE", ""):
+            continue
+        side = str(row.get("side") or "").upper()
+        if hint["side"] and side and side != hint["side"]:
+            continue
+        if not _near(hint, _number(row.get("timestamp"))):
+            continue
+        found.append(row)
+    return found
+
+
+def _side_conflict(hint, rows) -> bool:
+    """True when activity shows the other side and not the side we sent."""
+    same = False
+    other = False
+    for row in rows or []:
+        if not isinstance(row, dict) or _token(row.get("token_id")) != hint["token_id"]:
+            continue
+        kind = str(row.get("type") or "TRADE").upper()
+        if kind not in ("TRADE", ""):
+            continue
+        side = str(row.get("side") or "").upper()
+        if not side or not _near(hint, _number(row.get("timestamp"))):
+            continue
+        if side == hint["side"]:
+            same = True
+        else:
+            other = True
+    return other and not same
+
+
+def _pick(hint, rows, size_of, when_field):
+    if not rows:
+        return None
+    sized = [row for row in rows if _same_size(hint, size_of(row))]
+    if len(sized) == 1:
+        return sized[0]
+    if len(sized) > 1:
+        return _closest(hint, sized, when_field)
+    if len(rows) == 1:
+        return rows[0]
+    return None
+
+
+def _clean_fill(size, price, fee, total):
+    if size is None or size <= 0:
+        return None
+    result = {
+        "size_matched": float(size),
+        "fill_price": None if price is None else float(price),
+        "status": "MATCHED",
+    }
+    if fee is not None:
+        result["fee"] = float(fee)
+    if total is not None:
+        result["total_cost"] = float(total)
+    return result
+
+
+def _fill_from_position(row):
+    size = _position_size(row)
+    price = _number(row.get("avg_price"))
+    fee = _number(row.get("fee"))
+    if fee is None:
+        fee = _number(row.get("entry_fees_usdc"))
+    total = _number(row.get("total_cost"))
+    if total is None:
+        total = _number(row.get("total_cost_usdc"))
+    return _clean_fill(size, price, fee, total)
+
+
+def _fill_from_trade(row):
+    size = _number(row.get("size"))
+    price = _number(row.get("price"))
+    total = _number(row.get("total_cost"))
+    if total is None:
+        total = _number(row.get("usdc_size"))
+    fee = None
+    if total is not None and price is not None and size:
+        fee = round(total - size * price, 4)
+        if -0.0001 < fee < 0:
+            fee = 0.0
+        if fee < 0:
+            fee = None
+    return _clean_fill(size, price, fee, total)
+
+
+def match_fill(entry, positions, activity):
+    """One fill from v2 positions and activity, matched to the order we sent.
+
+    Token, side, and size have to line up. Time breaks a tie. The position
+    row wins when both exist, because it carries entry_fees_usdc and
+    total_cost_usdc. None when nothing lines up.
+    """
+    hint = order_hint(entry)
+    if not hint["token_id"]:
+        return None
+    if _side_conflict(hint, activity):
+        return None
+    position = _pick(hint, _positions_for(hint, positions), _position_size, "first_entry_at")
+    trade = _pick(hint, _trades_for(hint, activity), lambda row: _number(row.get("size")), "timestamp")
+    chosen = _fill_from_position(position) if position is not None else None
+    if chosen is not None:
+        return chosen
+    if trade is None:
+        return None
+    return _fill_from_trade(trade)
+
+
+def _collect(url_for, reader, getter=None) -> list:
+    get = getter or _get_public
+    rows = []
+    cursor = None
+    seen = set()
+    for _ in range(5):
+        if cursor:
+            if cursor in seen:
+                break
+            seen.add(cursor)
+        payload = get(url_for(cursor))
+        rows.extend(reader(payload))
+        cursor = _next_cursor(payload)
+        if not cursor:
+            break
+    return rows
+
+
+def recover_fill(entry, positions=None, activity=None, getter=None):
+    """The fill for one bot row. Fetches v2 when the pages are not supplied."""
+    if not isinstance(entry, dict):
+        return None
+    if positions is None or activity is None:
+        address = _funder()
+        if not address:
+            return None
+        get = getter or _get_public
+        if positions is None:
+            positions = _collect(lambda cursor: positions_url(address, cursor), position_rows, get)
+        if activity is None:
+            activity = _collect(lambda cursor: activity_url(address, cursor), activity_rows, get)
+    return match_fill(entry, positions, activity)
+
+
+def entry_for_order(order_id: str):
+    """The bot row that sent this order, when the log is on disk."""
+    try:
+        import bot.logbook as logbook
+
+        saved = logbook.load()
+    except Exception:
+        return None
+    found = None
+    found_at = ""
+    for entry in saved.get("entries") or []:
+        if not isinstance(entry, dict) or order_id_of(entry) != str(order_id):
+            continue
+        at = str(entry.get("at") or "")
+        if found is None or at >= found_at:
+            found = entry
+            found_at = at
+    return found
 
 
 def _usdc(payload) -> float:
@@ -399,5 +799,16 @@ def _get_public(url: str):
         url,
         headers={"Accept": "application/json", "User-Agent": "ice-paper"},
     )
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return json.loads(response.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            raw = response.read()
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"Polymarket data HTTP {error.code}") from None
+    except urllib.error.URLError:
+        raise RuntimeError("Polymarket data did not answer") from None
+    if not raw:
+        raise RuntimeError("Polymarket data was empty")
+    try:
+        return json.loads(raw.decode("utf-8"))
+    except ValueError:
+        raise RuntimeError("Polymarket data was not JSON") from None
