@@ -386,7 +386,7 @@ def test_eastern_slate_fills_espn_id_after_the_opening_is_saved():
         ]},
     }
 
-    def fake(url, source):
+    def fake(url, source, **_extra):
         day = url.rsplit("dates=", 1)[-1]
         if day == "20261217":
             raise RuntimeError("utc board failed")
@@ -438,7 +438,7 @@ def test_eastern_slate_fills_espn_id_after_the_opening_is_saved():
         }
         sheet = {"goals": [goal], "alerts": []}
 
-        def summary(url, source):
+        def summary(url, source, **_extra):
             return {"plays": [{
                 "scoringPlay": True,
                 "period": {"number": 1},
@@ -463,7 +463,7 @@ def test_dec16_board_is_kept_and_espn_errors_are_logged():
     A thrown fetch is stored on espn_error, cut at 300 characters, and
     cleared once ESPN answers. A failed summary does not invent goal_at.
     """
-    def boards(url, source):
+    def boards(url, source, **_extra):
         day = url.rsplit("dates=", 1)[-1]
         if day == "20261216":
             return {"events": [_espn_event("401892942", "NYR", "PHI")]}
@@ -508,7 +508,7 @@ def test_dec16_board_is_kept_and_espn_errors_are_logged():
         check(filled.get("espn_id") == "401892942", "a saved opening kept espn_id null")
         check(log.get("espn_error") is None, "a successful board left the ESPN error set")
 
-        def eastern_down(url, source):
+        def eastern_down(url, source, **_extra):
             day = url.rsplit("dates=", 1)[-1]
             if day == "20261216":
                 raise RuntimeError("x" * 400)
@@ -522,12 +522,12 @@ def test_dec16_board_is_kept_and_espn_errors_are_logged():
         check(missed.get("espn_id") is None, "a failed 16 Dec board still stored an id")
         check(log.get("espn_error") == "x" * 300, "the ESPN error was not cut at 300 characters")
 
-        def broken(url, source):
+        def broken(url, source, **_extra):
             raise KeyError("id")
 
         alert.fetch.fetch_json = broken
         log["games"]["2026020547"]["espn_id"] = None
-        alert._book(log, game, now=1_797_467_000)
+        alert._book(log, game, now=1_797_467_000 + alert.ESPN_MISS_SECONDS)
         check(log.get("espn_error") == "'id'", "a non-RuntimeError ESPN failure was swallowed")
 
         missed["espn_id"] = "401892942"
@@ -543,16 +543,18 @@ def test_dec16_board_is_kept_and_espn_errors_are_logged():
         }
         sheet = {"goals": [goal], "alerts": []}
 
-        def summary_down(url, source):
+        def summary_down(url, source, **_extra):
             raise RuntimeError("summary down")
 
+        missed.pop("espn_try", None)
+        alert.fetch.espn_block_until = 0.0
         alert.fetch.fetch_json = summary_down
         alert._attach_clocks(sheet, missed)
         check(goal.get("goal_at") is None, "a failed summary filled goal_at")
         check(goal.get("goal_time") is None, "a failed summary filled goal_time from detect_time")
         check(sheet.get("espn_error") == "summary down", "the summary error was swallowed")
 
-        def summary_ok(url, source):
+        def summary_ok(url, source, **_extra):
             return {"plays": [{
                 "scoringPlay": True,
                 "period": {"number": 1},
@@ -562,6 +564,8 @@ def test_dec16_board_is_kept_and_espn_errors_are_logged():
                 "wallclock": "2026-12-17T00:43:00Z",
             }]}
 
+        missed.pop("espn_try", None)
+        alert.fetch.espn_block_until = 0.0
         alert.fetch.fetch_json = summary_ok
         alert._attach_clocks(sheet, missed)
         check(goal.get("goal_at") == "2026-12-17T00:43:00Z", "the wall clock was not stored")
@@ -569,6 +573,62 @@ def test_dec16_board_is_kept_and_espn_errors_are_logged():
         check(sheet.get("espn_error") is None, "a successful summary left the ESPN error set")
     finally:
         alert.fetch.fetch_json = old
+
+
+def test_espn_403_does_not_refetch_on_the_next_tick():
+    """A blocked ESPN host is one failed scoreboard, then fifteen minutes.
+
+    The live loop asks every few seconds. The next tick, and a second
+    game on that tick, must not call ESPN again. One short try, not the
+    60-second retry storm.
+    """
+    calls = []
+
+    def fake(url, source="ESPN", timeout=60, attempts=5):
+        calls.append({"url": url, "timeout": timeout, "attempts": attempts})
+        raise RuntimeError(f"ESPN returned HTTP 403 for {url}")
+
+    old = alert.fetch.fetch_json
+    old_block = alert.fetch.espn_block_until
+    alert.fetch.fetch_json = fake
+    alert.fetch.espn_block_until = 0.0
+    try:
+        log = {}
+        info = {
+            "away": "NYR",
+            "home": "PHI",
+            "date": "2026-12-16",
+            "start": "2026-12-17T00:30:00Z",
+            "espn_id": None,
+        }
+        other = {
+            "away": "NYI",
+            "home": "COL",
+            "date": "2026-12-16",
+            "start": "2026-12-17T00:30:00Z",
+            "espn_id": None,
+        }
+        now = 1_800_000_000.0
+        alert._ensure_espn(info, log, now=now)
+        check(len(calls) == 1, "HTTP 403 fetched more than one board")
+        check("20261216" in calls[0]["url"], "the first board was not the Eastern date")
+        check(calls[0]["timeout"] == alert.ESPN_TIMEOUT, "the scoreboard used the long timeout")
+        check(calls[0]["attempts"] == 1, "the scoreboard retried")
+        check(info.get("espn_id") is None, "a 403 stored an espn id")
+        check("403" in (log.get("espn_error") or ""), "the 403 was not logged")
+        check(info.get("espn_try") == now + alert.ESPN_BLOCK_SECONDS, "the 403 backoff was not 15 minutes")
+        alert._ensure_espn(info, log, now=now + alert.FAST_SECONDS)
+        alert._ensure_espn(other, log, now=now + alert.FAST_SECONDS)
+        check(len(calls) == 1, "the next tick called ESPN again after HTTP 403")
+        check(log.get("espn_error") and "403" in log["espn_error"], "the skipped tick cleared the 403")
+        alert._ensure_espn(info, log, now=now + alert.ESPN_BLOCK_SECONDS - 1)
+        check(len(calls) == 1, "the 403 backoff ended early")
+        alert._ensure_espn(info, log, now=now + alert.ESPN_BLOCK_SECONDS)
+        alert._ensure_espn(other, log, now=now + alert.ESPN_BLOCK_SECONDS + alert.FAST_SECONDS)
+        check(len(calls) == 2, "ESPN was not tried again after the backoff, or the next tick tried too")
+    finally:
+        alert.fetch.fetch_json = old
+        alert.fetch.espn_block_until = old_block
 
 
 def test_error_event_names_the_book():
@@ -598,5 +658,6 @@ if __name__ == "__main__":
     test_a_book_from_before_the_window_is_not_the_opening()
     test_eastern_slate_fills_espn_id_after_the_opening_is_saved()
     test_dec16_board_is_kept_and_espn_errors_are_logged()
+    test_espn_403_does_not_refetch_on_the_next_tick()
     test_error_event_names_the_book()
     print("opening fallback tests passed")
