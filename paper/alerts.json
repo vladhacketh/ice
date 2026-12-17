@@ -18293,7 +18293,9 @@
       228,
       448,
       537,
-      679
+      679,
+      312,
+      313
     ]
   },
   "joined": {
@@ -20289,7 +20291,8 @@
     "2026020546": 1797398414.842458,
     "2026020547": 1797477413.83566,
     "2026020548": 1797482798.879319,
-    "2026020549": 1797482911.895923
+    "2026020549": 1797482911.895923,
+    "2026020550": 1797486589.930541
   },
   "runs": [
     {
@@ -243988,7 +243991,8 @@
       "rest": [],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797477413
+      "jump_cursor": 1797477413,
+      "final_at": 1797486589
     }
   },
   "edge_summary": {
@@ -244720,6 +244724,12 @@
       "goals": [
         "830",
         "1035"
+      ]
+    },
+    "2026020550": {
+      "start": true,
+      "goals": [
+        "679"
       ]
     }
   },
@@ -250012,6 +250022,24 @@
         "home": "ANA",
         "away": "VAN"
       }
+    },
+    {
+      "game_id": 2026020550,
+      "row": {
+        "game_id": 2026020550,
+        "date": "2026-12-16",
+        "home_win": 0,
+        "scored": true,
+        "elo": 0.3297855453478629,
+        "xg": 0.07589544688474398,
+        "pp": 0.05790243243539858,
+        "pk": 0.061543117233766376,
+        "pen": 0.6238765857293447,
+        "gsax_expected": -0.07085059056229093,
+        "rest": 0,
+        "home": "VGK",
+        "away": "SJS"
+      }
     }
   ],
   "period_markets": {
@@ -254435,7 +254463,8 @@
     },
     "2026020550": {
       "kalshi moneyline": [],
-      "puck line": []
+      "puck line": [],
+      "final_at": 1797486589
     }
   },
   "line_markets": {
@@ -260381,8 +260410,13 @@
       "goal": [],
       "rest": [],
       "jump": [],
-      "period": [],
-      "detect": []
+      "period": [
+        "82"
+      ],
+      "detect": [
+        "82"
+      ],
+      "final_at": 1797486589
     }
   },
   "wave10_summary": {
@@ -462404,6 +462438,51 @@
     "2026020549": true,
     "2026020550": true
   },
-  "confirming": [],
+  "confirming": [
+    {
+      "game_id": 2026020550,
+      "event_id": 312,
+      "away": "SJS",
+      "home": "VGK",
+      "date": "2026-12-16",
+      "detect_time": 1797486589,
+      "detect_at": "2026-12-17T05:49:49Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 5,
+      "period_type": "SO",
+      "clock": "00:00",
+      "situation": "0101",
+      "home_score": 3,
+      "away_score": 3,
+      "team": "SJS",
+      "alert_id": null,
+      "skip": "not regulation",
+      "confirm_after": 1797486592.930541
+    },
+    {
+      "game_id": 2026020550,
+      "event_id": 313,
+      "away": "SJS",
+      "home": "VGK",
+      "date": "2026-12-16",
+      "detect_time": 1797486589,
+      "detect_at": "2026-12-17T05:49:49Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 5,
+      "period_type": "SO",
+      "clock": "00:00",
+      "situation": "0101",
+      "home_score": 3,
+      "away_score": 3,
+      "team": "SJS",
+      "alert_id": null,
+      "skip": "not regulation",
+      "confirm_after": 1797486592.930541
+    }
+  ],
   "espn_error": "ESPN returned HTTP 403 for https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261216"
 }
