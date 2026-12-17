@@ -15818,13 +15818,46 @@
         "kalshi": 0.87,
         "polymarket": 0.75
       },
-      "polymarket_capture": {
-        "before": 1797470147,
-        "after": 1797470147
-      },
       "polymarket_before": 0.75,
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.88,
+      "polymarket_after_source": "ask",
+      "polymarket_capture": {
+        "before": 1797470147,
+        "after": 1797470147
+      }
+    },
+    {
+      "game_id": 2026020547,
+      "event_id": 481,
+      "away": "NYR",
+      "home": "PHI",
+      "date": "2026-12-16",
+      "detect_time": 1797471521,
+      "detect_at": "2026-12-17T01:38:41Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 2,
+      "period_type": "REG",
+      "clock": "02:19",
+      "situation": "1551",
+      "home_score": 3,
+      "away_score": 0,
+      "team": "PHI",
+      "alert_id": null,
+      "skip": null,
+      "prices_before": {
+        "kalshi": 0.95,
+        "polymarket": 0.95
+      },
+      "polymarket_capture": {
+        "before": 1797471591,
+        "after": 1797471591
+      },
+      "polymarket_before": 0.95,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.95,
       "polymarket_after_source": "ask"
     }
   ],
@@ -16598,6 +16631,39 @@
       "polymarket_before": 0.5,
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.48,
+      "polymarket_after_source": "ask"
+    },
+    {
+      "game_id": 2026020547,
+      "event_id": 481,
+      "away": "NYR",
+      "home": "PHI",
+      "date": "2026-12-16",
+      "detect_time": 1797471521,
+      "detect_at": "2026-12-17T01:38:41Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 2,
+      "period_type": "REG",
+      "clock": "02:19",
+      "situation": "1551",
+      "home_score": 3,
+      "away_score": 0,
+      "team": "PHI",
+      "alert_id": null,
+      "skip": null,
+      "prices_before": {
+        "kalshi": 0.95,
+        "polymarket": 0.95
+      },
+      "polymarket_capture": {
+        "before": 1797471591,
+        "after": 1797471591
+      },
+      "polymarket_before": 0.95,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.95,
       "polymarket_after_source": "ask"
     }
   ],
@@ -17446,7 +17512,8 @@
     ],
     "2026020547": [
       85,
-      434
+      434,
+      481
     ]
   },
   "joined": {
@@ -21721,7 +21788,7 @@
     "roi_low": null,
     "roi_high": null,
     "avg_detection_delay": 55.8,
-    "goals_seen": 609
+    "goals_seen": 611
   },
   "edges": [
     {
@@ -241029,11 +241096,13 @@
     "2026020547": {
       "winner": [
         "85",
-        "434"
+        "434",
+        "481"
       ],
       "total": [
         "85",
-        "434"
+        "434",
+        "481"
       ]
     }
   },
@@ -415977,7 +416046,7 @@
       ]
     },
     "2026020547": {
-      "cursor": 1797471077,
+      "cursor": 1797471593,
       "tape": [
         {
           "t": 1797467837,
@@ -417825,6 +417894,422 @@
           "s": 77.81,
           "side": "BUY",
           "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471415,
+          "p": 0.88,
+          "s": 2.89,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471420,
+          "p": 0.88,
+          "s": 2.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471421,
+          "p": 0.92,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471421,
+          "p": 0.9,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471421,
+          "p": 0.91,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471421,
+          "p": 0.93,
+          "s": 18.98,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471421,
+          "p": 0.89,
+          "s": 0.45,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471421,
+          "p": 0.88,
+          "s": 0.42,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471424,
+          "p": 0.92,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471424,
+          "p": 0.93,
+          "s": 24.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471430,
+          "p": 0.93,
+          "s": 8.1,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471430,
+          "p": 0.94,
+          "s": 0.23,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471431,
+          "p": 0.95,
+          "s": 0.04,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471434,
+          "p": 0.06,
+          "s": 0.99,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471452,
+          "p": 0.95,
+          "s": 2.09,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471423,
+          "p": 0.888783487,
+          "s": 68.31,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471425,
+          "p": 0.1,
+          "s": 14.3,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471428,
+          "p": 0.9299999982,
+          "s": 16.526871,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471444,
+          "p": 0.96,
+          "s": 12.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471464,
+          "p": 0.95,
+          "s": 5.26,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471482,
+          "p": 0.95,
+          "s": 68.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471458,
+          "p": 0.06,
+          "s": 14.93,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471466,
+          "p": 0.95,
+          "s": 1.04,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471476,
+          "p": 0.95,
+          "s": 16.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471477,
+          "p": 0.05,
+          "s": 81.06,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471497,
+          "p": 0.96,
+          "s": 2.58,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471499,
+          "p": 0.05,
+          "s": 156.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471506,
+          "p": 0.96,
+          "s": 31.16,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471509,
+          "p": 0.05,
+          "s": 0.53,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471513,
+          "p": 0.09,
+          "s": 1.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471513,
+          "p": 0.07,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471513,
+          "p": 0.06,
+          "s": 0.35,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471513,
+          "p": 0.08,
+          "s": 31.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471513,
+          "p": 0.05,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471514,
+          "p": 0.95,
+          "s": 5.28,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471514,
+          "p": 0.05,
+          "s": 0.01,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471517,
+          "p": 0.95,
+          "s": 0.38,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471518,
+          "p": 0.05,
+          "s": 23.84,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471524,
+          "p": 0.05,
+          "s": 75.78,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471525,
+          "p": 0.96,
+          "s": 50.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471534,
+          "p": 0.94,
+          "s": 40.91,
+          "side": "SELL",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471543,
+          "p": 0.95,
+          "s": 24.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471554,
+          "p": 0.05,
+          "s": 20.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471563,
+          "p": 0.96,
+          "s": 1.04165,
+          "side": "BUY",
+          "token": "home",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471572,
+          "p": 0.05,
+          "s": 24.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "polymarket"
+        },
+        {
+          "t": 1797471532,
+          "p": 0.05,
+          "s": 1.12,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471536,
+          "p": 0.05,
+          "s": 3.68,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471557,
+          "p": 0.05,
+          "s": 100.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471559,
+          "p": 0.96,
+          "s": 0.12,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471575,
+          "p": 0.05,
+          "s": 16.0,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471587,
+          "p": 0.05,
+          "s": 82.26,
+          "side": "BUY",
+          "token": "away",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797471593,
+          "p": 0.96,
+          "s": 12.0,
+          "side": "BUY",
+          "token": "home",
           "venue": "kalshi"
         }
       ],
@@ -423285,5 +423770,6 @@
     "2026020546": true,
     "2026020547": true
   },
-  "confirming": []
+  "confirming": [],
+  "espn_error": "ESPN returned HTTP 403 for https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261216"
 }
