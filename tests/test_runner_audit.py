@@ -191,7 +191,26 @@ def test_proof_workflow():
     setup = next(step for step in proof["steps"] if str(step.get("uses", "")).startswith("actions/setup-python"))
     check(setup["if"] == "inputs.runner == 'github'", "setup-python runs on the Mac")
     check("apt-get" not in "\n".join(step.get("run") or "" for step in proof["steps"]), "the proof job uses apt-get")
-    check("job_python.sh client" in "\n".join(step.get("run") or "" for step in proof["steps"]), "the proof job does not install the pinned client")
+    script = "\n".join(step.get("run") or "" for step in proof["steps"])
+    check("job_python.sh client" in script, "the proof job does not install the pinned client")
+    check("origin/ice-paper:bot/log.json" in script, "the proof does not read the live order log")
+    check("_load_secure_client" in script, "the proof does not check the client import")
+
+
+def test_espn_backfill_workflow():
+    doc = load("espn-backfill.yml")
+    triggers = set(doc["on"])
+    check(triggers == {"schedule", "workflow_dispatch"}, "the backfill is not a manual and scheduled job")
+    crons = [item["cron"] for item in doc["on"]["schedule"]]
+    check("17 9 * * *" in crons and "47 13 * * *" in crons, "the backfill is not after the slate")
+    job = doc["jobs"]["backfill"]
+    check(job["runs-on"] == "ubuntu-latest", "the backfill does not run on a GitHub-hosted runner")
+    check(doc["permissions"]["contents"] == "write", "the backfill cannot push ice-paper")
+    script = "\n".join(step.get("run") or "" for step in job["steps"])
+    check("python3 watcher/espn_backfill.py" in script, "the backfill script is not the job")
+    check("apt-get" not in script, "the backfill job uses apt-get")
+    check(doc["concurrency"]["group"] == "espn-backfill", "two backfills can write the log at once")
+    check(doc["concurrency"]["cancel-in-progress"] is False, "a running backfill can be cancelled")
 
 
 def test_fade_workflow():
@@ -216,5 +235,6 @@ if __name__ == "__main__":
     test_mac_guard_and_offline()
     test_puck_drop_geoblock()
     test_proof_workflow()
+    test_espn_backfill_workflow()
     test_fade_workflow()
     print("runner audit checks passed")

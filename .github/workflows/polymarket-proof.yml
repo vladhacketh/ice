@@ -53,7 +53,19 @@ jobs:
         with:
           python-version: "3.12"
       - name: Python
-        run: bash watcher/job_python.sh client
+        run: |
+          bash watcher/job_python.sh client
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
+          python3 -c "import icepath, polymarket; import bot.books as b; print(b._load_secure_client())"
+      - name: Read the ice-paper order log
+        run: |
+          set -euo pipefail
+          mkdir -p bot
+          if git fetch origin ice-paper && git cat-file -e origin/ice-paper:bot/log.json; then
+            git show origin/ice-paper:bot/log.json > bot/log.json
+          else
+            echo "No bot log on ice-paper."
+          fi
       - name: Check the account without posting
         env:
           POLYMARKET_PRIVATE_KEY: ${{ secrets.POLYMARKET_PRIVATE_KEY }}
