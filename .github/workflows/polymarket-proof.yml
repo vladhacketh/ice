@@ -53,7 +53,19 @@ jobs:
         with:
           python-version: "3.12"
       - name: Python
-        run: bash watcher/job_python.sh client
+        # Same venv script as the watch job in goal-alert.yml. On the Mac
+        # that script uses Homebrew python@3.12. On GitHub the step above
+        # puts 3.12 on PATH first, which is what job_python.sh then finds.
+        run: |
+          bash watcher/job_python.sh client
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
+          python3 -c "import icepath, polymarket; import bot.books as b; print(b._load_secure_client())"
+      - name: Take the live order log from ice-paper
+        run: |
+          mkdir -p bot
+          if git fetch origin ice-paper && git cat-file -e origin/ice-paper:bot/log.json; then
+            git show origin/ice-paper:bot/log.json > bot/log.json
+          fi
       - name: Check the account without posting
         env:
           POLYMARKET_PRIVATE_KEY: ${{ secrets.POLYMARKET_PRIVATE_KEY }}

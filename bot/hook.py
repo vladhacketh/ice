@@ -19,6 +19,11 @@ RESTING = ("resting bid", "resting bid 6c")
 # Anything older than this was already on the log before the bot started.
 REST_WINDOW = 6 * 3600
 
+# One line per order per fifteen minutes. A resolved book used to print
+# the same rejection on every tick for the rest of the night.
+STATUS_GAP = 15 * 60
+_status_notes = {}
+
 PREGAME = (
     "intermission",
     "power_play",
@@ -94,10 +99,20 @@ def settle_open(alert_log, now=None, venue=None) -> None:
         logbook.save(saved)
 
 
-def live_profit(size, price, won: bool) -> float:
-    """Dollars from matched shares. A win pays $1 a share. A loss pays nothing."""
-    payout = 1.0 if won else 0.0
-    return round(float(size) * (payout - float(price)), 4)
+def live_profit(size, price, won: bool, fee=None, total_cost=None) -> float:
+    """Dollars from matched shares. A win pays $1 a share.
+
+    A fee comes off when the venue reported one. `total_cost` is what the
+    wallet actually paid, fee included, so it is the loss when the bet loses.
+    """
+    shares = float(size)
+    payout = shares if won else 0.0
+    if total_cost not in (None, ""):
+        return round(payout - float(total_cost), 4)
+    cost = shares * float(price)
+    if fee not in (None, ""):
+        cost += float(fee)
+    return round(payout - cost, 4)
 
 
 def _settle_live(saved, entry, row, book, day, stamp) -> bool:
@@ -125,12 +140,32 @@ def _settle_live(saved, entry, row, book, day, stamp) -> bool:
     if price is None:
         return False
     price = float(price)
-    profit = live_profit(matched, price, won)
-    risk.note_fill(saved, entry["paper_id"], profit, day, stamp, {
-        "size_matched": matched,
-        "fill_price": price,
-    })
+    extra = _fill_extra(match, matched, price)
+    profit = live_profit(
+        matched, price, won, fee=extra.get("fee"), total_cost=extra.get("total_cost"),
+    )
+    risk.note_fill(saved, entry["paper_id"], profit, day, stamp, extra)
     return True
+
+
+def _fill_extra(match, matched, price) -> dict:
+    """Size, price, and the fee fields the data API actually returned."""
+    extra = {"size_matched": matched, "fill_price": price}
+    if isinstance(match, dict) and match.get("fee") not in (None, ""):
+        extra["fee"] = float(match["fee"])
+    if isinstance(match, dict) and match.get("total_cost") not in (None, ""):
+        extra["total_cost"] = float(match["total_cost"])
+    return extra
+
+
+def _remember_cost(entry, match) -> None:
+    """Keep the fee on the open row so a later grade uses the wallet cost."""
+    if not isinstance(match, dict):
+        return
+    if match.get("fee") not in (None, ""):
+        entry["fee"] = float(match["fee"])
+    if match.get("total_cost") not in (None, ""):
+        entry["total_cost"] = float(match["total_cost"])
 
 
 def _mark_flat(entry, status, reason) -> None:
@@ -141,15 +176,42 @@ def _mark_flat(entry, status, reason) -> None:
     entry["reason"] = reason
 
 
+def _note_status_failure(order_id, failure, now=None) -> None:
+    """Print the failure once per order until the gap passes."""
+    message = books.public_failure(failure)
+    moment = time.time() if now is None else float(now)
+    key = str(order_id or "")
+    previous = _status_notes.get(key)
+    if previous is not None and previous[0] == message and moment - previous[1] < STATUS_GAP:
+        return
+    _status_notes[key] = (message, moment)
+    print(f"order status failed: {message}", flush=True)
+
+
 def _match(book, entry):
-    """The venue's matched size. None when the read failed."""
+    """The venue's matched size. None when the read failed.
+
+    A book that already asks the data API does not get a second read here.
+    Any other book gets one fallback from the stored order.
+    """
     order_id = books.order_id_of(entry)
     if not order_id or book is None:
         return None
     try:
         return books.normalize_match(book.order_status(order_id))
     except Exception as failure:
-        print(f"order status failed: {failure.__class__.__name__}", flush=True)
+        found = None
+        if not getattr(book, "recovers_fills", False):
+            try:
+                found = books.lookup_fill(entry)
+            except Exception as again:
+                failure = again
+        if found is not None:
+            try:
+                return books.normalize_match(found)
+            except ValueError as error:
+                failure = error
+        _note_status_failure(order_id, failure)
         return None
 
 
@@ -232,7 +294,7 @@ def _still_open(status: str) -> bool:
     text = (status or "").upper()
     if "CANCEL" in text:
         return False
-    if text in ("MATCHED", "FILLED", "ORDER_STATUS_MATCHED"):
+    if text in ("MATCHED", "FILLED", "ORDER_STATUS_MATCHED", "REDEEMABLE", "RESOLVED", "CLOSED"):
         return False
     return True
 
@@ -298,6 +360,8 @@ def cancel_open(entry, when: str, venue=None, reason: str = "goal retracted") ->
         if price is not None:
             entry["fill_price"] = float(price)
             entry["stake"] = round(matched * float(price), 2)
+        if match is not None:
+            _remember_cost(entry, match)
         entry["reason"] = reason
         return True
     _mark_flat(entry, "cancelled", reason)
@@ -394,10 +458,16 @@ def _grade_final(saved, entry, game, now) -> bool:
     risk.note_fill(
         saved,
         entry["paper_id"],
-        live_profit(matched, price, won),
+        live_profit(
+            matched, price, won, fee=entry.get("fee"), total_cost=entry.get("total_cost"),
+        ),
         moment.strftime("%Y-%m-%d"),
         moment.strftime("%Y-%m-%dT%H:%M:%SZ"),
-        {"size_matched": matched, "fill_price": float(price)},
+        _fill_extra(
+            {"fee": entry.get("fee"), "total_cost": entry.get("total_cost")},
+            matched,
+            float(price),
+        ),
     )
     return True
 
@@ -430,6 +500,7 @@ def _resolve_resting(entry, book, now) -> bool:
     if price is not None:
         entry["fill_price"] = float(price)
         entry["stake"] = round(matched * float(price), 2)
+    _remember_cost(entry, match)
     if _still_open(match["status"]):
         _cancel_quiet(book, order_id)
     return True

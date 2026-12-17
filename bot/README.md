@@ -54,7 +54,7 @@ The proof job installs the client. A watch run installs it only when `BOT_ENABLE
 
 ## Proof
 
-`Polymarket account proof` is a `workflow_dispatch` job. It does not post an order and it does not turn live mode on. The runner choice defaults to `ice-mac`. `github` runs the same checks on a GitHub-hosted machine. It prints the geoblock result from the order path, checks the signer and the funder, reads the available collateral, and signs a $1 limit order. Exit 2 means `POLYMARKET_PRIVATE_KEY` or `POLYMARKET_FUNDER` is missing. Exit 3 means those checks passed and the order path is geoblocked, so live orders would be refused.
+`Polymarket account proof` is a `workflow_dispatch` job. It does not post an order and it does not turn live mode on. The runner choice defaults to `ice-mac`. `github` runs the same checks on a GitHub-hosted machine. It uses the watch job's Python environment, checks that `model/polymarket.py` did not shadow the client, prints the geoblock result, checks the signer and the funder, and reads the available collateral. It reads Data API v2 positions and, when `bot/log.json` on ice-paper has an order, that order's status. It also names whether the NHL API, the CLOB, Kalshi, and ESPN answered. ESPN HTTP 403 is a warning, which is what the Mac's VPN gets. It signs a $1 limit order and does not post it. Exit 2 means `POLYMARKET_PRIVATE_KEY` or `POLYMARKET_FUNDER` is missing. Exit 3 means those checks passed and the order path is geoblocked, so live orders would be refused. Any other failed host exits 1.
 
 ## Mac runner
 

@@ -17,7 +17,8 @@
 # is not the site. When this window finishes,
 # the job asks paper-fade to run. A push made with this job's token does
 # not start that workflow, so the kick is a workflow_dispatch. The cron
-# on that workflow is only a backup.
+# on that workflow is only a backup. The same dispatch starts the ESPN
+# backfill, which has to run where ESPN answers.
 #
 # The watch job runs on the Mac runner (self-hosted, ice-mac). It is
 # started by the schedule, a workflow_dispatch, or a push to main. A
@@ -375,6 +376,32 @@ jobs:
               exit 0
             fi
             echo "fade dispatch failed, attempt ${attempt}"
+            if [ "$attempt" != 3 ]; then
+              sleep $((attempt * 5))
+            fi
+          done
+          exit 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Ask the ESPN backfill to run
+        if: always()
+        run: |
+          export PATH="/opt/homebrew/bin:${PATH}"
+          if [ -f /tmp/alert-continue ]; then
+            echo "Games are still on. Goal clocks wait for the last window."
+            exit 0
+          fi
+          if [ ! -f /tmp/alert-final ]; then
+            echo "No game finished during this run. Not starting the ESPN backfill."
+            exit 0
+          fi
+          # The Mac's VPN gets ESPN 403. This dispatch runs the backfill
+          # on a GitHub-hosted runner, which can read the goal clock.
+          for attempt in 1 2 3; do
+            if gh workflow run espn-backfill.yml --ref main; then
+              exit 0
+            fi
+            echo "espn backfill dispatch failed, attempt ${attempt}"
             if [ "$attempt" != 3 ]; then
               sleep $((attempt * 5))
             fi

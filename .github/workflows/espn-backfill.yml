@@ -1,0 +1,38 @@
+# Fill ESPN goal clocks that the Mac could not read.
+# The watch job runs on a Ukraine VPN, and site.api.espn.com answers
+# that exit with HTTP 403. This job runs on a GitHub-hosted runner.
+# It writes paper/alerts.json on ice-paper and does not deploy the site.
+# goal-alert dispatches it when a window ends. 08:47 UTC is the backup,
+# after the slate and after the 08:17 puck-line run.
+
+name: ESPN goal clocks
+
+on:
+  schedule:
+    - cron: "47 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: espn-backfill
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    if: github.repository == 'vladhacketh/ice'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: python3 -m pip install -r watcher/requirements.txt
+      - name: Backfill goal clocks on ice-paper
+        run: python3 watcher/espn_backfill.py

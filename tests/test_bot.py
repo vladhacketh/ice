@@ -8,9 +8,11 @@ if str(_ice_root) not in sys.path:
     sys.path.insert(0, str(_ice_root))
 import icepath  # noqa: F401
 
+import io
 import os
 import sys
 import tempfile
+from contextlib import redirect_stdout
 from datetime import datetime, timezone
 
 import bot.books as books
@@ -593,10 +595,11 @@ def test_geoblock_and_kalshi_live():
     url = books.positions_url("0xaa77b24f7734d89f237edd7d23689aeb873617e2")
     check("positions v2", url.startswith("https://data-api.polymarket.com/v2/positions?"))
     check("positions user", "user=0xaa77b24f7734d89f237edd7d23689aeb873617e2" in url)
+    check("positions are not filtered to open", "status=" not in url)
     rows = books.position_rows({
         "data": [{"token_id": "tok", "current_size": 3, "size": 9}],
     })
-    check("position token", rows == [{"token_id": "tok", "size": 3}])
+    check("position token", len(rows) == 1 and rows[0]["token_id"] == "tok" and rows[0]["size"] == 3)
     check(
         "secret names",
         prove.missing(prove.ACCOUNT_SECRETS, {}) == list(prove.ACCOUNT_SECRETS),
@@ -1189,6 +1192,372 @@ def test_a_crash_is_logged_and_can_be_retried():
     check("crash can be retried", logbook.finished(logbook.load(), "2026020547:resting bid:86") is False)
 
 
+def _iso(stamp) -> str:
+    return datetime.fromtimestamp(stamp, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class _Rejected(Exception):
+    """Same shape as polymarket.RequestRejectedError. The name is the log line."""
+
+    def __init__(self, message, *, status=None, code=None):
+        super().__init__(message)
+        self.status = status
+        self.code = code
+
+
+_Rejected.__name__ = "RequestRejectedError"
+
+
+def _live_fill(paper_id, order_id, token, size, price, at):
+    return {
+        "kind": "live",
+        "status": "open",
+        "paper_id": paper_id,
+        "strategy": "meeting visitor",
+        "game_id": paper_id.split(":")[0],
+        "side": "away",
+        "market": "",
+        "stake": 5,
+        "size": size,
+        "limit_price": price,
+        "at": at,
+        "day": "2026-12-17",
+        "order": {
+            "token_id": token,
+            "price": price,
+            "size": size,
+            "side": "BUY",
+            "order_type": "GTC",
+            "post_only": True,
+        },
+        "result": {"order_id": order_id},
+    }
+
+
+def test_data_api_settles_last_nights_fills():
+    """A resolved order is gone from the CLOB. The data API still has the fill and the fee."""
+    funder = "0xaa77b24f7734d89f237edd7d23689aeb873617e2"
+    islanders = "0x7e3afe0023e167a4b90b39a5970ee584756e4f16c95673b74a2a4c2aba5c446c"
+    canucks = "0x9784a297a384597d57e5cd4f6e85af766971a6a111e3316d3ada3728d9335efc"
+    tok_nyi = "tok-nyi"
+    tok_van = "tok-van"
+    nyi_at = 1797472068
+    van_at = 1797472073
+    activity = books.activity_url(funder)
+    check("activity v2", activity.startswith("https://data-api.polymarket.com/v2/activity?"))
+    check("activity user", f"user={funder}" in activity)
+    parsed = books.position_rows({
+        "data": [{
+            "token_id": tok_nyi,
+            "current_size": 16.0,
+            "avg_price": 0.3,
+            "entry_cost_usdc": 4.8,
+            "entry_fees_usdc": 0.168,
+            "total_cost_usdc": 4.968,
+            "total_size": 16.0,
+            "status": "REDEEMABLE",
+            "first_entry_at": nyi_at,
+        }],
+    })
+    check("v2 position fee", parsed[0]["entry_fees_usdc"] == 0.168 and parsed[0]["total_cost_usdc"] == 4.968)
+    check("v2 position size", parsed[0]["size"] == 16.0 and parsed[0]["status"] == "REDEEMABLE")
+    trades = books.activity_rows({
+        "data": [
+            {"type": "REDEEM", "token_id": tok_nyi, "size": 16, "price": 0, "side": "SELL"},
+            {
+                "type": "TRADE",
+                "token_id": tok_van,
+                "side": "BUY",
+                "size": 15.0,
+                "price": 0.32,
+                "usdc_size": 4.9632,
+                "timestamp": van_at,
+            },
+        ],
+        "pagination": {"limit": 30, "offset": 0, "has_more": False, "next_cursor": None},
+    })
+    check("activity keeps the trade", len(trades) == 1 and trades[0]["usdc_size"] == 4.9632)
+
+    nyi = _live_fill("2026020548:meeting-visitor", islanders, tok_nyi, 16, 0.30, _iso(nyi_at))
+    van = _live_fill("2026020549:meeting-visitor", canucks, tok_van, 15, 0.32, _iso(van_at))
+    check(
+        "wallet loss",
+        hook.live_profit(16, 0.30, False, total_cost=4.968) == -4.968
+        and hook.live_profit(15, 0.32, False, fee=0.1632) == -4.9632
+        and hook.live_profit(10, 0.40, True) == 6.0
+        and hook.live_profit(10, 0.40, False) == -4.0,
+    )
+    fee_only = books.recover_match(van, [], trades)
+    check(
+        "activity fee is the wallet cost",
+        fee_only["fee"] == 0.1632 and fee_only["total_cost"] == 4.9632,
+    )
+    held = {
+        "token_id": tok_nyi,
+        "current_size": 16.0,
+        "total_size": 16.0,
+        "avg_price": 0.3,
+        "entry_fees_usdc": 0.168,
+        "total_cost_usdc": 4.968,
+        "status": "REDEEMABLE",
+        "first_entry_at": nyi_at,
+    }
+    position_only = books.recover_match(nyi, [held], [])
+    check(
+        "position fee",
+        position_only["status"] == "REDEEMABLE"
+        and position_only["fee"] == 0.168
+        and position_only["total_cost"] == 4.968,
+    )
+    check("redeemable is not resting", hook._still_open("REDEEMABLE") is False)
+    check("live is resting", hook._still_open("LIVE") is True)
+    scaled = dict(held)
+    scaled["total_size"] = 32.0
+    scaled["current_size"] = 32.0
+    scaled["entry_fees_usdc"] = 0.336
+    scaled["total_cost_usdc"] = 9.936
+    trade = {
+        "token_id": tok_nyi,
+        "side": "BUY",
+        "size": 16.0,
+        "price": 0.30,
+        "usdc_size": 4.968,
+        "timestamp": nyi_at,
+    }
+    shared = books.recover_match(nyi, [scaled], [trade])
+    check("fee scales with the fill", shared["fee"] == 0.168 and shared["total_cost"] == 4.968)
+    wrong = _live_fill("other", "oid-other", "other-token", 16, 0.30, _iso(nyi_at))
+    check("wrong token does not match", books.recover_match(wrong, [held], [trade]) is None)
+    stale = _live_fill("stale", islanders, tok_nyi, 16, 0.30, _iso(nyi_at - 7 * 3600))
+    check("old fill does not match", books.recover_match(stale, [held], [trade]) is None)
+
+    saved = logbook.load()
+    saved["entries"] = [nyi, van]
+    logbook.save(saved)
+    check("exposure held", risk.open_exposure(logbook.load()) == 10)
+
+    class Client:
+        wallet_type = "DEPOSIT_WALLET"
+
+        def close(self):
+            pass
+
+        @classmethod
+        def create(cls, private_key, wallet):
+            return cls()
+
+        def get_order(self, order_id):
+            raise _Rejected(f"Order {order_id} not found", status=404, code="order_not_found")
+
+    pages = {"activity": 0}
+
+    def fake_get(url):
+        check("data url is v2", "/v2/" in url and "status=" not in url)
+        if "/v2/positions" in url:
+            return {
+                "data": [held, {
+                    "token_id": tok_van,
+                    "current_size": 15.0,
+                    "total_size": 15.0,
+                    "avg_price": 0.32,
+                    "entry_fees_usdc": 0.1632,
+                    "total_cost_usdc": 4.9632,
+                    "status": "REDEEMABLE",
+                    "first_entry_at": van_at,
+                }],
+                "pagination": {"next_cursor": None},
+            }
+        if "/v2/activity" in url:
+            pages["activity"] += 1
+            if "cursor=" not in url:
+                return {
+                    "data": [{
+                        "type": "TRADE",
+                        "token_id": tok_van,
+                        "side": "BUY",
+                        "size": 15.0,
+                        "price": 0.32,
+                        "usdc_size": 4.9632,
+                        "timestamp": van_at,
+                    }],
+                    "pagination": {"limit": 100, "offset": 0, "has_more": True, "next_cursor": "p2"},
+                }
+            return {
+                "data": [trade],
+                "pagination": {"limit": 100, "offset": 100, "has_more": False, "next_cursor": None},
+            }
+        raise RuntimeError(f"unexpected {url}")
+
+    saved_client = books._SECURE_CLIENT
+    saved_get = books._get_public
+    saved_env = {
+        name: os.environ.get(name)
+        for name in (
+            "POLYMARKET_PRIVATE_KEY",
+            "POLYMARKET_FUNDER",
+            "POLYMARKET_RELAY_URL",
+            "POLYMARKET_RELAY_TOKEN",
+        )
+    }
+    books._SECURE_CLIENT = Client
+    books._get_public = fake_get
+    os.environ["POLYMARKET_PRIVATE_KEY"] = "test-key"
+    os.environ["POLYMARKET_FUNDER"] = funder
+    os.environ.pop("POLYMARKET_RELAY_URL", None)
+    os.environ.pop("POLYMARKET_RELAY_TOKEN", None)
+    hook._status_notes.clear()
+    try:
+        day = datetime(2026, 12, 17, 5, 0, tzinfo=timezone.utc)
+        edges = [
+            {"id": nyi["paper_id"], "status": "settled", "won": False, "strategy": "meeting visitor"},
+            {"id": van["paper_id"], "status": "settled", "won": False, "strategy": "meeting visitor"},
+        ]
+        hook.settle_open({"edges": edges, "alerts": [], "games": {}}, now=day, venue=books.PolymarketBook())
+    finally:
+        books._SECURE_CLIENT = saved_client
+        books._get_public = saved_get
+        for name, value in saved_env.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+    saved = logbook.load()
+    orders = {
+        entry["paper_id"]: entry
+        for entry in saved["entries"]
+        if entry.get("kind") == "live"
+    }
+    check("islanders settled", orders[nyi["paper_id"]]["status"] == "settled")
+    check("islanders loss", orders[nyi["paper_id"]]["profit"] == -4.968)
+    check("canucks settled", orders[van["paper_id"]]["status"] == "settled")
+    check("canucks loss", orders[van["paper_id"]]["profit"] == -4.9632)
+    check("exposure freed", risk.open_exposure(saved) == 0)
+    check("activity pages", pages["activity"] >= 2)
+
+    def gone(url):
+        raise RuntimeError("Polymarket data HTTP 410")
+
+    books._get_public = gone
+    books._SECURE_CLIENT = Client
+    os.environ["POLYMARKET_PRIVATE_KEY"] = "test-key"
+    os.environ["POLYMARKET_FUNDER"] = funder
+    try:
+        try:
+            books.PolymarketBook().order_status(islanders)
+            raise SystemExit("410 was accepted")
+        except books.OrderStatusError as error:
+            text = str(error)
+            check("410 is named", "410" in text and "RequestRejectedError" in text)
+            check("order id is not a dumped key", islanders not in text)
+    finally:
+        books._SECURE_CLIENT = saved_client
+        books._get_public = saved_get
+        for name, value in saved_env.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+
+    class Bare(Spy):
+        def order_status(self, order_id):
+            raise _Rejected(f"Order {order_id} not found", status=404)
+
+    real_lookup = books.lookup_fill
+
+    def found_fill(entry, getter=None, environ=None):
+        return {
+            "size_matched": 16,
+            "fill_price": 0.30,
+            "status": "MATCHED",
+            "fee": 0.168,
+            "total_cost": 4.968,
+        }
+
+    books.lookup_fill = found_fill
+    try:
+        match = hook._match(Bare(), nyi)
+    finally:
+        books.lookup_fill = real_lookup
+    check("hook reads the data api", match["total_cost"] == 4.968 and match["fee"] == 0.168)
+
+    graded = _live_fill("fee:meeting-visitor", "oid-fee", tok_nyi, 16, 0.30, _iso(nyi_at))
+    graded["game_id"] = "fee-game"
+    saved = logbook.load()
+    saved["entries"].append(graded)
+    logbook.save(saved)
+
+    class Priced(Spy):
+        def order_status(self, order_id):
+            return {
+                "size_matched": 16,
+                "fill_price": 0.30,
+                "status": "MATCHED",
+                "fee": 0.168,
+                "total_cost": 4.968,
+            }
+
+    hook.sync_orders(
+        {"goals": []},
+        [{"id": "fee-game", "gameState": "FINAL", "homeTeam": {"score": 4}, "awayTeam": {"score": 2}}],
+        nyi_at + 10_000,
+        venue=Priced(),
+    )
+    fee_row = next(
+        entry for entry in logbook.load()["entries"]
+        if entry.get("paper_id") == "fee:meeting-visitor" and entry.get("kind") == "live"
+    )
+    check("final grade keeps the fee", fee_row["status"] == "settled" and fee_row["profit"] == -4.968)
+
+
+def test_order_status_throttles_and_redacts():
+    """Seventy polls of one dead order print once, and a key does not."""
+    hook._status_notes.clear()
+    caught = io.StringIO()
+    with redirect_stdout(caught):
+        for offset in range(70):
+            hook._note_status_failure(
+                "oid-repeat",
+                _Rejected("Order down", status=404, code="order_not_found"),
+                now=1_000 + offset,
+            )
+        hook._note_status_failure(
+            "oid-repeat",
+            _Rejected("Order down", status=404, code="order_not_found"),
+            now=1_000 + hook.STATUS_GAP,
+        )
+    lines = [line for line in caught.getvalue().splitlines() if line.startswith("order status failed:")]
+    check("throttled", len(lines) == 2)
+    check("throttle names the error", "RequestRejectedError" in lines[0] and "404" in lines[0])
+    os.environ["POLYMARKET_PRIVATE_KEY"] = "super-secret-key"
+    try:
+        text = books.public_failure(RuntimeError("leaked super-secret-key and 0x" + ("ab" * 32)))
+    finally:
+        os.environ.pop("POLYMARKET_PRIVATE_KEY", None)
+    check("secret redacted", "super-secret-key" not in text and "0x[redacted]" in text)
+    funder = "0xaa77b24f7734d89f237edd7d23689aeb873617e2"
+    check("funder stays", funder in books.public_failure(RuntimeError(f"wallet {funder}")))
+    hook._status_notes.clear()
+
+
+def test_proof_names_the_hosts():
+    """ESPN 403 is a warning. Any other host that fails is a failure. The import is the loader."""
+    warned = dict(prove.probe_hosts(lambda url: 403 if "espn" in url else 200))
+    check("espn warn", warned["espn"] == "WARN HTTP 403")
+    check("other hosts pass", warned["nhl"] == "PASS" and warned["clob"] == "PASS" and warned["kalshi"] == "PASS")
+    failed = dict(prove.probe_hosts(lambda url: 500 if "kalshi" in url else 200))
+    check("kalshi fail", failed["kalshi"] == "FAIL HTTP 500")
+
+    def boom(url):
+        if "nhle.com" in url:
+            raise TimeoutError("timed out")
+        return 200
+
+    down = dict(prove.probe_hosts(boom))
+    check("nhl timeout", down["nhl"].startswith("FAIL"))
+    ok, detail = prove.check_client_import()
+    check("proof import", ok is True and detail == "PASS")
+
+
 def main():
     folder = tempfile.mkdtemp(prefix="ice-bot-test-")
     _use(folder)
@@ -1220,6 +1589,11 @@ def main():
         test_final_score_settles_without_paper()
     finally:
         os.environ.pop("BOT_ENABLED", None)
+    folder = tempfile.mkdtemp(prefix="ice-bot-settle-")
+    _use(folder)
+    test_data_api_settles_last_nights_fills()
+    test_order_status_throttles_and_redacts()
+    test_proof_names_the_hosts()
     print("bot checks passed")
 
 
