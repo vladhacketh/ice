@@ -89,6 +89,12 @@ SEED = 6500
 # API can stamp a bucket on the puck minute after hours of silence.
 OPEN_NEAR = 30 * 60
 OPEN_RETRY = 30
+# A missing ESPN id is not looked up on every 3-second tick. HTTP 403
+# quiets the host for 15 minutes. Any other miss waits 5 minutes.
+# The request itself is one short try, not fetch_json's 60s × 5.
+ESPN_TIMEOUT = fetch.ESPN_TIMEOUT
+ESPN_BLOCK_SECONDS = fetch.ESPN_BLOCK_SECONDS
+ESPN_MISS_SECONDS = fetch.ESPN_MISS_SECONDS
 # History can go quiet while the book is still two-sided. A midpoint
 # from the public CLOB book fills that hole. The quote has to be taken
 # in the ten minutes before the drop, or in the minute after it, and
@@ -717,6 +723,61 @@ def _remember_espn(log, error) -> None:
     log["espn_error"] = str(error)[:300]
 
 
+def _espn_forbidden(error) -> bool:
+    """True when ESPN refused the request. The VPN sees this as HTTP 403."""
+    cause = getattr(error, "__cause__", None)
+    if getattr(error, "code", None) == 403 or getattr(cause, "code", None) == 403:
+        return True
+    return "HTTP 403" in str(error or "")
+
+
+def _espn_unreachable(error) -> bool:
+    """True when the host did not answer. A 403 is handled on its own."""
+    text = str(error or "").lower()
+    return "could not reach" in text or "timed out" in text or "timeout" in text
+
+
+def _espn_cooling(info: dict, now: float) -> bool:
+    """True when this game, or a blocked ESPN host, is still inside the backoff."""
+    if now < fetch.espn_block_until:
+        return True
+    raw = info.get("espn_try") if isinstance(info, dict) else None
+    if raw in (None, ""):
+        return False
+    try:
+        return now < float(raw)
+    except (TypeError, ValueError):
+        return False
+
+
+def _arm_espn(info: dict, now: float, error) -> None:
+    """Stamp the next time this game may ask. A dead host quiets every game.
+
+    espn_try is that next time, not the moment of the failed call. HTTP 403
+    waits ESPN_BLOCK_SECONDS. Anything else, including a board that does
+    not name the game, waits ESPN_MISS_SECONDS.
+    """
+    wait = ESPN_BLOCK_SECONDS if _espn_forbidden(error) else ESPN_MISS_SECONDS
+    if isinstance(info, dict):
+        info["espn_try"] = now + wait
+    if error is not None and (_espn_forbidden(error) or _espn_unreachable(error)):
+        until = now + wait
+        if until > fetch.espn_block_until:
+            fetch.espn_block_until = until
+
+
+def _espn_clear(info: dict) -> None:
+    """ESPN answered. This game and the host may be asked again."""
+    if isinstance(info, dict):
+        info.pop("espn_try", None)
+    fetch.espn_block_until = 0.0
+
+
+def _espn_get(url: str):
+    """One scoreboard or summary GET. Eight seconds, and no second try."""
+    return fetch.fetch_json(url, "ESPN", timeout=ESPN_TIMEOUT, attempts=1)
+
+
 def _espn_index(dates: list[str], errors: list | None = None) -> dict:
     """Matchup to ESPN id. The first board that names a pair wins.
 
@@ -729,9 +790,8 @@ def _espn_index(dates: list[str], errors: list | None = None) -> dict:
         if not day:
             continue
         try:
-            payload = fetch.fetch_json(
+            payload = _espn_get(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + day.replace("-", ""),
-                "ESPN",
             )
             for event in payload.get("events") or []:
                 competition = (event.get("competitions") or [{}])[0]
@@ -748,25 +808,38 @@ def _espn_index(dates: list[str], errors: list | None = None) -> dict:
         except Exception as error:
             if errors is not None:
                 errors.append(error)
+            # A refused or dead host will fail the next date the same way.
+            if _espn_forbidden(error) or _espn_unreachable(error):
+                break
             continue
     return found
 
 
-def _ensure_espn(info: dict, log: dict | None = None) -> None:
-    """Fill espn_id from the Eastern slate. Leave a known id alone."""
+def _ensure_espn(info: dict, log: dict | None = None, now: float | None = None) -> None:
+    """Fill espn_id from the Eastern slate. Leave a known id alone.
+
+    A missing id is asked at most once per backoff, not on every tick.
+    """
     if not isinstance(info, dict) or info.get("espn_id"):
         return
     away = live._canon(info.get("away") or "")
     home = live._canon(info.get("home") or "")
     if not away or not home:
         return
+    if now is None:
+        now = time.time()
+    if _espn_cooling(info, now):
+        return
     errors = []
     found = _espn_index(_espn_dates(info), errors).get((away, home))
     if found:
         info["espn_id"] = found
+        _espn_clear(info)
         _remember_espn(log, None)
         return
-    _remember_espn(log, errors[0] if errors else None)
+    error = errors[0] if errors else None
+    _remember_espn(log, error)
+    _arm_espn(info, now, error)
 
 
 def _in_band(price) -> bool:
@@ -1065,7 +1138,7 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
         and (saved.get("poly_opening") is not None or saved.get("openings_checked"))
     ):
         if not saved.get("espn_id"):
-            _ensure_espn(saved, log)
+            _ensure_espn(saved, log, now)
             log["games"][key] = saved
         return saved
     info = saved or {
@@ -1111,7 +1184,7 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
         info["ticker"] = kalshi.ticker(info["date"], info["away"], info["home"], info["home"])
     if puck and (info.get("poly_opening") is None or info.get("kalshi_opening") is None or info.get("strength") is None):
         _fill_openings(info, puck, now, force)
-    _ensure_espn(info, log)
+    _ensure_espn(info, log, now)
     log["games"][key] = info
     return info
 
@@ -1182,21 +1255,31 @@ def _model_for(info: dict, goal: dict):
 def _attach_clocks(log: dict, info: dict) -> None:
     ours = [goal for goal in log["goals"] if str(goal["game_id"]) == str(info["game_id"])]
     changed = set()
-    if ours and info.get("espn_id"):
-        try:
-            payload = fetch.fetch_json(
-                "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + info["espn_id"],
-                "ESPN",
-            )
-        except Exception as error:
-            _remember_espn(log, error)
+    need = [
+        goal for goal in ours
+        if goal.get("goal_time") is None
+        and goal.get("home_score") is not None
+        and goal.get("away_score") is not None
+        and goal.get("period") is not None
+    ]
+    if need and info.get("espn_id"):
+        now = time.time()
+        if _espn_cooling(info, now):
             payload = {}
         else:
-            _remember_espn(log, None)
+            try:
+                payload = _espn_get(
+                    "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
+                )
+            except Exception as error:
+                _remember_espn(log, error)
+                _arm_espn(info, now, error)
+                payload = {}
+            else:
+                _espn_clear(info)
+                _remember_espn(log, None)
         plays = payload.get("plays") or []
-        for goal in ours:
-            if goal.get("home_score") is None or goal.get("away_score") is None or goal.get("period") is None:
-                continue
+        for goal in need:
             wall = match_wallclock(
                 plays, int(goal["period"]), goal.get("clock") or "", goal["home_score"], goal["away_score"]
             )
@@ -1852,6 +1935,7 @@ def run() -> dict:
     seen_states = {}
     if os.path.exists(FINAL_FLAG):
         os.remove(FINAL_FLAG)
+    fetch.FAST_ESPN = True
     try:
         while True:
             now = time.time()
@@ -1886,7 +1970,16 @@ def run() -> dict:
             live_games = _to_poll(watched, log, now)
             payloads = _prefetch_pbp(live_games) if len(live_games) > 1 else {}
             polling = {game.get("id") for game in live_games}
+            # Promote confirming goals before the ESPN scoreboard. A missing
+            # id is not on this path's critical section; the lookup backs off
+            # on its own, and it must not sit in front of watch_game.
             for game in watched:
+                if game.get("id") in polling:
+                    fetched = payloads.get(game["id"])
+                    if fetched is not None:
+                        watch_game(log, game, now, fetched)
+                    else:
+                        watch_game(log, game, now)
                 if game.get("gameState") in LIVE_STATES or game.get("gameState") not in FINAL_STATES:
                     info = _book(log, game, now)
                     try:
@@ -1894,12 +1987,6 @@ def run() -> dict:
                         webhook.note_market(log, game, info)
                     except Exception:
                         pass
-                if game.get("id") in polling:
-                    fetched = payloads.get(game["id"])
-                    if fetched is not None:
-                        watch_game(log, game, now, fetched)
-                    else:
-                        watch_game(log, game, now)
             opened += finalize(log, now, multiplier)
             run_heavy = now - heavy_at >= HEAVY_SECONDS
             if run_heavy:
@@ -2001,6 +2088,7 @@ def run() -> dict:
         _report_error("watcher", error)
         raise
     finally:
+        fetch.FAST_ESPN = False
         if crashed:
             try:
                 import webhook
