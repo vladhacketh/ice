@@ -53,7 +53,7 @@ def _stamp(moment: datetime) -> str:
 def _base(row: dict, key: str, moment: datetime) -> dict:
     away = row.get("away") or ""
     home = row.get("home") or ""
-    return {
+    base = {
         "at": _stamp(moment),
         "day": moment.strftime("%Y-%m-%d"),
         "paper_id": key,
@@ -62,6 +62,14 @@ def _base(row: dict, key: str, moment: datetime) -> dict:
         "game_id": row.get("game_id"),
         "market": row.get("market") or "",
     }
+    if row.get("event_id") is not None:
+        base["event_id"] = row.get("event_id")
+    if row.get("window_end") is not None:
+        try:
+            base["window_end"] = int(row["window_end"])
+        except (TypeError, ValueError):
+            pass
+    return base
 
 
 def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dict | None:
