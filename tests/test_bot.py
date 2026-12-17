@@ -1575,6 +1575,145 @@ def _proof_client(path):
     return SecureClient
 
 
+def test_purged_unfilled_order_is_cancelled():
+    """A 404 with no Data API v2 fill is a cancel. A 401 or 500 still raises."""
+
+    class Client:
+        wallet_type = "DEPOSIT_WALLET"
+        mode = "missing"
+
+        def get_order(self, order_id=None):
+            if Client.mode == "missing":
+                raise _Missing(f"Order {order_id} not found")
+            if Client.mode == "denied":
+                error = _Rejected("unauthorized")
+                error.status = 401
+                raise error
+            if Client.mode == "down":
+                error = _Rejected("unavailable")
+                error.status = 500
+                raise error
+            if Client.mode == "forbidden":
+                error = _Rejected("forbidden")
+                error.status = 403
+                raise error
+            raise _Rejected(f"order {order_id} matched")
+
+        def close(self):
+            return None
+
+        @classmethod
+        def create(cls, private_key=None, wallet=None):
+            del private_key, wallet
+            return cls()
+
+    class _Missing(_Rejected):
+        def __init__(self, message):
+            super().__init__(message)
+            self.status = 404
+
+    _Missing.__name__ = "RequestRejectedError"
+    saved_client = books._SECURE_CLIENT
+    saved_env = _hold_env([
+        "POLYMARKET_PRIVATE_KEY",
+        "POLYMARKET_FUNDER",
+        "POLYMARKET_RELAY_URL",
+        "POLYMARKET_RELAY_TOKEN",
+    ])
+    real_get = books._get_public
+    calls = []
+    pages = {"positions": [], "activity": []}
+
+    def fetch(url):
+        calls.append(url)
+        if "/v2/positions" in url:
+            return {"data": pages["positions"], "pagination": {"next_cursor": None}}
+        if "/v2/activity" in url:
+            return {"data": pages["activity"], "pagination": {"next_cursor": None}}
+        raise AssertionError(url)
+
+    def gone(url):
+        calls.append(url)
+        raise RuntimeError("Polymarket data HTTP 410")
+
+    entry = _fill_entry(
+        "2026020548:resting bid 6c", "0x75e224", NYI_TOKEN, 16, 0.30, NYI_AT, 4.968,
+    )
+    books._SECURE_CLIENT = Client
+    os.environ["POLYMARKET_PRIVATE_KEY"] = "supersecretvalue"
+    os.environ["POLYMARKET_FUNDER"] = "0xaa77b24f7734d89f237edd7d23689aeb873617e2"
+    os.environ.pop("POLYMARKET_RELAY_URL", None)
+    os.environ.pop("POLYMARKET_RELAY_TOKEN", None)
+    try:
+        books._get_public = fetch
+        missing = _Missing("Order 0x75e224 not found")
+        check("404 is a dropped order", books.order_not_found(missing) is True)
+        named = _Rejected("Order 0x75e224 not found")
+        named.status = None
+        check("not found without a code", books.order_not_found(named) is True)
+        check("a matched reject is not a drop", books.order_not_found(_Rejected("order matched")) is False)
+        denied = _Rejected("unauthorized")
+        denied.status = 401
+        check("401 is not a drop", books.order_not_found(denied) is False)
+        down = _Rejected("unavailable")
+        down.status = 500
+        check("500 is not a drop", books.order_not_found(down) is False)
+        noisy = _Rejected("Order 0x75e224 not found")
+        noisy.status = 500
+        check("500 not found is not a drop", books.order_not_found(noisy) is False)
+
+        calls.clear()
+        found = books.PolymarketBook().order_status("0x75e224", entry=entry)
+        check("purged shape", found == {"status": "cancelled", "size_matched": 0.0, "fill_price": None})
+        check("purged read positions", any("/v2/positions" in url for url in calls))
+        check("purged read activity", any("/v2/activity" in url for url in calls))
+
+        calls.clear()
+        pages["positions"] = [_van_position()]
+        pages["activity"] = [_activity()[0]]
+        other = books.PolymarketBook().order_status("0x75e224", entry=entry)
+        check("another token is not a fill", other["size_matched"] == 0.0 and other["status"] == "cancelled")
+        check("the other token was fetched", calls != [])
+
+        pages["positions"] = [_nyi_position()]
+        pages["activity"] = _activity()
+        filled = books.PolymarketBook().order_status("0x75e224", entry=entry)
+        check("a 404 that filled still settles", filled["size_matched"] == 16 and filled["status"] == "MATCHED")
+        check("a 404 fill keeps the fee", filled["total_cost"] == 4.968)
+
+        pages["positions"] = []
+        pages["activity"] = []
+        for mode, code in (("denied", 401), ("forbidden", 403), ("down", 500)):
+            Client.mode = mode
+            try:
+                books.PolymarketBook().order_status("0x75e224", entry=entry)
+                raise SystemExit(f"HTTP {code} was treated as cancelled")
+            except Exception as error:
+                check(f"{code} still raises", type(error).__name__ == "RequestRejectedError")
+                check(f"{code} keeps its status", getattr(error, "status", None) == code)
+
+        Client.mode = "matched"
+        try:
+            books.PolymarketBook().order_status("0x75e224", entry=entry)
+            raise SystemExit("a matched reject with no fill was cancelled")
+        except Exception as error:
+            check("matched reject still raises", type(error).__name__ == "RequestRejectedError")
+            check("matched reject is not a 404", getattr(error, "status", None) == 400)
+
+        Client.mode = "missing"
+        books._get_public = gone
+        try:
+            books.PolymarketBook().order_status("0x75e224", entry=entry)
+            raise SystemExit("a broken data api became a cancel")
+        except RuntimeError as error:
+            text = str(error)
+            check("a broken fallback still raises", "not found" in text and "HTTP 410" in text)
+    finally:
+        books._get_public = real_get
+        books._SECURE_CLIENT = saved_client
+        _restore_env(saved_env)
+
+
 def test_proof_checks_the_path_without_trading():
     """Hosts, the client shadow, v2 positions, and an order read. No order is posted."""
     import io
@@ -1611,6 +1750,24 @@ def test_proof_checks_the_path_without_trading():
     ]}
     check("latest order", prove.latest_order_id(log) == NYI_ORDER)
     check("no order", prove.latest_order_id({"entries": []}) == "")
+    check("no cancelled order", prove.cancelled_order_id(log) == "")
+    preferred = {"entries": [
+        {"at": "2026-12-17T04:00:00Z", "kind": "live", "status": "cancelled", "reason": "unfilled",
+         "result": {"order_id": "0x75e224", "status": "live"}},
+        {"at": "2026-12-17T01:00:00Z", "kind": "live", "status": "open",
+         "result": {"order_id": "0xopen", "status": "live"}},
+        {"at": "2026-12-17T02:00:00Z", "kind": "live", "status": "open",
+         "result": {"order_id": NYI_ORDER, "status": "matched"}},
+        {"at": "2026-12-17T03:00:00Z", "kind": "dry-run", "status": "open",
+         "result": {"order_id": "0xdry", "status": "matched"}},
+    ]}
+    check("proof prefers the matched order", prove.latest_order_id(preferred) == NYI_ORDER)
+    check("proof names the cancelled order", prove.cancelled_order_id(preferred) == "0x75e224")
+    only_cancel = {"entries": [
+        {"at": "2026-12-17T04:00:00Z", "kind": "live", "status": "cancelled",
+         "result": {"order_id": "0x75e224", "status": "live"}},
+    ]}
+    check("a cancelled order is still read", prove.latest_order_id(only_cancel) == "0x75e224")
 
     class Ready:
         def positions(self):
@@ -1621,6 +1778,27 @@ def test_proof_checks_the_path_without_trading():
 
     check("settlement read", prove._settlement(Ready(), NYI_ORDER) is True)
     check("no order is a skip", prove._settlement(Ready(), "") is True)
+
+    class Split:
+        def positions(self):
+            return []
+
+        def order_status(self, order_id):
+            if order_id == "0x75e224":
+                return {"status": "cancelled", "size_matched": 0.0, "fill_price": None}
+            return {"size_matched": 16, "fill_price": 0.3, "status": "MATCHED"}
+
+    check("fill and cancel both pass", prove._settlement(Split(), NYI_ORDER, "0x75e224") is True)
+
+    class FilledCancel:
+        def positions(self):
+            return []
+
+        def order_status(self, order_id):
+            del order_id
+            return {"status": "cancelled", "size_matched": 4, "fill_price": 0.3}
+
+    check("a cancelled fill fails the proof", prove._settlement(FilledCancel(), "0x75e224", "0x75e224") is False)
 
     class Gone:
         def positions(self):
@@ -1693,6 +1871,7 @@ def main():
         test_live_pnl_uses_the_fill()
         test_final_score_settles_without_paper()
         test_rejected_order_settles_and_does_not_spam()
+        test_purged_unfilled_order_is_cancelled()
     finally:
         os.environ.pop("BOT_ENABLED", None)
     print("bot checks passed")

@@ -2,10 +2,11 @@
 
 Checks that model/polymarket.py does not shadow the client, reads the
 geoblock and the collateral balance, reads Data API v2 positions, and
-reads one order (the settlement fallback included). It signs a
-one-dollar limit order and never calls post_order. NHL, the CLOB, and
-Kalshi have to answer. ESPN HTTP 403 is a warning: that is what the
-Mac's VPN sees.
+reads the latest open or matched order (the settlement fallback
+included). A cancelled order in the log has to come back with no fill.
+It signs a one-dollar limit order and never calls post_order. NHL, the
+CLOB, and Kalshi have to answer. ESPN HTTP 403 is a warning: that is
+what the Mac's VPN sees.
 """
 
 import json
@@ -77,14 +78,47 @@ def check_client(loader=None):
     return client
 
 
-def latest_order_id(payload) -> str:
-    """The newest order id in a bot log. Empty when the log has none."""
-    if not isinstance(payload, dict):
+def _text(value) -> str:
+    if value is None:
         return ""
+    return str(value).strip().lower()
+
+
+def _posted_status(entry) -> str:
+    result = entry.get("result") if isinstance(entry, dict) else None
+    if not isinstance(result, dict):
+        return ""
+    return _text(result.get("status"))
+
+
+def _live_row(entry) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    return entry.get("kind") in (None, "", "live")
+
+
+def _fill_order(entry) -> bool:
+    """An open or matched live order. The proof reads this one for the fill."""
+    if not _live_row(entry):
+        return False
+    if _text(entry.get("status")) in ("cancelled", "canceled"):
+        return False
+    return _text(entry.get("status")) == "open" or _posted_status(entry) == "matched"
+
+
+def _cancelled_order(entry) -> bool:
+    if not _live_row(entry):
+        return False
+    status = _text(entry.get("status"))
+    posted = _posted_status(entry)
+    return status in ("cancelled", "canceled") or posted in ("cancelled", "canceled")
+
+
+def _newest_id(payload, want) -> str:
     best = ""
     best_at = ""
     for entry in payload.get("entries") or []:
-        if not isinstance(entry, dict):
+        if not want(entry):
             continue
         order_id = books.order_id_of(entry)
         if not order_id:
@@ -94,6 +128,23 @@ def latest_order_id(payload) -> str:
             best = order_id
             best_at = at
     return best
+
+
+def latest_order_id(payload) -> str:
+    """The newest open or matched order. The newest id when the log has neither."""
+    if not isinstance(payload, dict):
+        return ""
+    chosen = _newest_id(payload, _fill_order)
+    if chosen:
+        return chosen
+    return _newest_id(payload, lambda entry: isinstance(entry, dict))
+
+
+def cancelled_order_id(payload) -> str:
+    """The newest cancelled order. Empty when the log has none."""
+    if not isinstance(payload, dict):
+        return ""
+    return _newest_id(payload, _cancelled_order)
 
 
 def read_log():
@@ -215,25 +266,64 @@ def _sign(client, path, key: str) -> bool:
     return not failed
 
 
-def _settlement(book, order_id: str) -> bool:
-    """Positions and, when the log has an order, its status. False on 410 or a reject."""
+def _read_status(book, order_id: str, label: str):
+    try:
+        status = book.order_status(order_id)
+    except Exception as error:
+        _say(label, "FAIL " + books.public_error(error))
+        return None
+    if not isinstance(status, dict):
+        _say(label, "FAIL no status")
+        return None
+    return status
+
+
+def _unfilled(status) -> bool:
+    try:
+        size = float(status.get("size_matched") or 0)
+    except (TypeError, ValueError):
+        return False
+    return size == 0.0
+
+
+def _settlement(book, order_id: str, cancelled_id: str = "") -> bool:
+    """Positions, one fill, and a cancelled order when the log has one.
+
+    The cancelled read has to come back with no fill. False on 410 or a reject.
+    """
     try:
         rows = book.positions()
     except Exception as error:
         _say("positions", "FAIL " + books.public_error(error))
         return False
     _say("positions", f"PASS {len(rows)}")
+    ok = True
+    primary = None
     if not order_id:
         _say("order_status", "SKIP no order")
-        return True
-    try:
-        status = book.order_status(order_id)
-    except Exception as error:
-        _say("order_status", "FAIL " + books.public_error(error))
+    else:
+        primary = _read_status(book, order_id, "order_status")
+        if primary is None:
+            ok = False
+        else:
+            _say("order_status", "PASS")
+            _say("order_matched", primary.get("size_matched"))
+    if not cancelled_id:
+        return ok
+    if cancelled_id == order_id:
+        status = primary
+        if status is None:
+            return False
+    else:
+        status = _read_status(book, cancelled_id, "order_cancelled")
+        if status is None:
+            return False
+    if not _unfilled(status):
+        _say("order_cancelled", "FAIL size_matched " + str(status.get("size_matched")))
         return False
-    _say("order_status", "PASS")
-    _say("order_matched", status.get("size_matched"))
-    return True
+    _say("order_cancelled", "PASS")
+    _say("order_cancelled_matched", status.get("size_matched"))
+    return ok
 
 
 def main(environ=None, opener=None, loader=None, book=None, log=None, signer=None) -> int:
@@ -306,7 +396,7 @@ def main(environ=None, opener=None, loader=None, book=None, log=None, signer=Non
 
     venue = book if book is not None else books.PolymarketBook()
     saved = log if log is not None else read_log()
-    if not _settlement(venue, latest_order_id(saved)):
+    if not _settlement(venue, latest_order_id(saved), cancelled_order_id(saved)):
         failed = True
 
     sign = signer if signer is not None else _sign

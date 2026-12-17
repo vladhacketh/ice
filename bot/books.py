@@ -307,7 +307,9 @@ class PolymarketBook(Book):
 
         get_order raises RequestRejectedError once a fill is matched and
         the book has moved on. Data API v2 positions and activity still
-        have the size, the average price, and the fee.
+        have the size, the average price, and the fee. A cancelled order
+        that never filled is deleted too, and that 404 has no trade to
+        recover: it is a flat cancel, not an error.
         """
         failure = None
         found = None
@@ -328,9 +330,11 @@ class PolymarketBook(Book):
             recovered = recover_fill(hint) if hint else None
         except Exception as again:
             raise RuntimeError(f"{public_error(failure)}; fallback {public_error(again)}") from None
-        if not recovered:
-            raise failure
-        return normalize_match(recovered)
+        if recovered:
+            return normalize_match(recovered)
+        if order_not_found(failure):
+            return {"status": "cancelled", "size_matched": 0.0, "fill_price": None}
+        raise failure
 
     def balance(self) -> float:
         client = self._client()
@@ -466,19 +470,41 @@ def public_error(error) -> str:
     return text[:400]
 
 
+def _error_status(error):
+    status = getattr(error, "status", None)
+    if status is None:
+        status = getattr(error, "status_code", None)
+    return status
+
+
 def status_rejected(error) -> bool:
     """True when get_order will not return a matched or resolved order."""
     if type(error).__name__ == "RequestRejectedError":
         return True
-    status = getattr(error, "status", None)
-    if status is None:
-        status = getattr(error, "status_code", None)
+    status = _error_status(error)
     if status in (404, 410) or str(status) in ("404", "410"):
         return True
     text = str(error).lower()
     if "order" in text and ("matched" in text or "resolved" in text or "not found" in text):
         return True
     return False
+
+
+def order_not_found(error) -> bool:
+    """True when the book has dropped this order. A 401, 403, or 500 is not this.
+
+    Polymarket removes a cancelled or expired order, and get_order then
+    answers HTTP 404. A matched fill raises the same exception once the
+    book has moved on, and that one is recovered from Data API v2.
+    """
+    if type(error).__name__ != "RequestRejectedError":
+        return False
+    status = _error_status(error)
+    if status in (404, "404"):
+        return True
+    if status not in (None, ""):
+        return False
+    return "not found" in str(error).lower()
 
 
 def _entry_time(entry: dict):
