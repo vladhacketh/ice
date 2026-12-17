@@ -4,6 +4,8 @@
 # It writes paper/alerts.json on ice-paper and does not deploy the site.
 # goal-alert dispatches it when a window ends. 08:47 UTC is the backup,
 # after the slate and after the 08:17 puck-line run.
+# workflow_dispatch runs the script on the ref you choose. The commit
+# still lands on ice-paper, not on that ref.
 
 name: ESPN goal clocks
 
@@ -27,7 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
