@@ -353,10 +353,15 @@ def _jumps(log, game_id, game, info, trades, moment, saved, paper_edges, paper_w
         return []
     times = []
     for goal in (log or {}).get("goals") or []:
-        if str(goal.get("game_id")) != str(game_id) or goal.get("goal_time") is None:
+        if str(goal.get("game_id")) != str(game_id):
+            continue
+        # The wall clock is still missing until ESPN answers. The detect time
+        # is the same fallback _act() uses, so a goal jump is not a live order.
+        when = goal.get("goal_time") if goal.get("goal_time") is not None else goal.get("detect_time")
+        if when is None:
             continue
         try:
-            times.append(int(goal["goal_time"]))
+            times.append(int(when))
         except (TypeError, ValueError):
             continue
     joined = paper_edges.unix_of(((log or {}).get("joined") or {}).get(str(game_id)))

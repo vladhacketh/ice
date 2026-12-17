@@ -456,6 +456,47 @@ def test_a_retraction_survives_republish_and_other_goals_stay():
     check(bot["entries"][0]["paper_price"] == 0.9047, "the dry-run price moved")
 
 
+def test_a_promoted_goal_leaves_confirming_and_espn_id_is_kept():
+    """Event 434 moved into goals. The union must not leave it confirming.
+
+    A null espn_id on one side must not wipe an id the other side has.
+    """
+    waiting = {"game_id": 2026020544, "event_id": 990, "detect_time": 2}
+    latest = {
+        "confirming": [
+            {"game_id": 2026020547, "event_id": 434, "detect_time": 1},
+            waiting,
+            {"game_id": 2026020537, "event_id": 1093, "detect_time": 3},
+        ],
+        "goals": [{"game_id": 2026020547, "event_id": 85, "detect_time": 4, "detect_at": "t0"}],
+        "games": {"2026020547": {"away": "NYR", "home": "PHI", "espn_id": None, "date": "2026-12-16"}},
+    }
+    ours = {
+        "confirming": [waiting],
+        "goals": [
+            {"game_id": 2026020547, "event_id": 85, "detect_time": 9, "detect_at": "t1"},
+            {"game_id": 2026020547, "event_id": 434, "detect_time": 1, "skip": "no fill at the ask"},
+        ],
+        "games": {"2026020547": {"away": "NYR", "home": "PHI", "espn_id": "401892942", "date": "2026-12-16"}},
+    }
+    merged = paper_merge.merge_tree(latest, ours)
+    confirming = [(row["game_id"], row["event_id"]) for row in merged["confirming"]]
+    check(confirming == [(2026020544, 990), (2026020537, 1093)], "a promoted goal stayed in confirming")
+    goal_ids = [row["event_id"] for row in merged["goals"]]
+    check(goal_ids == [85, 434], "the promoted goal was dropped from goals")
+    check(merged["goals"][0]["detect_at"] == "t0", "a replay replaced detect_at")
+    check(merged["games"]["2026020547"]["espn_id"] == "401892942", "publish dropped espn_id")
+    wiped = paper_merge.merge_tree(
+        merged,
+        {"games": {"2026020547": {"espn_id": None}}},
+    )
+    check(wiped["games"]["2026020547"]["espn_id"] == "401892942", "a null espn_id wiped the published id")
+    check(
+        [(row["game_id"], row["event_id"]) for row in wiped["confirming"]] == confirming,
+        "merging again put the promoted goal back in confirming",
+    )
+
+
 if __name__ == "__main__":
     test_a_retried_push_keeps_fade_rows_and_does_not_duplicate()
     test_alerts_and_bot_rows_merge_without_loss_or_duplicates()
@@ -464,4 +505,5 @@ if __name__ == "__main__":
     test_the_watch_step_publishes_during_the_run_and_commits_at_the_end()
     test_a_rejected_push_merges_onto_the_tip_that_moved()
     test_a_retraction_survives_republish_and_other_goals_stay()
+    test_a_promoted_goal_leaves_confirming_and_espn_id_is_kept()
     print("paper publish checks passed")

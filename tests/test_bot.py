@@ -844,6 +844,32 @@ def test_jump_emits_when_detected():
     check("jump was sent once", spy.calls.count("place_order") == places)
 
 
+def test_jump_suppressed_when_goal_time_is_missing():
+    """A goal with only detect_time still blocks price jump 4c."""
+    import paper_edges
+    import bot.early as early
+
+    game_id = JUMP_GAME + 1
+    stamp = GOAL + 1000
+    trades = [
+        {"t": stamp - 50, "p": 0.40, "s": 100, "side": "BUY", "token": "home"},
+        {"t": stamp - 10, "p": 0.10, "s": 100, "side": "BUY", "token": "away"},
+        {"t": stamp, "p": 0.52, "s": 100, "side": "BUY", "token": "home"},
+    ]
+    slate = [_slate(game_id)]
+    open_jump = early.due(_alert(game_id, []), slate, stamp + 1, lambda _game: trades)
+    check("the same tape jumps when no goal is nearby", len(open_jump) == 1)
+    goal = _goal(game_id, 434, stamp)
+    goal["goal_time"] = None
+    goal["detect_time"] = stamp
+    blocked = early.due(_alert(game_id, [goal]), slate, stamp + 1, lambda _game: trades)
+    check("detect_time blocks the jump", blocked == [])
+    goal["detect_time"] = stamp - paper_edges.SHOCK_GOAL_PAD - 1
+    rows = early.due(_alert(game_id, [goal]), slate, stamp + 1, lambda _game: trades)
+    check("a jump away from detect_time still fires", len(rows) == 1)
+    check("that jump is price jump 4c", rows[0]["strategy"] == "price jump 4c")
+
+
 def _live_entry(paper_id, game_id, strategy, order_id, stake=5, limit=0.42, window_end=None, event_id=None):
     entry = {
         "kind": "live",
@@ -1188,6 +1214,7 @@ def main():
     try:
         test_action_time_emits_once()
         test_jump_emits_when_detected()
+        test_jump_suppressed_when_goal_time_is_missing()
         test_cancel_on_window_and_overturn()
         test_live_pnl_uses_the_fill()
         test_final_score_settles_without_paper()

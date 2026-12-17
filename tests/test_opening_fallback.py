@@ -452,6 +452,121 @@ def test_eastern_slate_fills_espn_id_after_the_opening_is_saved():
         alert._attach_clocks(sheet, info)
         check(goal.get("goal_at") == "2026-12-17T00:43:00Z", "the goal clock was not attached")
         check(goal.get("goal_time") is not None, "goal_time stayed empty")
+        check(log.get("espn_error") is None, "a matched board left an ESPN error")
+    finally:
+        alert.fetch.fetch_json = old
+
+
+def test_dec16_board_is_kept_and_espn_errors_are_logged():
+    """NYR@PHI is on the 16 Dec board. The UTC board must not replace that id.
+
+    A thrown fetch is stored on espn_error, cut at 300 characters, and
+    cleared once ESPN answers. A failed summary does not invent goal_at.
+    """
+    def boards(url, source):
+        day = url.rsplit("dates=", 1)[-1]
+        if day == "20261216":
+            return {"events": [_espn_event("401892942", "NYR", "PHI")]}
+        if day == "20261217":
+            return {"events": [_espn_event("999", "NYR", "PHI")]}
+        raise RuntimeError(f"unexpected board {day}")
+
+    old = alert.fetch.fetch_json
+    alert.fetch.fetch_json = boards
+    try:
+        info = {
+            "away": "NYR",
+            "home": "PHI",
+            "date": "2026-12-16",
+            "start": "2026-12-17T00:30:00Z",
+        }
+        dates = alert._espn_dates(info)
+        check(dates[0] == "2026-12-16", "the NHL date was not first")
+        check("2026-12-16" in dates and "2026-12-17" in dates, "a slate date was skipped")
+        index = alert._espn_index(dates)
+        check(index[("NYR", "PHI")] == "401892942", "the UTC board replaced the 16 Dec id")
+        log = {"espn_error": "stale", "games": {"2026020547": {
+            "game_id": 2026020547,
+            "away": "NYR",
+            "home": "PHI",
+            "date": "2026-12-16",
+            "start": "2026-12-17T00:30:00Z",
+            "strength": 0.1,
+            "kalshi_opening": 0.6,
+            "poly_opening": 0.595,
+            "espn_id": None,
+            "token": "tok",
+        }}}
+        game = {
+            "id": 2026020547,
+            "gameDate": "2026-12-16",
+            "startTimeUTC": "2026-12-17T00:30:00Z",
+            "awayTeam": {"abbrev": "NYR"},
+            "homeTeam": {"abbrev": "PHI"},
+        }
+        filled = alert._book(log, game, now=1_797_467_000)
+        check(filled.get("espn_id") == "401892942", "a saved opening kept espn_id null")
+        check(log.get("espn_error") is None, "a successful board left the ESPN error set")
+
+        def eastern_down(url, source):
+            day = url.rsplit("dates=", 1)[-1]
+            if day == "20261216":
+                raise RuntimeError("x" * 400)
+            if day == "20261217":
+                return {"events": [_espn_event("401892946", "STL", "BOS")]}
+            raise RuntimeError(f"unexpected board {day}")
+
+        alert.fetch.fetch_json = eastern_down
+        log["games"]["2026020547"]["espn_id"] = None
+        missed = alert._book(log, game, now=1_797_467_000)
+        check(missed.get("espn_id") is None, "a failed 16 Dec board still stored an id")
+        check(log.get("espn_error") == "x" * 300, "the ESPN error was not cut at 300 characters")
+
+        def broken(url, source):
+            raise KeyError("id")
+
+        alert.fetch.fetch_json = broken
+        log["games"]["2026020547"]["espn_id"] = None
+        alert._book(log, game, now=1_797_467_000)
+        check(log.get("espn_error") == "'id'", "a non-RuntimeError ESPN failure was swallowed")
+
+        missed["espn_id"] = "401892942"
+        goal = {
+            "game_id": 2026020547,
+            "period": 1,
+            "clock": "02:22",
+            "home_score": 1,
+            "away_score": 0,
+            "detect_time": 1_797_468_280,
+            "goal_time": None,
+            "goal_at": None,
+        }
+        sheet = {"goals": [goal], "alerts": []}
+
+        def summary_down(url, source):
+            raise RuntimeError("summary down")
+
+        alert.fetch.fetch_json = summary_down
+        alert._attach_clocks(sheet, missed)
+        check(goal.get("goal_at") is None, "a failed summary filled goal_at")
+        check(goal.get("goal_time") is None, "a failed summary filled goal_time from detect_time")
+        check(sheet.get("espn_error") == "summary down", "the summary error was swallowed")
+
+        def summary_ok(url, source):
+            return {"plays": [{
+                "scoringPlay": True,
+                "period": {"number": 1},
+                "clock": {"displayValue": "2:22"},
+                "homeScore": 1,
+                "awayScore": 0,
+                "wallclock": "2026-12-17T00:43:00Z",
+            }]}
+
+        alert.fetch.fetch_json = summary_ok
+        alert._attach_clocks(sheet, missed)
+        check(goal.get("goal_at") == "2026-12-17T00:43:00Z", "the wall clock was not stored")
+        check(goal.get("goal_time") is not None, "goal_time stayed empty after the summary")
+        check(sheet.get("espn_error") is None, "a successful summary left the ESPN error set")
     finally:
         alert.fetch.fetch_json = old
 
@@ -482,5 +597,6 @@ if __name__ == "__main__":
     test_a_wide_book_is_not_the_opening_and_the_error_stays()
     test_a_book_from_before_the_window_is_not_the_opening()
     test_eastern_slate_fills_espn_id_after_the_opening_is_saved()
+    test_dec16_board_is_kept_and_espn_errors_are_logged()
     test_error_event_names_the_book()
     print("opening fallback tests passed")
