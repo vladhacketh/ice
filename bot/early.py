@@ -235,7 +235,7 @@ def _game_map(games) -> dict:
 
 
 def _taken(saved, game_id, strategy, paper_id) -> bool:
-    if logbook.seen(saved, paper_id):
+    if logbook.finished(saved, paper_id):
         return True
     return risk.already_ordered(saved, game_id, strategy, "")
 
@@ -433,7 +433,7 @@ def emit(log, games, now, config=None, venue=None, trades_for=None) -> list:
             entry = run.handle(log, row, config=config, now=when, venue=venue)
         except Exception as failure:
             print(f"live entry failed: {failure.__class__.__name__}", flush=True)
-            continue
+            entry = run.note_failure(row, failure, when)
         if entry is not None:
             sent.append(entry)
     return sent

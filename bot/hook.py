@@ -41,7 +41,11 @@ def on_paper_bet(alert_log, row, strategy=None, now=None, config=None, venue=Non
     if strategy and not row.get("strategy"):
         row = dict(row)
         row["strategy"] = strategy
-    return run.handle(alert_log, row, config=config, now=now, venue=venue)
+    try:
+        return run.handle(alert_log, row, config=config, now=now, venue=venue)
+    except Exception as failure:
+        print(f"bot hook failed: {failure.__class__.__name__}", flush=True)
+        return run.note_failure(row, failure, now)
 
 
 def settle_open(alert_log, now=None, venue=None) -> None:

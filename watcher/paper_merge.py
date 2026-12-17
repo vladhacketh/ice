@@ -146,15 +146,21 @@ def merge_watcher(start, ours, latest):
 
 
 def row_identity(row):
-    """Stable identity for one record in any of the three live logs."""
+    """Stable identity for one record in any of the three live logs.
+
+    A bot row is the paper id plus the kind and time. It also carries the
+    goal's event id, and that must not collapse two strategies for one
+    goal into a single row. The seen list would keep both ids and the
+    order log would keep one.
+    """
     if not isinstance(row, dict):
         return ("raw", json.dumps(row, sort_keys=True, default=str))
+    if row.get("paper_id"):
+        return ("bot", str(row["paper_id"]), str(row.get("kind") or ""), str(row.get("at") or ""))
     if row.get("id"):
         return ("id", str(row["id"]))
     if row.get("event_id") is not None and row.get("game_id") is not None:
         return ("event", str(row["game_id"]), str(row["event_id"]))
-    if row.get("paper_id"):
-        return ("bot", str(row["paper_id"]), str(row.get("kind") or ""), str(row.get("at") or ""))
     return ("raw", json.dumps(row, sort_keys=True, default=str))
 
 
@@ -196,8 +202,15 @@ DETECTION_FIELDS = (
 
 
 def _keeps_detection(row) -> bool:
-    """A goal, or a strategy row written for one goal."""
+    """A goal, or a strategy row written for one goal.
+
+    A bot order also stores the event id. Its reason and status are the
+    order log, not the goal's published detection, so a later cancel has
+    to replace the published copy.
+    """
     if not isinstance(row, dict):
+        return False
+    if row.get("paper_id"):
         return False
     if row.get("event_id") is not None and row.get("game_id") is not None:
         return True

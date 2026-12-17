@@ -259,7 +259,10 @@ jobs:
           fetch-depth: 0
           clean: true
       - name: Python
-        run: bash watcher/job_python.sh
+        run: |
+          bash watcher/job_python.sh client
+          export PATH="${RUNNER_TEMP}/ice-venv/bin:${PATH}"
+          python3 -c "import icepath, polymarket; import bot.books as b; print(b._load_secure_client())"
       - name: Start from the ice-paper alert log
         run: |
           mkdir -p paper bot

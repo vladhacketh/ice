@@ -5,14 +5,20 @@ keys are read from the environment only when a live order is about to
 be sent. They are not printed.
 """
 
+import importlib.machinery
+import importlib.util
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import bot.route as route
+
+_SECURE_CLIENT = None
 
 CLOB = "https://clob.polymarket.com"
 DATA_POSITIONS = "https://data-api.polymarket.com/v2/positions"
@@ -76,6 +82,88 @@ def position_rows(payload) -> list:
     return rows
 
 
+def _model_polymarket_file() -> Path:
+    return Path(__file__).resolve().parents[1] / "model" / "polymarket.py"
+
+
+def _is_model_module(module) -> bool:
+    """True when this module is model/polymarket.py, not polymarket-client."""
+    file = getattr(module, "__file__", None)
+    if not file:
+        return False
+    try:
+        return Path(file).resolve() == _model_polymarket_file().resolve()
+    except OSError:
+        return str(file).replace("\\", "/").endswith("model/polymarket.py")
+
+
+def _client_search_paths() -> list:
+    """sys.path without ROOT/model, so the model file cannot shadow the client."""
+    model_dir = _model_polymarket_file().parent.resolve()
+    paths = []
+    for entry in sys.path:
+        candidate = Path.cwd() if entry == "" else Path(entry)
+        try:
+            if candidate.resolve() == model_dir:
+                continue
+        except OSError:
+            continue
+        paths.append(entry)
+    return paths
+
+
+def _load_secure_client():
+    """SecureClient from the installed polymarket-client package.
+
+    icepath puts ROOT/model first on sys.path, and alert imports that file
+    as sys.modules["polymarket"]. A plain `from polymarket import SecureClient`
+    then raises ImportError. The class is loaded from the package on the
+    rest of the path and cached. If the model module is already loaded, it
+    is put back so the rest of the codebase still uses model/polymarket.py.
+    Its __path__ is pointed at the real package so the client's later
+    `from polymarket...` imports still resolve.
+    """
+    global _SECURE_CLIENT
+    if _SECURE_CLIENT is not None:
+        return _SECURE_CLIENT
+    existing = sys.modules.get("polymarket")
+    if existing is not None and not _is_model_module(existing):
+        client = getattr(existing, "SecureClient", None)
+        if client is None:
+            raise ImportError("polymarket-client has no SecureClient")
+        _SECURE_CLIENT = client
+        return client
+    spec = importlib.machinery.PathFinder.find_spec("polymarket", _client_search_paths())
+    if spec is None or spec.loader is None or not spec.submodule_search_locations:
+        raise ImportError("polymarket-client is not installed")
+    saved = sys.modules.pop("polymarket", None)
+    before = set(sys.modules)
+    try:
+        module = importlib.util.module_from_spec(spec)
+        sys.modules["polymarket"] = module
+        spec.loader.exec_module(module)
+        client = getattr(module, "SecureClient", None)
+        if client is None:
+            raise ImportError("polymarket-client has no SecureClient")
+    except Exception:
+        sys.modules.pop("polymarket", None)
+        for name in list(sys.modules):
+            if name not in before and (name == "polymarket" or name.startswith("polymarket.")):
+                sys.modules.pop(name, None)
+        if saved is not None:
+            sys.modules["polymarket"] = saved
+        raise
+    if saved is not None and _is_model_module(saved):
+        package_path = list(getattr(module, "__path__", []) or spec.submodule_search_locations)
+        sys.modules["polymarket"] = saved
+        saved.__path__ = package_path
+        spec_obj = getattr(saved, "__spec__", None)
+        if spec_obj is not None:
+            spec_obj.submodule_search_locations = package_path
+    _SECURE_CLIENT = client
+    return client
+
+
 class PolymarketBook(Book):
     """Deposit Wallet orders. The key derives the CLOB credentials at runtime.
 
@@ -89,7 +177,7 @@ class PolymarketBook(Book):
         funder = (os.environ.get("POLYMARKET_FUNDER") or "").strip()
         if not key or not funder:
             raise RuntimeError("Polymarket key is not set")
-        from polymarket import SecureClient
+        SecureClient = _load_secure_client()
 
         client = SecureClient.create(private_key=key, wallet=funder)
         if client.wallet_type != "DEPOSIT_WALLET":

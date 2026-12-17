@@ -9,6 +9,7 @@ if str(_ice_root) not in sys.path:
 import icepath  # noqa: F401
 
 import os
+import sys
 import tempfile
 from datetime import datetime, timezone
 
@@ -1068,6 +1069,100 @@ def test_final_score_settles_without_paper():
     check("final fill is one row", len(fills) == 1 and fills[0]["profit"] == 6.0)
 
 
+def test_secure_client_is_not_the_model_module():
+    """icepath loads model/polymarket.py as `polymarket`. The order client is the package."""
+    import polymarket as model_poly
+
+    check("model file", str(model_poly.__file__).replace("\\", "/").endswith("model/polymarket.py"))
+    check("model has no client", not hasattr(model_poly, "SecureClient"))
+    books._SECURE_CLIENT = None
+    client = books._load_secure_client()
+    check("client class", getattr(client, "__name__", "") == "SecureClient")
+    import polymarket as still
+
+    check("model stays loaded", still is model_poly)
+    check("cached", books._load_secure_client() is client)
+    module_file = str(sys.modules[client.__module__].__file__ or "")
+    check("class is not the model file", "model/polymarket.py" not in module_file.replace("\\", "/"))
+
+    class Fake:
+        wallet_type = "DEPOSIT_WALLET"
+
+        def close(self):
+            pass
+
+        @classmethod
+        def create(cls, private_key, wallet):
+            return cls()
+
+    books._SECURE_CLIENT = Fake
+    os.environ["POLYMARKET_PRIVATE_KEY"] = "test-key"
+    os.environ["POLYMARKET_FUNDER"] = "test-funder"
+    try:
+        opened = books.PolymarketBook()._client()
+    except ImportError as error:
+        raise SystemExit(f"model shadow: {error}")
+    finally:
+        os.environ.pop("POLYMARKET_PRIVATE_KEY", None)
+        os.environ.pop("POLYMARKET_FUNDER", None)
+        books._SECURE_CLIENT = client
+    check("book used the loader", isinstance(opened, Fake))
+
+
+def test_import_error_does_not_eat_the_strategy():
+    """Goal 85's ImportError was marked seen, and the other bid had no row."""
+    class Boom(Spy):
+        def balance(self):
+            self.calls.append("balance")
+            raise ImportError("cannot import name 'SecureClient' from 'polymarket'")
+
+    os.environ["BOT_ENABLED"] = "true"
+    boom = Boom()
+    now = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc)
+    row = _row(id="2026020547:resting bid:85", game_id="game", market="import")
+    try:
+        first = run.handle(_log(), row, config=_config(mode="live"), now=now, venue=boom)
+        check("import logged", first["kind"] == "skip" and first["reason"] == "ImportError")
+        saved = logbook.load()
+        check("import is not finished", logbook.finished(saved, row["id"]) is False)
+        check("import was not marked", row["id"] not in saved.get("seen"))
+        second = run.handle(_log(), row, config=_config(mode="live"), now=now, venue=boom)
+        check("import retried", boom.calls.count("balance") == 2)
+        check("retry returned the same skip", second["reason"] == "ImportError")
+        skips = [
+            entry for entry in logbook.load()["entries"]
+            if entry.get("paper_id") == row["id"] and entry.get("kind") == "skip"
+        ]
+        check("one import skip", len(skips) == 1)
+        saved = logbook.load()
+        saved["seen"] = ["2026020547:resting bid:85", "2026020498:road-b2b"]
+        saved["entries"] = [entry for entry in saved["entries"] if entry.get("paper_id") != row["id"]]
+        check("lost goal order can be tried", logbook.finished(saved, "2026020547:resting bid:85") is False)
+        check("old pregame stays marked", logbook.finished(saved, "2026020498:road-b2b") is True)
+    finally:
+        os.environ.pop("BOT_ENABLED", None)
+
+
+def test_a_crash_is_logged_and_can_be_retried():
+    real = intent.build
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk")
+
+    intent.build = boom
+    try:
+        entry = hook.on_paper_bet(
+            _log(),
+            _row(id="2026020547:resting bid:86", game_id="game"),
+            now=datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc),
+        )
+    finally:
+        intent.build = real
+    check("crash logged", entry["kind"] == "skip" and entry["reason"] == "RuntimeError")
+    check("crash was not marked", "2026020547:resting bid:86" not in logbook.load().get("seen"))
+    check("crash can be retried", logbook.finished(logbook.load(), "2026020547:resting bid:86") is False)
+
+
 def main():
     folder = tempfile.mkdtemp(prefix="ice-bot-test-")
     _use(folder)
@@ -1084,6 +1179,9 @@ def main():
     test_risk_caps()
     test_hook_cannot_break_the_watcher()
     test_geoblock_and_kalshi_live()
+    test_secure_client_is_not_the_model_module()
+    test_import_error_does_not_eat_the_strategy()
+    test_a_crash_is_logged_and_can_be_retried()
     folder = tempfile.mkdtemp(prefix="ice-bot-live-")
     _use(folder)
     shadow.quote = _quiet_book

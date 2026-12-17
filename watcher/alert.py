@@ -677,15 +677,48 @@ def _trades(url: str, source: str, window_start: int, window_end: int, strip):
     return kept, complete
 
 
+def _espn_dates(info: dict) -> list:
+    """Scoreboard dates for one game. ESPN files the slate by Eastern date.
+
+    A puck drop at 00:30 UTC is still the previous Eastern date. The NHL
+    gameDate is that slate date when it is present. The UTC date of the
+    start is the next slate, and a failure on that date must not throw
+    away the Eastern board.
+    """
+    found = []
+
+    def add(value):
+        text = str(value or "")[:10]
+        if len(text) == 10 and text[4] == "-" and text not in found:
+            found.append(text)
+
+    add(info.get("date"))
+    start = str(info.get("start") or "")
+    add(start[:10])
+    if start:
+        try:
+            moment = datetime.fromisoformat(start.replace("Z", "+00:00"))
+        except ValueError:
+            moment = None
+        if moment is not None:
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+            add(moment.astimezone(slate_due.EASTERN).date().isoformat())
+    return found
+
+
 def _espn_index(dates: list[str]) -> dict:
     found = {}
     for day in dates:
         if not day:
             continue
-        payload = fetch.fetch_json(
-            "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + day.replace("-", ""),
-            "ESPN",
-        )
+        try:
+            payload = fetch.fetch_json(
+                "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + day.replace("-", ""),
+                "ESPN",
+            )
+        except RuntimeError:
+            continue
         for event in payload.get("events") or []:
             competition = (event.get("competitions") or [{}])[0]
             away = home = None
@@ -695,9 +728,22 @@ def _espn_index(dates: list[str]) -> dict:
                     home = abbrev
                 else:
                     away = abbrev
-            if away and home:
+            if away and home and event.get("id") is not None:
                 found[(away, home)] = str(event["id"])
     return found
+
+
+def _ensure_espn(info: dict) -> None:
+    """Fill espn_id from the Eastern slate. Leave a known id alone."""
+    if not isinstance(info, dict) or info.get("espn_id"):
+        return
+    away = live._canon(info.get("away") or "")
+    home = live._canon(info.get("home") or "")
+    if not away or not home:
+        return
+    found = _espn_index(_espn_dates(info)).get((away, home))
+    if found:
+        info["espn_id"] = found
 
 
 def _in_band(price) -> bool:
@@ -995,6 +1041,9 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
         and saved.get("kalshi_opening") is not None
         and (saved.get("poly_opening") is not None or saved.get("openings_checked"))
     ):
+        if not saved.get("espn_id"):
+            _ensure_espn(saved)
+            log["games"][key] = saved
         return saved
     info = saved or {
         "game_id": game["id"],
@@ -1039,13 +1088,7 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
         info["ticker"] = kalshi.ticker(info["date"], info["away"], info["home"], info["home"])
     if puck and (info.get("poly_opening") is None or info.get("kalshi_opening") is None or info.get("strength") is None):
         _fill_openings(info, puck, now, force)
-    if not info.get("espn_id"):
-        dates = [info["date"], (info.get("start") or "")[:10]]
-        try:
-            index = _espn_index(dates)
-        except RuntimeError:
-            index = {}
-        info["espn_id"] = index.get((info["away"], info["home"]))
+    _ensure_espn(info)
     log["games"][key] = info
     return info
 
