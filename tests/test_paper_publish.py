@@ -170,8 +170,62 @@ def test_a_replay_does_not_replace_a_goals_detection_or_fair():
     check(len(merged["goals"]) == 1, "the replay duplicated the goal")
 
 
+def test_one_goal_keeps_both_bot_orders():
+    """NYR@PHI goal 85. The two resting bids share an event id.
+
+    The publish used to keep one row and both seen ids, so the other
+    strategy looked finished and was never logged.
+    """
+    latest = {"entries": [], "seen": []}
+    ours = {
+        "entries": [
+            {
+                "paper_id": "2026020547:resting bid:85",
+                "kind": "intent",
+                "at": "2026-12-17T00:43:01Z",
+                "game_id": 2026020547,
+                "event_id": 85,
+                "strategy": "resting bid",
+            },
+            {
+                "paper_id": "2026020547:resting bid:85",
+                "kind": "skip",
+                "at": "2026-12-17T00:43:01Z",
+                "reason": "ImportError",
+                "game_id": 2026020547,
+                "event_id": 85,
+                "strategy": "resting bid",
+            },
+            {
+                "paper_id": "2026020547:resting bid 6c:85",
+                "kind": "skip",
+                "at": "2026-12-17T00:43:01Z",
+                "reason": "ImportError",
+                "game_id": 2026020547,
+                "event_id": 85,
+                "strategy": "resting bid 6c",
+            },
+        ],
+        "seen": ["2026020547:resting bid:85", "2026020547:resting bid 6c:85"],
+    }
+    merged = paper_merge.merge_tree(latest, ours)
+    ids = {row["paper_id"] for row in merged["entries"]}
+    check(ids == {
+        "2026020547:resting bid:85",
+        "2026020547:resting bid 6c:85",
+    }, "one goal's two orders collapsed")
+    kinds = {(row["paper_id"], row["kind"]) for row in merged["entries"]}
+    check(("2026020547:resting bid:85", "intent") in kinds, "the intent row was dropped")
+    check(("2026020547:resting bid:85", "skip") in kinds, "the skip row was dropped")
+    check(merged["seen"] == ours["seen"], "a seen id was dropped")
+    again = paper_merge.merge_tree(merged, ours)
+    check(len(again["entries"]) == 3, "merging the same orders duplicated a row")
+
+
 def test_the_watch_step_publishes_during_the_run_and_commits_at_the_end():
     text = (_ice_root / ".github" / "workflows" / "goal-alert.yml").read_text(encoding="utf-8")
+    check("bash watcher/job_python.sh client" in text, "the watch job does not install polymarket-client")
+    check("b._load_secure_client()" in text, "the watch job does not prove the client import")
     check("python3 watcher/paper_publish.py --every 300" in text, "the watch step does not publish every five minutes")
     check("python3 watcher/paper_publish.py --once" in text, "the window does not keep its final commit")
     check("name: Commit the log on ice-paper" in text, "the final commit step was renamed")
@@ -405,6 +459,7 @@ def test_a_retraction_survives_republish_and_other_goals_stay():
 if __name__ == "__main__":
     test_a_retried_push_keeps_fade_rows_and_does_not_duplicate()
     test_alerts_and_bot_rows_merge_without_loss_or_duplicates()
+    test_one_goal_keeps_both_bot_orders()
     test_a_replay_does_not_replace_a_goals_detection_or_fair()
     test_the_watch_step_publishes_during_the_run_and_commits_at_the_end()
     test_a_rejected_push_merges_onto_the_tip_that_moved()

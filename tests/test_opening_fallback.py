@@ -359,6 +359,103 @@ def test_a_book_from_before_the_window_is_not_the_opening():
         check(info["book_snap"]["t"] == old_snap["t"], "the early book was replaced")
 
 
+def _espn_event(event_id, away, home):
+    return {
+        "id": event_id,
+        "competitions": [{
+            "competitors": [
+                {"homeAway": "away", "team": {"abbreviation": away}},
+                {"homeAway": "home", "team": {"abbreviation": home}},
+            ],
+        }],
+    }
+
+
+def test_eastern_slate_fills_espn_id_after_the_opening_is_saved():
+    """Tonight's four games are on the 16 Dec Eastern board, not 17 Dec UTC.
+
+    The opening was already saved with espn_id null, and a UTC board error
+    must not throw that Eastern match away. SJ is SJS.
+    """
+    boards = {
+        "20261216": {"events": [
+            _espn_event("401892942", "NYR", "PHI"),
+            _espn_event("401892943", "NYI", "COL"),
+            _espn_event("401892944", "VAN", "ANA"),
+            _espn_event("401892945", "SJ", "VGK"),
+        ]},
+    }
+
+    def fake(url, source):
+        day = url.rsplit("dates=", 1)[-1]
+        if day == "20261217":
+            raise RuntimeError("utc board failed")
+        if day not in boards:
+            raise RuntimeError(f"unexpected board {day}")
+        return boards[day]
+
+    old = alert.fetch.fetch_json
+    alert.fetch.fetch_json = fake
+    try:
+        dates = alert._espn_dates({
+            "date": "2026-12-17",
+            "start": "2026-12-17T00:30:00Z",
+        })
+        check(dates == ["2026-12-17", "2026-12-16"], "the Eastern slate date was not added")
+        index = alert._espn_index(dates)
+        check(index[("NYR", "PHI")] == "401892942", "NYR at PHI was not matched")
+        check(index[("NYI", "COL")] == "401892943", "NYI at COL was not matched")
+        check(index[("VAN", "ANA")] == "401892944", "VAN at ANA was not matched")
+        check(index[("SJS", "VGK")] == "401892945", "SJ was not read as SJS")
+        log = {"games": {"2026020547": {
+            "game_id": 2026020547,
+            "away": "NYR",
+            "home": "PHI",
+            "date": "2026-12-17",
+            "start": "2026-12-17T00:30:00Z",
+            "strength": 0.1,
+            "kalshi_opening": 0.6,
+            "poly_opening": 0.595,
+            "espn_id": None,
+            "token": "tok",
+        }}}
+        game = {
+            "id": 2026020547,
+            "gameDate": "2026-12-17",
+            "startTimeUTC": "2026-12-17T00:30:00Z",
+            "awayTeam": {"abbrev": "NYR"},
+            "homeTeam": {"abbrev": "PHI"},
+        }
+        info = alert._book(log, game, now=1_797_467_000)
+        check(info.get("espn_id") == "401892942", "a saved opening did not pick up espn_id")
+        goal = {
+            "game_id": 2026020547,
+            "period": 1,
+            "clock": "02:22",
+            "home_score": 1,
+            "away_score": 0,
+            "detect_time": 1_797_468_280,
+        }
+        sheet = {"goals": [goal], "alerts": []}
+
+        def summary(url, source):
+            return {"plays": [{
+                "scoringPlay": True,
+                "period": {"number": 1},
+                "clock": {"displayValue": "2:22"},
+                "homeScore": 1,
+                "awayScore": 0,
+                "wallclock": "2026-12-17T00:43:00Z",
+            }]}
+
+        alert.fetch.fetch_json = summary
+        alert._attach_clocks(sheet, info)
+        check(goal.get("goal_at") == "2026-12-17T00:43:00Z", "the goal clock was not attached")
+        check(goal.get("goal_time") is not None, "goal_time stayed empty")
+    finally:
+        alert.fetch.fetch_json = old
+
+
 def test_error_event_names_the_book():
     sent = []
     old = webhook.emit
@@ -384,5 +481,6 @@ if __name__ == "__main__":
     test_the_away_book_becomes_the_home_opening()
     test_a_wide_book_is_not_the_opening_and_the_error_stays()
     test_a_book_from_before_the_window_is_not_the_opening()
+    test_eastern_slate_fills_espn_id_after_the_opening_is_saved()
     test_error_event_names_the_book()
     print("opening fallback tests passed")

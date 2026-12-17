@@ -78,9 +78,17 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
     config = config if config is not None else load_config()
     saved = logbook.load()
     key = intent.paper_key(row)
-    if logbook.seen(saved, key):
+    if logbook.finished(saved, key):
         return None
     base = _base(row, key, moment)
+    try:
+        return _place(alert_log, row, config, moment, venue, saved, key, base)
+    except Exception as failure:
+        return note_failure(row, failure, moment, saved=saved, key=key, base=base)
+
+
+def _place(alert_log, row, config, moment, venue, saved, key, base) -> dict | None:
+    """The order path. An exception here is logged by handle and can be retried."""
     if _from_retracted_goal(alert_log, row):
         entry = {**base, "kind": "skip", "reason": "goal retracted", "status": "void"}
         logbook.add(saved, entry)
@@ -95,19 +103,23 @@ def handle(alert_log: dict, row: dict, config=None, now=None, venue=None) -> dic
         logbook.mark(saved, key)
         logbook.save(saved)
         return entry
-    logbook.add(saved, {
-        **base,
-        "kind": "intent",
-        "venue": built["venue"],
-        "market_id": built["market_id"],
-        "side": built["side"],
-        "limit_price": built["limit_price"],
-        "paper_price": built["paper_price"],
-        "size": built["size"],
-        "stake": built["stake"],
-        "style": built["style"],
-        "status": "seen",
-    })
+    if not any(
+        entry.get("paper_id") == key and entry.get("kind") == "intent"
+        for entry in saved.get("entries") or []
+    ):
+        logbook.add(saved, {
+            **base,
+            "kind": "intent",
+            "venue": built["venue"],
+            "market_id": built["market_id"],
+            "side": built["side"],
+            "limit_price": built["limit_price"],
+            "paper_price": built["paper_price"],
+            "size": built["size"],
+            "stake": built["stake"],
+            "style": built["style"],
+            "status": "seen",
+        })
     live = gate.live_on(config, moment)
     reason = risk.reject(built, saved, config, moment, allowlist=live)
     if reason:
@@ -227,6 +239,48 @@ def _skip_reason(failure) -> str:
     return failure.__class__.__name__
 
 
+def _transient(failure) -> bool:
+    return isinstance(failure, (ImportError, ModuleNotFoundError))
+
+
+def _same_skip(saved: dict, key: str, reason: str):
+    for entry in reversed(saved.get("entries") or []):
+        if entry.get("paper_id") == key and entry.get("kind") == "skip" and entry.get("reason") == reason:
+            return entry
+    return None
+
+
+def _record_skip(saved: dict, base: dict, key: str, failure, keep_open: bool = False) -> dict:
+    """Log one skip. A transient failure is not marked, so the next tick can send."""
+    reason = failure if isinstance(failure, str) else _skip_reason(failure)
+    open_again = keep_open or (not isinstance(failure, str) and _transient(failure))
+    if open_again:
+        existing = _same_skip(saved, key, reason)
+        if existing is not None:
+            return existing
+    entry = {**base, "kind": "skip", "reason": reason, "status": "skipped"}
+    logbook.add(saved, entry)
+    if not open_again:
+        logbook.mark(saved, key)
+    logbook.save(saved)
+    return entry
+
+
+def note_failure(row: dict, failure, now=None, saved=None, key: str | None = None, base: dict | None = None) -> dict:
+    """Log a crash without taking the id. The next pass can send the order."""
+    moment = _now(now)
+    saved = saved if saved is not None else logbook.load()
+    key = key or intent.paper_key(row)
+    if base is None:
+        base = _base(row, key, moment)
+    if logbook.finished(saved, key):
+        for entry in reversed(saved.get("entries") or []):
+            if entry.get("paper_id") == key:
+                return entry
+        return {**base, "kind": "skip", "reason": _skip_reason(failure), "status": "skipped"}
+    return _record_skip(saved, base, key, failure, keep_open=True)
+
+
 def _note_geoblock(reason: str, game: str) -> None:
     """Tell the webhook. A failure here does not change the skip."""
     try:
@@ -279,11 +333,7 @@ def _send(saved: dict, base: dict, built: dict, key: str, venue, config: dict, m
     try:
         cash = book.balance()
     except Exception as failure:
-        entry = {**base, "kind": "skip", "reason": _skip_reason(failure), "status": "skipped"}
-        logbook.add(saved, entry)
-        logbook.mark(saved, key)
-        logbook.save(saved)
-        return entry
+        return _record_skip(saved, base, key, failure)
     if cash + 1e-6 < float(built["cost"]):
         entry = {**base, "kind": "skip", "reason": "balance is below this bet", "status": "skipped"}
         logbook.add(saved, entry)
@@ -293,14 +343,9 @@ def _send(saved: dict, base: dict, built: dict, key: str, venue, config: dict, m
     try:
         result = book.place_order(built["order"])
     except Exception as failure:
-        reason = _skip_reason(failure)
         if isinstance(failure, books.route.Geoblocked):
-            _note_geoblock(reason, base.get("game") or "")
-        entry = {**base, "kind": "skip", "reason": reason, "status": "skipped"}
-        logbook.add(saved, entry)
-        logbook.mark(saved, key)
-        logbook.save(saved)
-        return entry
+            _note_geoblock(_skip_reason(failure), base.get("game") or "")
+        return _record_skip(saved, base, key, failure)
     entry = {
         **base,
         "kind": "live",
