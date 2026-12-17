@@ -2570,6 +2570,65 @@
       "size": 16,
       "stake": 5.0,
       "style": "taker"
+    },
+    {
+      "at": "2026-12-17T02:27:07Z",
+      "day": "2026-12-17",
+      "paper_id": "2026020548:resting bid 6c:191",
+      "strategy": "resting bid 6c",
+      "game": "NYI@COL",
+      "game_id": "2026020548",
+      "market": "",
+      "event_id": 191,
+      "window_end": 1797474447,
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "720542166572335956981911460988768603126500524456601386683838707020876218368",
+      "side": "buy",
+      "limit_price": 0.42,
+      "paper_price": 0.4269,
+      "size": 11,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-17T02:27:07Z",
+      "day": "2026-12-17",
+      "paper_id": "2026020548:resting bid 6c:191",
+      "strategy": "resting bid 6c",
+      "game": "NYI@COL",
+      "game_id": "2026020548",
+      "market": "",
+      "event_id": 191,
+      "window_end": 1797474447,
+      "kind": "live",
+      "reason": "unfilled",
+      "status": "cancelled",
+      "order": {
+        "token_id": "720542166572335956981911460988768603126500524456601386683838707020876218368",
+        "price": 0.42,
+        "size": 11.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "result": {
+        "order_id": "0x3e4f65f937291b41651395e89a94342ffba9f0e33be27d29e73942347bc49bf9",
+        "status": "live",
+        "success": true
+      },
+      "venue": "polymarket",
+      "market_id": "720542166572335956981911460988768603126500524456601386683838707020876218368",
+      "side": "buy",
+      "limit_price": 0.42,
+      "paper_price": 0.4269,
+      "size": 11,
+      "stake": 5.0,
+      "style": "maker",
+      "profit": 0,
+      "size_matched": 0,
+      "cancelled_at": "2026-12-17T02:29:00Z"
     }
   ],
   "seen": [
@@ -2642,7 +2701,8 @@
     "2026020549:wednesday-visitor",
     "2026020548:meeting-visitor",
     "2026020549:meeting-visitor",
-    "2026020548:middle-visitor"
+    "2026020548:middle-visitor",
+    "2026020548:resting bid 6c:191"
   ],
   "rest_seeded": true
 }
