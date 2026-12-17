@@ -285,13 +285,43 @@ def _union_scalars(latest_rows, ours_rows):
     return merged
 
 
+def _drop_promoted(result) -> None:
+    """A goal that has moved into goals is no longer confirming.
+
+    The list merge keeps a row an older publish still has. Once that
+    event is in goals, the confirming copy is stale.
+    """
+    if not isinstance(result, dict):
+        return
+    goals = result.get("goals")
+    confirming = result.get("confirming")
+    if not isinstance(goals, list) or not isinstance(confirming, list):
+        return
+    promoted = set()
+    for row in goals:
+        if isinstance(row, dict) and row.get("game_id") is not None and row.get("event_id") is not None:
+            promoted.add((str(row["game_id"]), str(row["event_id"])))
+    if not promoted:
+        return
+    result["confirming"] = [
+        row for row in confirming
+        if not (
+            isinstance(row, dict)
+            and row.get("game_id") is not None
+            and row.get("event_id") is not None
+            and (str(row["game_id"]), str(row["event_id"])) in promoted
+        )
+    ]
+
+
 def merge_tree(latest, ours):
     """Union two JSON values. A list of records matches on identity.
 
     A goal keeps the published detect_at, prices, and fair. Any other
     record lets ours replace the latest copy. A record that is only on
     the latest side stays. A retried merge of the same ours does not
-    add a second copy.
+    add a second copy. A confirming row whose event is already in goals
+    is dropped.
     """
     if ours is None:
         return copy.deepcopy(latest)
@@ -304,6 +334,7 @@ def merge_tree(latest, ours):
                 result[key] = merge_tree(result[key], value)
             else:
                 result[key] = copy.deepcopy(value)
+        _drop_promoted(result)
         return result
     if isinstance(latest, list) and isinstance(ours, list):
         rows = any(isinstance(item, dict) for item in latest) or any(isinstance(item, dict) for item in ours)

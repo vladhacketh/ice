@@ -707,7 +707,23 @@ def _espn_dates(info: dict) -> list:
     return found
 
 
-def _espn_index(dates: list[str]) -> dict:
+def _remember_espn(log, error) -> None:
+    """Keep the last ESPN failure on the log. A success clears it."""
+    if not isinstance(log, dict):
+        return
+    if error is None:
+        log["espn_error"] = None
+        return
+    log["espn_error"] = str(error)[:300]
+
+
+def _espn_index(dates: list[str], errors: list | None = None) -> dict:
+    """Matchup to ESPN id. The first board that names a pair wins.
+
+    `_espn_dates` puts the NHL `date` first. For NYR@PHI that is
+    2026-12-16, and the UTC board on 2026-12-17 must not replace it.
+    A failed fetch is recorded and the other dates are still read.
+    """
     found = {}
     for day in dates:
         if not day:
@@ -717,23 +733,26 @@ def _espn_index(dates: list[str]) -> dict:
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=" + day.replace("-", ""),
                 "ESPN",
             )
-        except RuntimeError:
+            for event in payload.get("events") or []:
+                competition = (event.get("competitions") or [{}])[0]
+                away = home = None
+                for competitor in competition.get("competitors") or []:
+                    abbrev = live._canon((competitor.get("team") or {}).get("abbreviation") or "")
+                    if competitor.get("homeAway") == "home":
+                        home = abbrev
+                    else:
+                        away = abbrev
+                event_id = event.get("id")
+                if away and home and event_id not in (None, ""):
+                    found.setdefault((away, home), str(event_id))
+        except Exception as error:
+            if errors is not None:
+                errors.append(error)
             continue
-        for event in payload.get("events") or []:
-            competition = (event.get("competitions") or [{}])[0]
-            away = home = None
-            for competitor in competition.get("competitors") or []:
-                abbrev = live._canon((competitor.get("team") or {}).get("abbreviation") or "")
-                if competitor.get("homeAway") == "home":
-                    home = abbrev
-                else:
-                    away = abbrev
-            if away and home and event.get("id") is not None:
-                found[(away, home)] = str(event["id"])
     return found
 
 
-def _ensure_espn(info: dict) -> None:
+def _ensure_espn(info: dict, log: dict | None = None) -> None:
     """Fill espn_id from the Eastern slate. Leave a known id alone."""
     if not isinstance(info, dict) or info.get("espn_id"):
         return
@@ -741,9 +760,13 @@ def _ensure_espn(info: dict) -> None:
     home = live._canon(info.get("home") or "")
     if not away or not home:
         return
-    found = _espn_index(_espn_dates(info)).get((away, home))
+    errors = []
+    found = _espn_index(_espn_dates(info), errors).get((away, home))
     if found:
         info["espn_id"] = found
+        _remember_espn(log, None)
+        return
+    _remember_espn(log, errors[0] if errors else None)
 
 
 def _in_band(price) -> bool:
@@ -1042,7 +1065,7 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
         and (saved.get("poly_opening") is not None or saved.get("openings_checked"))
     ):
         if not saved.get("espn_id"):
-            _ensure_espn(saved)
+            _ensure_espn(saved, log)
             log["games"][key] = saved
         return saved
     info = saved or {
@@ -1088,7 +1111,7 @@ def _book(log: dict, game: dict, now: float | None = None, force: bool = False) 
         info["ticker"] = kalshi.ticker(info["date"], info["away"], info["home"], info["home"])
     if puck and (info.get("poly_opening") is None or info.get("kalshi_opening") is None or info.get("strength") is None):
         _fill_openings(info, puck, now, force)
-    _ensure_espn(info)
+    _ensure_espn(info, log)
     log["games"][key] = info
     return info
 
@@ -1165,8 +1188,11 @@ def _attach_clocks(log: dict, info: dict) -> None:
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + info["espn_id"],
                 "ESPN",
             )
-        except RuntimeError:
+        except Exception as error:
+            _remember_espn(log, error)
             payload = {}
+        else:
+            _remember_espn(log, None)
         plays = payload.get("plays") or []
         for goal in ours:
             if goal.get("home_score") is None or goal.get("away_score") is None or goal.get("period") is None:
