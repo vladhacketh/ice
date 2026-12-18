@@ -364,17 +364,17 @@ def _money(log, game, now, alert) -> None:
             continue
         if goal.get("skip") in ("not regulation", "no score on the play", alert.RESTART_SKIP):
             continue
-        goals.append(goal)
-        if goal.get("goal_time") is not None:
-            known.append(int(goal["goal_time"]))
+        view = alert.clocked_goal(goal, log, now)
+        goals.append(view)
+        if view.get("goal_time") is not None:
+            known.append(int(view["goal_time"]))
     goals.sort(key=lambda goal: (goal.get("goal_time") is None, goal.get("goal_time") or goal.get("detect_time") or 0))
     plays = []
     timeline = {}
     if info.get("espn_id"):
         try:
-            payload = alert.fetch.fetch_json(
+            payload = alert._espn_get(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
-                "ESPN",
             )
             plays = payload.get("plays") or []
         except RuntimeError:
@@ -402,12 +402,14 @@ def _money(log, game, now, alert) -> None:
         pass
     replay = _replay(view["date"])
     have = {GOAL: _have(log, game["id"], GOAL), REST: _have(log, game["id"], REST), JUMP: _have(log, game["id"], JUMP)}
+    by_event = {paper_edges.event_key(goal): goal for goal in goals}
 
     def add(strategy, event_id, event_at, action_at, detect_at, outcome, maker, stake, seen_list, honest=None, detected=None):
         bet = bool(outcome.get("filled")) and not have[strategy]
         if outcome.get("filled"):
             have[strategy] = True
         row = _row(strategy, view, event_id, event_at, action_at, detect_at, outcome, maker, bet, stake, replay)
+        alert.stamp_clock_source(row, by_event.get(str(event_id)))
         if strategy in (REST, JUMP):
             import paper_honest
             when = detect_at if strategy == REST else detected
@@ -417,6 +419,7 @@ def _money(log, game, now, alert) -> None:
         if stopped.opens(strategy):
             log["edges"].append(row)
         seen_list.append(str(event_id))
+        return row
 
     for goal in goals:
         event_id = paper_edges.event_key(goal)
@@ -594,7 +597,7 @@ def _periods(log, game, now, alert) -> None:
             continue
         if goal.get("period") not in (1, 2):
             continue
-        goals.append(goal)
+        goals.append(alert.clocked_goal(goal, log, now))
     goals.sort(key=lambda goal: (goal.get("goal_time") or goal.get("detect_time") or 0, str(goal.get("event_id"))))
     if not goals:
         if final and "none" not in box["period"]:
@@ -604,9 +607,8 @@ def _periods(log, game, now, alert) -> None:
     plays = []
     if info.get("espn_id"):
         try:
-            payload = alert.fetch.fetch_json(
+            payload = alert._espn_get(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
-                "ESPN",
             )
             plays = payload.get("plays") or []
         except RuntimeError:
@@ -629,6 +631,7 @@ def _periods(log, game, now, alert) -> None:
         if moment is None:
             if final:
                 _write_period(log, game, info, date, event, None, {"filled": False, "reason": "no wall clock", "period": period}, final, detected=detect)
+                _stamp_clock(log, game["id"], P12, event, goal)
                 box["period"].append(event)
             break
         moment = int(moment)
@@ -637,17 +640,20 @@ def _periods(log, game, now, alert) -> None:
             break
         if cancelled:
             _write_period(log, game, info, date, event, act, {"filled": False, "reason": "another goal within 60 seconds", "period": period}, final, detected=detect)
+            _stamp_clock(log, game["id"], P12, event, goal)
             box["period"].append(event)
             continue
         elapsed = live.elapsed_seconds(goal.get("clock") or "")
         if elapsed is None:
             if final:
                 _write_period(log, game, info, date, event, act, {"filled": False, "reason": "no clock", "period": period}, final, detected=detect)
+                _stamp_clock(log, game["id"], P12, event, goal)
                 box["period"].append(event)
             break
         left = 20.0 - elapsed / 60.0
         if left < paper_wave8.MIN_LEFT:
             _write_period(log, game, info, date, event, act, {"filled": False, "reason": "under 1 minute left", "period": period}, final, detected=detect)
+            _stamp_clock(log, game["id"], P12, event, goal)
             box["period"].append(event)
             continue
         if not paper_wave8._window_ready(now, act, horn, left, final):
@@ -658,6 +664,7 @@ def _periods(log, game, now, alert) -> None:
         if opening is None:
             if final:
                 _write_period(log, game, info, date, event, act, {"filled": False, "reason": "no opening price", "period": period}, final, detected=detect)
+                _stamp_clock(log, game["id"], P12, event, goal)
                 box["period"].append(event)
             break
         scored = paper_periods.period_score(pbp, goal.get("event_id")) if pbp is not None else None
@@ -665,6 +672,7 @@ def _periods(log, game, now, alert) -> None:
             if final:
                 why = "goal not on the play-by-play" if scored is None else "not a period 1 or 2 goal"
                 _write_period(log, game, info, date, event, act, {"filled": False, "reason": why, "period": period}, final, detected=detect)
+                _stamp_clock(log, game["id"], P12, event, goal)
                 box["period"].append(event)
             break
         _period, home_goals, away_goals = scored
@@ -673,6 +681,7 @@ def _periods(log, game, now, alert) -> None:
         if not tickers:
             if final or table.get("complete"):
                 _write_period(log, game, info, date, event, act, {"filled": False, "reason": "no market", "period": period}, final, detected=detect)
+                _stamp_clock(log, game["id"], P12, event, goal)
                 box["period"].append(event)
             break
         home_rate, away_rate = paper_periods.split_rates(opening)
@@ -683,6 +692,7 @@ def _periods(log, game, now, alert) -> None:
         if loaded is None or not complete:
             if final:
                 _write_period(log, game, info, date, event, act, {"filled": False, "reason": "trade list incomplete", "period": period}, final, detected=detect)
+                _stamp_clock(log, game["id"], P12, event, goal)
                 box["period"].append(event)
             break
         outcome = paper_wave8.offer(loaded, sides, act, horn)
@@ -693,9 +703,24 @@ def _periods(log, game, now, alert) -> None:
             bet=not have and bool(outcome.get("filled")),
             detected=goal.get("detect_time"), honest=honest,
         )
+        _stamp_clock(log, game["id"], P12, event, goal)
         if outcome.get("filled"):
             have = True
         box["period"].append(event)
+
+
+def _stamp_clock(log, game_id, strategy, event, goal) -> None:
+    import alert
+
+    for row in reversed(log.get("edges") or []):
+        if str(row.get("game_id")) != str(game_id):
+            continue
+        if row.get("strategy") != strategy:
+            continue
+        if str(row.get("id") or "").split(":")[-1] != str(event):
+            continue
+        alert.stamp_clock_source(row, goal)
+        return
 
 
 def _write_period(log, game, info, date, event, act, outcome, _final, bet=False, detected=None, honest=None) -> None:
@@ -747,16 +772,15 @@ def _at_detection(log, game, now, alert) -> None:
             continue
         if goal.get("period") not in (1, 2):
             continue
-        goals.append(goal)
+        goals.append(alert.clocked_goal(goal, log, now))
     goals.sort(key=lambda goal: (goal.get("goal_time") or goal.get("detect_time") or 0, str(goal.get("event_id"))))
     if not goals:
         return
     plays = []
     if info.get("espn_id"):
         try:
-            payload = alert.fetch.fetch_json(
+            payload = alert._espn_get(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
-                "ESPN",
             )
             plays = payload.get("plays") or []
         except RuntimeError:
@@ -780,6 +804,7 @@ def _at_detection(log, game, now, alert) -> None:
         if moment is None or detect is None:
             if final:
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "no wall clock" if moment is None else "no detection time", "period": period}, final, replay)
+                _stamp_clock(log, game["id"], DETECT, event, goal)
                 box["detect"].append(event)
             break
         moment = int(moment)
@@ -788,17 +813,20 @@ def _at_detection(log, game, now, alert) -> None:
             break
         if cancelled:
             _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "another goal within 60 seconds", "period": period}, final, replay)
+            _stamp_clock(log, game["id"], DETECT, event, goal)
             box["detect"].append(event)
             continue
         elapsed = live.elapsed_seconds(goal.get("clock") or "")
         if elapsed is None:
             if final:
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "no clock", "period": period}, final, replay)
+                _stamp_clock(log, game["id"], DETECT, event, goal)
                 box["detect"].append(event)
             break
         left = 20.0 - elapsed / 60.0
         if left < paper_wave8.MIN_LEFT:
             _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "under 1 minute left", "period": period}, final, replay)
+            _stamp_clock(log, game["id"], DETECT, event, goal)
             box["detect"].append(event)
             continue
         if not paper_wave8._window_ready(now, detect, horn, left, final):
@@ -806,6 +834,7 @@ def _at_detection(log, game, now, alert) -> None:
         if opening is None:
             if final:
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "no opening price", "period": period}, final, replay)
+                _stamp_clock(log, game["id"], DETECT, event, goal)
                 box["detect"].append(event)
             break
         scored = paper_periods.period_score(pbp, goal.get("event_id")) if pbp is not None else None
@@ -813,6 +842,7 @@ def _at_detection(log, game, now, alert) -> None:
             if final:
                 why = "goal not on the play-by-play" if scored is None else "not a period 1 or 2 goal"
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": why, "period": period}, final, replay)
+                _stamp_clock(log, game["id"], DETECT, event, goal)
                 box["detect"].append(event)
             break
         _period, home_goals, away_goals = scored
@@ -821,6 +851,7 @@ def _at_detection(log, game, now, alert) -> None:
         if not tickers:
             if final or table.get("complete"):
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "no market", "period": period}, final, replay)
+                _stamp_clock(log, game["id"], DETECT, event, goal)
                 box["detect"].append(event)
             break
         home_rate, away_rate = paper_periods.split_rates(opening)
@@ -831,11 +862,13 @@ def _at_detection(log, game, now, alert) -> None:
         if loaded is None or not complete:
             if final:
                 _write_detect(log, game, info, date, event, detect, {"filled": False, "reason": "trade list incomplete", "period": period}, final, replay)
+                _stamp_clock(log, game["id"], DETECT, event, goal)
                 box["detect"].append(event)
             break
         outcome = at_detection_offer(loaded, sides, detect, horn)
         outcome["period"] = period
         _write_detect(log, game, info, date, event, detect, outcome, final, replay, bet=not have and bool(outcome.get("filled")))
+        _stamp_clock(log, game["id"], DETECT, event, goal)
         if outcome.get("filled"):
             have = True
         box["detect"].append(event)

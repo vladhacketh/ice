@@ -1013,7 +1013,11 @@ def _write(log, game, goal, strategy, outcome, decided, bucket) -> None:
             log["period_fees"][series] = ["quadratic", 1.0]
     fee_type, multiplier = log["period_fees"][series]
     bet = not _have(log, game["id"], strategy)
-    log["edges"].append(_row(strategy, game, goal, outcome, bet, fee_type, multiplier))
+    row = _row(strategy, game, goal, outcome, bet, fee_type, multiplier)
+    if goal.get("goal_time") is None and goal.get("detect_time") is not None:
+        row["clock_source"] = "detect_time"
+        row["goal_time_source"] = "detect_time"
+    log["edges"].append(row)
     decided[bucket].append(str(goal.get("event_id")))
 
 

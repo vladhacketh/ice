@@ -7,6 +7,8 @@
 
 const CLOB = "https://clob.polymarket.com";
 const GEOBLOCK = "https://polymarket.com/api/geoblock";
+const ESPN = "https://site.api.espn.com";
+const ESPN_AGENT = "Mozilla/5.0 (compatible; ICE/0.1; +https://github.com/vladhacketh/ice)";
 
 async function tokenMatches(provided, expected) {
   const encoder = new TextEncoder();
@@ -47,6 +49,19 @@ export default {
         status: upstream.status,
         headers: { "content-type": "application/json; charset=utf-8" },
       });
+    }
+
+    if (request.method === "GET" && (url.pathname === "/espn" || url.pathname.startsWith("/espn/"))) {
+      const suffix = url.pathname.slice("/espn".length) || "/";
+      const upstream = await fetch(ESPN + suffix + url.search, {
+        headers: { Accept: "application/json", "User-Agent": ESPN_AGENT },
+      });
+      const type = upstream.headers.get("content-type");
+      const out = new Headers();
+      if (type) {
+        out.set("content-type", type);
+      }
+      return new Response(upstream.body, { status: upstream.status, headers: out });
     }
 
     if (url.pathname === "/clob" || url.pathname.startsWith("/clob/")) {

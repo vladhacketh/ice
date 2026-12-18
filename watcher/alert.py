@@ -46,6 +46,7 @@ if (_ice_root / "icepath.py").is_file():
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -773,9 +774,141 @@ def _espn_clear(info: dict) -> None:
     fetch.espn_block_until = 0.0
 
 
+# When ESPN has not returned a wall clock this long after detection, and
+# the last ESPN read failed, paper scoring may use detect_time.
+CLOCK_FALLBACK = 45
+ESPN_ORIGIN = "https://site.api.espn.com"
+
+
+def _espn_relay_target():
+    """Relay base, token, and whether ESPN_RELAY_URL was set on purpose.
+
+    ESPN_RELAY_URL wins. Otherwise POLYMARKET_RELAY_URL is the fallback,
+    and that path is used only after a direct HTTP 403.
+    """
+    explicit = (os.environ.get("ESPN_RELAY_URL") or "").strip().rstrip("/")
+    poly = (os.environ.get("POLYMARKET_RELAY_URL") or "").strip().rstrip("/")
+    token = (
+        (os.environ.get("ESPN_RELAY_TOKEN") or "").strip()
+        or (os.environ.get("POLYMARKET_RELAY_TOKEN") or "").strip()
+    )
+    url = explicit or poly
+    if url and token:
+        return url, token, bool(explicit)
+    return "", "", False
+
+
+def _espn_relay_url(espn_url: str, relay: str) -> str:
+    parsed = urllib.parse.urlparse(espn_url)
+    path = parsed.path or "/"
+    if not path.startswith("/"):
+        path = "/" + path
+    target = relay.rstrip("/") + "/espn" + path
+    if parsed.query:
+        target += "?" + parsed.query
+    return target
+
+
+def _espn_relay_json(url: str, relay: str, token: str):
+    """GET one ESPN URL through the relay. Same timeout as the direct read."""
+    target = _espn_relay_url(url, relay)
+    request = urllib.request.Request(
+        target,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": fetch.USER_AGENT,
+            "x-ice-relay": token,
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=ESPN_TIMEOUT) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"ESPN relay returned HTTP {error.code} for {target}") from error
+    except (urllib.error.URLError, TimeoutError) as error:
+        reason = getattr(error, "reason", error)
+        raise RuntimeError(f"Could not reach ESPN relay ({target}): {reason}") from error
+
+
 def _espn_get(url: str):
-    """One scoreboard or summary GET. Eight seconds, and no second try."""
-    return fetch.fetch_json(url, "ESPN", timeout=ESPN_TIMEOUT, attempts=1)
+    """One scoreboard or summary GET. Eight seconds, and no second try.
+
+    Direct ESPN stays the default. An explicit ESPN_RELAY_URL goes through
+    the relay. A direct HTTP 403 retries `<relay>/espn/...` when a relay
+    URL and token are both set. A cooling host does the same, so the
+    15-minute ESPN backoff does not hide a working relay.
+    """
+    relay, token, explicit = _espn_relay_target()
+    if explicit and relay and token:
+        return _espn_relay_json(url, relay, token)
+    try:
+        return fetch.fetch_json(url, "ESPN", timeout=ESPN_TIMEOUT, attempts=1)
+    except Exception as error:
+        blocked = _espn_forbidden(error) or "cooling down" in str(error).lower()
+        if blocked and relay and token:
+            try:
+                return _espn_relay_json(url, relay, token)
+            except Exception:
+                raise error
+        raise
+
+
+def effective_goal_time(goal, log=None, now=None):
+    """Wall clock for scoring. detect_time when ESPN failed and the clock is still missing.
+
+    The stored goal_time is left alone so the morning backfill can still
+    fill the ESPN clock. Returns (unix, source) where source is
+    "goal_time" or "detect_time".
+    """
+    if not isinstance(goal, dict):
+        return None, None
+    wall = goal.get("goal_time")
+    if wall is not None:
+        try:
+            return int(wall), "goal_time"
+        except (TypeError, ValueError):
+            return None, None
+    detect = goal.get("detect_time")
+    if detect is None:
+        return None, None
+    try:
+        detect = int(detect)
+    except (TypeError, ValueError):
+        return None, None
+    if now is None:
+        now = time.time()
+    try:
+        waited = float(now) >= detect + CLOCK_FALLBACK
+    except (TypeError, ValueError):
+        return None, None
+    if not waited:
+        return None, None
+    if (log or {}).get("espn_error"):
+        return detect, "detect_time"
+    return None, None
+
+
+def clocked_goal(goal, log=None, now=None):
+    """A scoring view of the goal. The log row keeps goal_time empty."""
+    if not isinstance(goal, dict) or goal.get("goal_time") is not None:
+        return goal
+    moment, source = effective_goal_time(goal, log, now)
+    if source != "detect_time" or moment is None:
+        return goal
+    view = dict(goal)
+    view["goal_time"] = moment
+    view["clock_source"] = source
+    return view
+
+
+def stamp_clock_source(row, goal) -> None:
+    """Record that a scored row used detect_time instead of the ESPN clock."""
+    if not isinstance(row, dict) or not isinstance(goal, dict):
+        return
+    source = goal.get("clock_source")
+    if source:
+        row["clock_source"] = source
+        row["goal_time_source"] = source
 
 
 def _espn_index(dates: list[str], errors: list | None = None) -> dict:

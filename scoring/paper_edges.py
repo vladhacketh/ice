@@ -1078,13 +1078,14 @@ def _one(log, game, now, multiplier, alert) -> bool:
         period = goal.get("period") or 0
         if not 1 <= period <= 3:
             continue
-        if goal.get("goal_time") is None:
-            open_goals.append(goal)
+        view = alert.clocked_goal(goal, log, now)
+        if view.get("goal_time") is None:
+            open_goals.append(view)
         else:
-            known_times.append(int(goal["goal_time"]))
+            known_times.append(int(view["goal_time"]))
         if goal.get("skip") in ("not regulation", "no score on the play", alert.RESTART_SKIP):
             continue
-        goals.append(goal)
+        goals.append(view)
 
     plays = []
     timeline = {}
@@ -1105,9 +1106,8 @@ def _one(log, game, now, multiplier, alert) -> bool:
             ]
     if info.get("espn_id"):
         try:
-            payload = alert.fetch.fetch_json(
+            payload = alert._espn_get(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
-                "ESPN",
             )
             plays = payload.get("plays") or []
         except RuntimeError:
@@ -1200,7 +1200,9 @@ def _one(log, game, now, multiplier, alert) -> bool:
     }
     rows, still = records_for(bundle, now)
     import stopped
+    by_event = {event_key(goal): goal for goal in goals}
     for row in rows:
+        alert.stamp_clock_source(row, by_event.get(str(row.get("id") or "").split(":")[-1]))
         if stopped.keep(row):
             log["edges"].append(row)
         kind = row["id"].split(":", 2)[-1]

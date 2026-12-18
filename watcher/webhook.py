@@ -764,9 +764,17 @@ def _fast_pending(log, goal) -> bool:
     return bool(box.get("pending"))
 
 
+def _clock(goal):
+    """ESPN wall clock, or detect_time when the wall clock is still missing."""
+    wall = (goal or {}).get("goal_time")
+    if wall is None:
+        wall = (goal or {}).get("detect_time")
+    return wall
+
+
 def _earlier_goal(goal, same) -> dict | None:
     """The previous goal in this game by the goal clock, not by detect_at."""
-    wall = goal.get("goal_time")
+    wall = _clock(goal)
     if wall is None:
         return None
     best = None
@@ -778,7 +786,7 @@ def _earlier_goal(goal, same) -> dict | None:
     for other in same or []:
         if other is goal or str(other.get("event_id")) == str(goal.get("event_id")):
             continue
-        other_wall = other.get("goal_time")
+        other_wall = _clock(other)
         if other_wall is None:
             continue
         try:
@@ -888,7 +896,20 @@ def goal_event(log, goal, earlier=None) -> dict:
         if name in ("fast goal", "fast goal at confirm") and entry["decision"] == "pending" and not _fast_pending(log, goal) and entry["reason"] == "waiting on the strategy":
             entry = _entry(name, "skip", "no jump confirmed", None, None, None)
         strategies.append(entry)
-    return {
+    goal_at = goal.get("goal_at")
+    clock_source = None
+    if not goal_at:
+        try:
+            import alert
+            moment, source = alert.effective_goal_time(goal, log, time.time())
+        except Exception:
+            moment, source = None, None
+        if source == "detect_time":
+            goal_at = goal.get("detect_at")
+            if not goal_at and moment is not None:
+                goal_at = datetime.fromtimestamp(int(moment), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            clock_source = source
+    event = {
         "type": "goal",
         "run_id": _run_id(),
         "sha": _sha(),
@@ -896,7 +917,7 @@ def goal_event(log, goal, earlier=None) -> dict:
         "period": goal.get("period"),
         "clock": goal.get("clock") or "",
         "team": _scorer(goal, earlier),
-        "goal_at": goal.get("goal_at"),
+        "goal_at": goal_at,
         "detect_at": goal.get("detect_at"),
         "lag_seconds": goal.get("delay_seconds"),
         "polymarket_before": before_price,
@@ -911,6 +932,9 @@ def goal_event(log, goal, earlier=None) -> dict:
         "fast_goal": _fast_jump(goal, rows),
         "strategies": strategies,
     }
+    if clock_source:
+        event["clock_source"] = clock_source
+    return event
 
 
 def _goal_key(goal) -> str:
