@@ -3006,7 +3006,7 @@
       "market": "",
       "kind": "live",
       "reason": "sent",
-      "status": "open",
+      "status": "settled",
       "order": {
         "token_id": "765475462033336835459071551966555293686160960963637079099718616611664429056",
         "price": 0.49,
@@ -3027,7 +3027,12 @@
       "paper_price": 0.49,
       "size": 10,
       "stake": 5.0,
-      "style": "taker"
+      "style": "taker",
+      "profit": 5.0752,
+      "size_matched": 10.0,
+      "fill_price": 0.48,
+      "fee": 0.1248,
+      "total_cost": 4.9248
     },
     {
       "at": "2026-12-18T00:02:10Z",
@@ -3184,6 +3189,18 @@
       "size": 13,
       "stake": 5.0,
       "style": "taker"
+    },
+    {
+      "at": "2026-12-18T06:11:58Z",
+      "kind": "fill",
+      "paper_id": "2026020554:meeting-visitor",
+      "profit": 5.0752,
+      "day": "2026-12-18",
+      "status": "settled",
+      "size_matched": 10.0,
+      "fill_price": 0.48,
+      "fee": 0.1248,
+      "total_cost": 4.9248
     }
   ],
   "seen": [
