@@ -16804,6 +16804,39 @@
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.064,
       "polymarket_after_source": "ask"
+    },
+    {
+      "game_id": 2026020560,
+      "event_id": 2933588,
+      "away": "CHI",
+      "home": "OTT",
+      "date": "2026-12-18",
+      "detect_time": 1797627046,
+      "detect_at": "2026-12-18T20:50:46Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 3,
+      "period_type": "REG",
+      "clock": "17:15",
+      "situation": "1560",
+      "home_score": 1,
+      "away_score": 4,
+      "team": "CHI",
+      "alert_id": null,
+      "skip": "no fill at the ask",
+      "prices_before": {
+        "kalshi": 0.01,
+        "polymarket": 0.03
+      },
+      "polymarket_capture": {
+        "before": 1797627083,
+        "after": 1797627119
+      },
+      "polymarket_before": 0.03,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.005,
+      "polymarket_after_source": "ask"
     }
   ],
   "pending": [
@@ -18560,7 +18593,8 @@
       2932058,
       2932255,
       2933459,
-      2933480
+      2933480,
+      2933588
     ]
   },
   "joined": {
@@ -23171,7 +23205,7 @@
     "roi_low": null,
     "roi_high": null,
     "avg_detection_delay": 59.1,
-    "goals_seen": 639
+    "goals_seen": 640
   },
   "edges": [
     {
@@ -249678,14 +249712,16 @@
         "2932058",
         "2932255",
         "2933459",
-        "2933480"
+        "2933480",
+        "2933588"
       ],
       "total": [
         "2931930",
         "2932058",
         "2932255",
         "2933459",
-        "2933480"
+        "2933480",
+        "2933588"
       ]
     }
   },
@@ -460642,7 +460678,7 @@
       "done": []
     },
     "2026020560": {
-      "cursor": 1797626893,
+      "cursor": 1797627139,
       "tape": [
         {
           "t": 1797617577,
@@ -477475,6 +477511,46 @@
           "side": "BUY",
           "token": "away",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797627022,
+          "p": 0.01,
+          "s": 6.54,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797627035,
+          "p": 0.01,
+          "s": 0.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797627058,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797627064,
+          "p": 0.01,
+          "s": 46.75,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797627139,
+          "p": 0.01,
+          "s": 935.19,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
         }
       ],
       "pending": [
@@ -480725,7 +480801,8 @@
     "goal:2026020560:2932058",
     "goal:2026020560:2932255",
     "goal:2026020560:2933459",
-    "goal:2026020560:2933480"
+    "goal:2026020560:2933480",
+    "goal:2026020560:2933588"
   ],
   "webhook_seeded": true,
   "collect_horns": {
