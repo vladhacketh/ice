@@ -302,9 +302,8 @@ def _clock(alert, info: dict):
     plays = []
     if info.get("espn_id"):
         try:
-            payload = alert.fetch.fetch_json(
+            payload = alert._espn_get(
                 "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/summary?event=" + str(info["espn_id"]),
-                "ESPN",
             )
             plays = payload.get("plays") or []
         except RuntimeError:
@@ -355,7 +354,7 @@ def _one(log, game, now, alert) -> None:
     if final and not decided.get("final_at"):
         decided["final_at"] = int(now)
     give_up = bool(final and decided.get("final_at") and now >= decided["final_at"] + paper_edges.GIVE_UP_SECONDS)
-    goals = _goals(log, game["id"])
+    goals = [alert.clocked_goal(goal, log, now) for goal in _goals(log, game["id"])]
     if not goals:
         return
     if all(str(goal.get("event_id")) in decided[KALSHI] and str(goal.get("event_id")) in decided[PUCK] for goal in goals):
@@ -374,7 +373,7 @@ def _one(log, game, now, alert) -> None:
             puck = puck or {"missing": True, "complete": False}
         if puck.get("complete"):
             log["line_markets"][key] = puck
-    moments = paper_edges.goal_clocks(_goal_times(log, game["id"]), espn_goals)
+    moments = paper_edges.goal_clocks(_goal_times(log, game["id"], now), espn_goals)
     _walk_money(log, game, goals, decided, info, timeline, game_end, now, give_up, fee, alert, moments, pbp)
     _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up, puck, alert, moments, pbp)
 
@@ -505,15 +504,19 @@ def _walk_puck(log, game, goals, decided, info, timeline, game_end, now, give_up
         _write(log, game, goal, PUCK, outcome, decided, cost, {"line_side": puck["side"]}, honest=honest)
 
 
-def _goal_times(log, game_id) -> list:
+def _goal_times(log, game_id, now=None) -> list:
+    import alert
+
     times = []
     for goal in _goals(log, game_id):
-        if goal.get("goal_time") is not None:
-            times.append(int(goal["goal_time"]))
+        view = alert.clocked_goal(goal, log, now)
+        if view.get("goal_time") is not None:
+            times.append(int(view["goal_time"]))
     return times
 
 
 def _write(log, game, goal, strategy, outcome, decided, fee: float = 0.0, extra: dict | None = None, honest=None) -> None:
+    import alert
     import paper_honest
     import stopped
 
@@ -522,6 +525,7 @@ def _write(log, game, goal, strategy, outcome, decided, fee: float = 0.0, extra:
         return
     bet = not _have(log, game["id"], strategy)
     row = _row(strategy, game, goal, outcome, bet, fee, extra)
+    alert.stamp_clock_source(row, goal)
     scored = honest if honest is not None else {"filled": False, "reason": outcome.get("reason")}
     paper_honest.attach(row, goal.get("detect_time"), scored)
     log["edges"].append(row)

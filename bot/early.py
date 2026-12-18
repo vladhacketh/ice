@@ -412,6 +412,134 @@ def _pull(log, game_id, now):
     return trades
 
 
+def _cents(gap: float) -> str:
+    return f"{gap * 100:+.1f}c"
+
+
+def _no_quote_reason(model, last_home, last_away, edge) -> str:
+    """Why neither resting bid cleared. Gaps are fair minus the last print."""
+    if last_home is None and last_away is None:
+        return "no quote: no recent trades"
+    parts = []
+    if model is not None and last_home is not None:
+        parts.append(f"home {_cents(float(model) - float(last_home))}")
+    if model is not None and last_away is not None:
+        parts.append(f"away {_cents((1.0 - float(model)) - float(last_away))}")
+    shown = ", ".join(parts) if parts else "no recent trades"
+    return f"no quote: gap below threshold ({shown} < {float(edge) * 100:.1f}c)"
+
+
+def _logged(saved, paper_id) -> bool:
+    if logbook.finished(saved, paper_id):
+        return True
+    return any(entry.get("paper_id") == paper_id for entry in saved.get("entries") or [])
+
+
+def note_closed_skips(log, games, now, trades_for, config=None) -> list:
+    """One skip row when a resting-bid window closed with no qualifying quote.
+
+    Logged after the window, so a later tick inside the window can still
+    send the order. At most one row per game, event, and strategy.
+    """
+    paper_edges, paper_wave10 = _rules()
+    active = config if config is not None else run.load_config()
+    allowed = set(active.get("allowlist") or [])
+    strategies = [
+        (name, edge)
+        for name, edge in ((paper_edges.REST, paper_edges.EDGE), (paper_wave10.REST, paper_wave10.REST_EDGE))
+        if name in allowed
+    ]
+    if not strategies:
+        return []
+    moment = int(now)
+    saved = logbook.load()
+    by_game = _game_map(games)
+    joined = (log or {}).get("joined") or {}
+    goals_by_game = {}
+    for goal in (log or {}).get("goals") or []:
+        if not _tradable(goal):
+            continue
+        goals_by_game.setdefault(str(goal.get("game_id")), []).append(goal)
+    written = []
+    changed = False
+    when = datetime.fromtimestamp(moment, timezone.utc)
+    stamp = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+    day = when.strftime("%Y-%m-%d")
+    for game_id, goals in goals_by_game.items():
+        if str(game_id) not in joined and game_id not in joined:
+            continue
+        game = by_game.get(str(game_id))
+        if game and game.get("gameType") not in (None, 2):
+            continue
+        info = _info(log, game_id)
+        if info.get("strength") is None:
+            continue
+        trades = None
+        pulled = False
+        for goal in goals:
+            act = _act(goal, paper_edges.ACT_DELAY)
+            if act is None or moment < act + paper_edges.FILL_WINDOW:
+                continue
+            model = _model(
+                info, goal.get("period"), goal.get("clock") or "",
+                goal.get("home_score"), goal.get("away_score"), goal.get("situation"),
+            )
+            pending = []
+            for name, edge in strategies:
+                event_id = paper_edges.event_key(goal)
+                paper_id = f"{game_id}:{name}:{event_id}"
+                if _taken(saved, game_id, name, paper_id) or _logged(saved, paper_id):
+                    continue
+                pending.append((name, edge, event_id, paper_id))
+            if not pending:
+                continue
+            if not pulled:
+                try:
+                    trades = trades_for(game_id) if trades_for else None
+                except Exception:
+                    trades = None
+                pulled = True
+            if trades is None:
+                continue
+            last_home = paper_edges.last_price(
+                trades, act - 1, act - 1 - paper_edges.STALE_SECONDS, "home",
+            )
+            last_away = paper_edges.last_price(
+                trades, act - 1, act - 1 - paper_edges.STALE_SECONDS, "away",
+            )
+            away, home = _names(game) if game else ("", "")
+            away = (goal or {}).get("away") or away
+            home = (goal or {}).get("home") or home
+            for name, edge, event_id, paper_id in pending:
+                quote = resting_quote(trades, model, act, edge)
+                if quote is not None:
+                    continue
+                entry = {
+                    "at": stamp,
+                    "day": day,
+                    "paper_id": paper_id,
+                    "paper_key": paper_id,
+                    "strategy": name,
+                    "game": f"{away}@{home}" if away or home else "",
+                    "game_id": goal.get("game_id"),
+                    "event_id": goal.get("event_id"),
+                    "market": "",
+                    "kind": "skip",
+                    "status": "skipped",
+                    "reason": _no_quote_reason(model, last_home, last_away, edge),
+                    "fair_price": None if model is None else round(float(model), 4),
+                    "last_home_price": None if last_home is None else round(float(last_home), 4),
+                    "last_away_price": None if last_away is None else round(float(last_away), 4),
+                }
+                logbook.add(saved, entry)
+                logbook.mark(saved, paper_id)
+                written.append(entry)
+                changed = True
+    if changed:
+        logbook.save(saved)
+    return written
+
+
 def emit(log, games, now, config=None, venue=None, trades_for=None) -> list:
     """Hand due rows to the bot. A failure on one row does not stop the next.
 
@@ -441,4 +569,8 @@ def emit(log, games, now, config=None, venue=None, trades_for=None) -> list:
             entry = run.note_failure(row, failure, when)
         if entry is not None:
             sent.append(entry)
+    try:
+        note_closed_skips(log, games, moment, source, config=active)
+    except Exception as failure:
+        print(f"live skip log failed: {failure.__class__.__name__}", flush=True)
     return sent
