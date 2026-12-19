@@ -25884,6 +25884,40 @@
       "fair_price": 0.0383,
       "last_home_price": null,
       "last_away_price": 0.92
+    },
+    {
+      "at": "2026-12-19T02:56:34Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020559:resting bid:904",
+      "paper_key": "2026020559:resting bid:904",
+      "strategy": "resting bid",
+      "game": "MTL@BUF",
+      "game_id": 2026020559,
+      "event_id": 904,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home -3.5c, away +2.5c < 8.0c)",
+      "fair_price": 0.1453,
+      "last_home_price": 0.18,
+      "last_away_price": 0.83
+    },
+    {
+      "at": "2026-12-19T02:56:34Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020559:resting bid 6c:904",
+      "paper_key": "2026020559:resting bid 6c:904",
+      "strategy": "resting bid 6c",
+      "game": "MTL@BUF",
+      "game_id": 2026020559,
+      "event_id": 904,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home -3.5c, away +2.5c < 6.0c)",
+      "fair_price": 0.1453,
+      "last_home_price": 0.18,
+      "last_away_price": 0.83
     }
   ],
   "seen": [
@@ -27283,7 +27317,9 @@
     "2026020561:resting bid:1165",
     "2026020561:resting bid 6c:1165",
     "2026020559:resting bid:869",
-    "2026020559:resting bid 6c:869"
+    "2026020559:resting bid 6c:869",
+    "2026020559:resting bid:904",
+    "2026020559:resting bid 6c:904"
   ],
   "rest_seeded": true
 }
