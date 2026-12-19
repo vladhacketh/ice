@@ -26179,6 +26179,40 @@
       "style": "maker",
       "size_matched": 9.0,
       "fill_price": 0.54
+    },
+    {
+      "at": "2026-12-19T03:35:40Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020565:resting bid:155",
+      "paper_key": "2026020565:resting bid:155",
+      "strategy": "resting bid",
+      "game": "CAR@COL",
+      "game_id": 2026020565,
+      "event_id": 155,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home -0.5c, away +0.5c < 8.0c)",
+      "fair_price": 0.475,
+      "last_home_price": 0.48,
+      "last_away_price": 0.52
+    },
+    {
+      "at": "2026-12-19T03:35:40Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020565:resting bid 6c:155",
+      "paper_key": "2026020565:resting bid 6c:155",
+      "strategy": "resting bid 6c",
+      "game": "CAR@COL",
+      "game_id": 2026020565,
+      "event_id": 155,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home -0.5c, away +0.5c < 6.0c)",
+      "fair_price": 0.475,
+      "last_home_price": 0.48,
+      "last_away_price": 0.52
     }
   ],
   "seen": [
@@ -27588,7 +27622,9 @@
     "2026020565:resting bid 6c:574",
     "2026020565:resting bid:574",
     "2026020566:resting bid:197",
-    "2026020566:resting bid 6c:197"
+    "2026020566:resting bid 6c:197",
+    "2026020565:resting bid:155",
+    "2026020565:resting bid 6c:155"
   ],
   "rest_seeded": true
 }
