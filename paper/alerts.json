@@ -18383,6 +18383,39 @@
       "polymarket_before_source": "last_trade",
       "polymarket_after": 0.58,
       "polymarket_after_source": "ask"
+    },
+    {
+      "game_id": 2026020566,
+      "event_id": 1135,
+      "away": "NYI",
+      "home": "VGK",
+      "date": "2026-12-18",
+      "detect_time": 1797659225,
+      "detect_at": "2026-12-19T05:47:05Z",
+      "goal_time": null,
+      "goal_at": null,
+      "delay_seconds": null,
+      "period": 4,
+      "period_type": "OT",
+      "clock": "02:41",
+      "situation": "1331",
+      "home_score": 2,
+      "away_score": 3,
+      "team": "NYI",
+      "alert_id": null,
+      "skip": "not regulation",
+      "prices_before": {
+        "kalshi": 0.01,
+        "polymarket": 0.56
+      },
+      "polymarket_capture": {
+        "before": 1797659272,
+        "after": 1797659318
+      },
+      "polymarket_before": 0.01,
+      "polymarket_before_source": "last_trade",
+      "polymarket_after": 0.001,
+      "polymarket_after_source": "ask"
     }
   ],
   "pending": [
@@ -22811,7 +22844,8 @@
     "2026020563": 1797648357.3315809,
     "2026020559": 1797650285.567212,
     "2026020564": 1797651768.861568,
-    "2026020565": 1797656492.8738801
+    "2026020565": 1797656492.8738801,
+    "2026020566": 1797659363.160643
   },
   "runs": [
     {
@@ -25312,7 +25346,7 @@
     "roi_low": null,
     "roi_high": null,
     "avg_detection_delay": 59.1,
-    "goals_seen": 687
+    "goals_seen": 688
   },
   "edges": [
     {
@@ -260819,9 +260853,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": false,
+      "profit": -1.0,
       "replay": false,
       "venue": "kalshi",
       "clock_source": "detect_time",
@@ -260830,7 +260864,9 @@
       "clv_backfill": false,
       "price_5m": 0.63,
       "clv_5m": 0.0126,
-      "price_5m_checked": true
+      "price_5m_checked": true,
+      "period_home": 2,
+      "period_away": 1
     },
     {
       "id": "2026020566:fast goal at confirm:period:1797657763",
@@ -261124,9 +261160,9 @@
       "bet": true,
       "fee": 0.0,
       "stake": 50.0,
-      "status": "open",
-      "won": null,
-      "profit": null,
+      "status": "settled",
+      "won": true,
+      "profit": 0.3051,
       "replay": false,
       "venue": "polymarket",
       "clock_source": "detect_time",
@@ -261135,7 +261171,9 @@
       "clv_backfill": false,
       "price_5m": 0.81,
       "clv_5m": 0.0438,
-      "price_5m_checked": true
+      "price_5m_checked": true,
+      "home_goals": 2,
+      "away_goals": 3
     },
     {
       "id": "2026020566:fast goal at confirm:moneyline:1797657763",
@@ -261655,6 +261693,72 @@
       "fill_at": null,
       "lead_seconds": null,
       "move": 0.19,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "kalshi"
+    },
+    {
+      "id": "2026020566:fast goal:moneyline:1797659194",
+      "strategy": "fast goal",
+      "market": "moneyline",
+      "game_id": 2026020566,
+      "away": "NYI",
+      "home": "VGK",
+      "date": "2026-12-18",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-19T05:46:34Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": -0.36,
+      "side": null,
+      "label": null,
+      "period": null,
+      "ticker": null,
+      "our_price": null,
+      "price": null,
+      "fair": null,
+      "gap": null,
+      "filled": false,
+      "reason": "no goal on the feed",
+      "bet": false,
+      "fee": 0.0,
+      "stake": 50.0,
+      "status": "no-fill",
+      "won": null,
+      "profit": null,
+      "replay": false,
+      "venue": "polymarket"
+    },
+    {
+      "id": "2026020566:fast goal:period:1797659194",
+      "strategy": "fast goal",
+      "market": "period",
+      "game_id": 2026020566,
+      "away": "NYI",
+      "home": "VGK",
+      "date": "2026-12-18",
+      "event_at": null,
+      "detect_at": null,
+      "action_at": "2026-12-19T05:46:34Z",
+      "fill_at": null,
+      "lead_seconds": null,
+      "move": -0.36,
       "side": null,
       "label": null,
       "period": null,
@@ -263864,7 +263968,8 @@
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797649582
+      "jump_cursor": 1797649582,
+      "final_at": 1797659363
     }
   },
   "edge_summary": {
@@ -264708,6 +264813,14 @@
         "827",
         "861",
         "1090"
+      ]
+    },
+    "2026020566": {
+      "start": true,
+      "goals": [
+        "777",
+        "919",
+        "1010"
       ]
     }
   },
@@ -270676,6 +270789,24 @@
         "home": "COL",
         "away": "CAR"
       }
+    },
+    {
+      "game_id": 2026020566,
+      "row": {
+        "game_id": 2026020566,
+        "date": "2026-12-18",
+        "home_win": 0,
+        "scored": true,
+        "elo": 0.08349038692367458,
+        "xg": 0.024686079417015616,
+        "pp": 0.07074905502250983,
+        "pk": -0.002612282695934387,
+        "pen": 0.13255557211798275,
+        "gsax_expected": -0.5704234109656926,
+        "rest": 0,
+        "home": "VGK",
+        "away": "NYI"
+      }
     }
   ],
   "period_markets": {
@@ -275470,7 +275601,8 @@
         "777",
         "919",
         "1010"
-      ]
+      ],
+      "final_at": 1797659363
     }
   },
   "line_markets": {
@@ -282000,7 +282132,8 @@
       ],
       "detect": [
         "197"
-      ]
+      ],
+      "final_at": 1797659363
     }
   },
   "wave10_summary": {
@@ -282046,12 +282179,12 @@
     }
   },
   "fast_summary": {
-    "decisions": 981,
+    "decisions": 983,
     "bets": 29,
-    "no_fills": 936,
-    "open": 2,
-    "settled": 27,
-    "roi": 0.1963,
+    "no_fills": 938,
+    "open": 0,
+    "settled": 29,
+    "roi": 0.1588,
     "lead_median": 45,
     "moneyline_bets": 16,
     "period_bets": 13
@@ -562936,7 +563069,7 @@
       ]
     },
     "2026020566": {
-      "cursor": 1797659229,
+      "cursor": 1797659297,
       "tape": [
         {
           "t": 1797649505,
@@ -602345,6 +602478,302 @@
           "side": "BUY",
           "token": "home",
           "venue": "kalshi"
+        },
+        {
+          "t": 1797659231,
+          "p": 0.01,
+          "s": 93.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659232,
+          "p": 0.01,
+          "s": 2337.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659233,
+          "p": 0.01,
+          "s": 1870.38,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659234,
+          "p": 0.01,
+          "s": 8.41,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659235,
+          "p": 0.01,
+          "s": 654.63,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659238,
+          "p": 0.01,
+          "s": 187.03,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659239,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659241,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659243,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659245,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659246,
+          "p": 0.01,
+          "s": 9.35,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659247,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659249,
+          "p": 0.01,
+          "s": 46.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659250,
+          "p": 0.01,
+          "s": 33.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659251,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659252,
+          "p": 0.01,
+          "s": 74.81,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659253,
+          "p": 0.01,
+          "s": 79.93,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659254,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659255,
+          "p": 0.01,
+          "s": 52.37,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659256,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659257,
+          "p": 0.01,
+          "s": 9.35,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659258,
+          "p": 0.01,
+          "s": 1402.78,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659260,
+          "p": 0.01,
+          "s": 15.89,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659261,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659262,
+          "p": 0.01,
+          "s": 8.41,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659264,
+          "p": 0.01,
+          "s": 187.03,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659265,
+          "p": 0.01,
+          "s": 93.0,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659266,
+          "p": 0.01,
+          "s": 935.19,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659267,
+          "p": 0.01,
+          "s": 2.8,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659268,
+          "p": 0.01,
+          "s": 2337.97,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659269,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659270,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659272,
+          "p": 0.01,
+          "s": 6.54,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659273,
+          "p": 0.01,
+          "s": 187.03,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659274,
+          "p": 0.01,
+          "s": 93.51,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659283,
+          "p": 0.01,
+          "s": 467.59,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
+        },
+        {
+          "t": 1797659297,
+          "p": 0.01,
+          "s": 187.03,
+          "side": "BUY",
+          "token": "home",
+          "venue": "kalshi"
         }
       ],
       "pending": [
@@ -602464,7 +602893,11 @@
         "1797658747:moneyline",
         "1797658747:period",
         "confirm:1797658747:moneyline",
-        "confirm:1797658747:period"
+        "confirm:1797658747:period",
+        "1797659194:moneyline",
+        "1797659194:period",
+        "confirm:1797659194:moneyline",
+        "confirm:1797659194:period"
       ]
     }
   },
@@ -605714,7 +606147,8 @@
     "bet:2026020566:fast goal:period:1797657681",
     "goal:2026020566:919",
     "bet:2026020566:fast goal:moneyline:1797657681",
-    "goal:2026020566:1010"
+    "goal:2026020566:1010",
+    "goal:2026020566:1135"
   ],
   "webhook_seeded": true,
   "collect_horns": {
@@ -608178,28 +608612,6 @@
       "alert_id": null,
       "skip": "not regulation",
       "confirm_after": 1797486592.930541
-    },
-    {
-      "game_id": 2026020566,
-      "event_id": 1135,
-      "away": "NYI",
-      "home": "VGK",
-      "date": "2026-12-18",
-      "detect_time": 1797659225,
-      "detect_at": "2026-12-19T05:47:05Z",
-      "goal_time": null,
-      "goal_at": null,
-      "delay_seconds": null,
-      "period": 4,
-      "period_type": "OT",
-      "clock": "02:41",
-      "situation": "1331",
-      "home_score": 2,
-      "away_score": 3,
-      "team": "NYI",
-      "alert_id": null,
-      "skip": "not regulation",
-      "confirm_after": 1797659228.308396
     }
   ],
   "espn_error": "ESPN returned HTTP 403 for https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard?dates=20261218",
