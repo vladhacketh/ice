@@ -25816,6 +25816,40 @@
       "fair_price": 0.9996,
       "last_home_price": null,
       "last_away_price": null
+    },
+    {
+      "at": "2026-12-19T02:42:29Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020561:resting bid:1165",
+      "paper_key": "2026020561:resting bid:1165",
+      "strategy": "resting bid",
+      "game": "NSH@NYR",
+      "game_id": 2026020561,
+      "event_id": 1165,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (away +0.1c < 8.0c)",
+      "fair_price": 0.0,
+      "last_home_price": null,
+      "last_away_price": 0.999
+    },
+    {
+      "at": "2026-12-19T02:42:29Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020561:resting bid 6c:1165",
+      "paper_key": "2026020561:resting bid 6c:1165",
+      "strategy": "resting bid 6c",
+      "game": "NSH@NYR",
+      "game_id": 2026020561,
+      "event_id": 1165,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (away +0.1c < 6.0c)",
+      "fair_price": 0.0,
+      "last_home_price": null,
+      "last_away_price": 0.999
     }
   ],
   "seen": [
@@ -27211,7 +27245,9 @@
     "2026020564:resting bid:588",
     "2026020564:resting bid 6c:588",
     "2026020562:resting bid:991",
-    "2026020562:resting bid 6c:991"
+    "2026020562:resting bid 6c:991",
+    "2026020561:resting bid:1165",
+    "2026020561:resting bid 6c:1165"
   ],
   "rest_seeded": true
 }
