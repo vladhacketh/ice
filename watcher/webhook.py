@@ -744,7 +744,8 @@ def _strategy_entry(name, goal, rows) -> dict:
             return _entry(name, "not-applicable", "no jump on this goal", None, None, None)
     else:
         matched = [row for row in rows if row.get("strategy") == name and _close(row, goal)]
-        if not matched and name == "fast goal":
+        # Fast-goal rows are keyed by the jump or the detect time, not the NHL event.
+        if not matched and name in ("fast goal", "fast goal at confirm"):
             matched = [row for row in rows if row.get("strategy") == name and _near_jump(row, goal)]
         if not matched:
             return _entry(name, "pending", "waiting on the strategy", None, None, None)
