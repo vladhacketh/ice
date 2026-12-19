@@ -25918,6 +25918,40 @@
       "fair_price": 0.1453,
       "last_home_price": 0.18,
       "last_away_price": 0.83
+    },
+    {
+      "at": "2026-12-19T03:10:44Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020564:resting bid:851",
+      "paper_key": "2026020564:resting bid:851",
+      "strategy": "resting bid",
+      "game": "ANA@MIN",
+      "game_id": 2026020564,
+      "event_id": 851,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home +5.2c, away -5.2c < 8.0c)",
+      "fair_price": 0.8519,
+      "last_home_price": 0.8,
+      "last_away_price": 0.2
+    },
+    {
+      "at": "2026-12-19T03:10:44Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020564:resting bid 6c:851",
+      "paper_key": "2026020564:resting bid 6c:851",
+      "strategy": "resting bid 6c",
+      "game": "ANA@MIN",
+      "game_id": 2026020564,
+      "event_id": 851,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home +5.2c, away -5.2c < 6.0c)",
+      "fair_price": 0.8519,
+      "last_home_price": 0.8,
+      "last_away_price": 0.2
     }
   ],
   "seen": [
@@ -27319,7 +27353,9 @@
     "2026020559:resting bid:869",
     "2026020559:resting bid 6c:869",
     "2026020559:resting bid:904",
-    "2026020559:resting bid 6c:904"
+    "2026020559:resting bid 6c:904",
+    "2026020564:resting bid:851",
+    "2026020564:resting bid 6c:851"
   ],
   "rest_seeded": true
 }
