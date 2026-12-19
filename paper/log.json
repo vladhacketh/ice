@@ -6150,7 +6150,7 @@
       "filled": true,
       "bet": true,
       "replay": false,
-      "status": "open",
+      "status": "settled",
       "fee": 0.03,
       "zones": 2.0,
       "days": 2,
@@ -6158,7 +6158,11 @@
       "our_price": 0.64,
       "price": 0.64,
       "fill_t": 1797641110,
-      "reason": null
+      "reason": null,
+      "won": true,
+      "home_goals": 3,
+      "away_goals": 2,
+      "profit": 0.5325
     },
     {
       "id": "2026020565:travel",
@@ -6206,10 +6210,10 @@
     "bets": 1,
     "fills": 1,
     "no_fills": 66,
-    "open": 1,
-    "settled": 0,
+    "open": 0,
+    "settled": 1,
     "shared": 0,
-    "roi": null,
+    "roi": 0.5325,
     "roi_low": null,
     "roi_high": null
   },
