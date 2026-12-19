@@ -25233,6 +25233,74 @@
       "fair_price": 0.912,
       "last_home_price": 0.9,
       "last_away_price": 0.12
+    },
+    {
+      "at": "2026-12-19T01:35:39Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020562:resting bid:730",
+      "paper_key": "2026020562:resting bid:730",
+      "strategy": "resting bid",
+      "game": "DET@PHI",
+      "game_id": 2026020562,
+      "event_id": 730,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home -6.4c < 8.0c)",
+      "fair_price": 0.7857,
+      "last_home_price": 0.85,
+      "last_away_price": null
+    },
+    {
+      "at": "2026-12-19T01:35:39Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020562:resting bid 6c:730",
+      "paper_key": "2026020562:resting bid 6c:730",
+      "strategy": "resting bid 6c",
+      "game": "DET@PHI",
+      "game_id": 2026020562,
+      "event_id": 730,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home -6.4c < 6.0c)",
+      "fair_price": 0.7857,
+      "last_home_price": 0.85,
+      "last_away_price": null
+    },
+    {
+      "at": "2026-12-19T01:35:39Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020559:resting bid:411",
+      "paper_key": "2026020559:resting bid:411",
+      "strategy": "resting bid",
+      "game": "MTL@BUF",
+      "game_id": 2026020559,
+      "event_id": 411,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: no recent trades",
+      "fair_price": 0.277,
+      "last_home_price": null,
+      "last_away_price": null
+    },
+    {
+      "at": "2026-12-19T01:35:39Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020559:resting bid 6c:411",
+      "paper_key": "2026020559:resting bid 6c:411",
+      "strategy": "resting bid 6c",
+      "game": "MTL@BUF",
+      "game_id": 2026020559,
+      "event_id": 411,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: no recent trades",
+      "fair_price": 0.277,
+      "last_home_price": null,
+      "last_away_price": null
     }
   ],
   "seen": [
@@ -26595,7 +26663,11 @@
     "2026020561:resting bid:730",
     "2026020561:resting bid 6c:730",
     "2026020562:resting bid:689",
-    "2026020562:resting bid 6c:689"
+    "2026020562:resting bid 6c:689",
+    "2026020562:resting bid:730",
+    "2026020562:resting bid 6c:730",
+    "2026020559:resting bid:411",
+    "2026020559:resting bid 6c:411"
   ],
   "rest_seeded": true
 }
