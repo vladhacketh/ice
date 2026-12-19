@@ -25199,6 +25199,40 @@
       "fair_price": 0.4681,
       "last_home_price": null,
       "last_away_price": null
+    },
+    {
+      "at": "2026-12-19T01:29:26Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020562:resting bid:689",
+      "paper_key": "2026020562:resting bid:689",
+      "strategy": "resting bid",
+      "game": "DET@PHI",
+      "game_id": 2026020562,
+      "event_id": 689,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home +1.2c, away -3.2c < 8.0c)",
+      "fair_price": 0.912,
+      "last_home_price": 0.9,
+      "last_away_price": 0.12
+    },
+    {
+      "at": "2026-12-19T01:29:26Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020562:resting bid 6c:689",
+      "paper_key": "2026020562:resting bid 6c:689",
+      "strategy": "resting bid 6c",
+      "game": "DET@PHI",
+      "game_id": 2026020562,
+      "event_id": 689,
+      "market": "",
+      "kind": "skip",
+      "status": "skipped",
+      "reason": "no quote: gap below threshold (home +1.2c, away -3.2c < 6.0c)",
+      "fair_price": 0.912,
+      "last_home_price": 0.9,
+      "last_away_price": 0.12
     }
   ],
   "seen": [
@@ -26559,7 +26593,9 @@
     "2026020564:resting bid 6c:166",
     "2026020564:resting bid:166",
     "2026020561:resting bid:730",
-    "2026020561:resting bid 6c:730"
+    "2026020561:resting bid 6c:730",
+    "2026020562:resting bid:689",
+    "2026020562:resting bid 6c:689"
   ],
   "rest_seeded": true
 }
