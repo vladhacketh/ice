@@ -25337,6 +25337,46 @@
       "opened": 0,
       "settled_now": 0,
       "note": "Watched NSH at NYR, DET at PHI, SEA at PIT, MTL at BUF, ANA at MIN, CAR at COL, NYI at VGK. New goals: 42. Alerts opened: 0."
+    },
+    {
+      "at": "2026-12-19T06:05:23Z",
+      "runner": "ice-mac",
+      "mode": "window",
+      "chain": 1,
+      "games": [
+        {
+          "id": 2026020559,
+          "away": "MTL",
+          "home": "BUF",
+          "state": "OFF",
+          "start": "2026-12-19T00:30:00Z"
+        },
+        {
+          "id": 2026020564,
+          "away": "ANA",
+          "home": "MIN",
+          "state": "OFF",
+          "start": "2026-12-19T01:00:00Z"
+        },
+        {
+          "id": 2026020565,
+          "away": "CAR",
+          "home": "COL",
+          "state": "OFF",
+          "start": "2026-12-19T02:00:00Z"
+        },
+        {
+          "id": 2026020566,
+          "away": "NYI",
+          "home": "VGK",
+          "state": "FINAL",
+          "start": "2026-12-19T03:00:00Z"
+        }
+      ],
+      "goals_seen": 5,
+      "opened": 0,
+      "settled_now": 0,
+      "note": "Watched MTL at BUF, ANA at MIN, CAR at COL, NYI at VGK. New goals: 5. Alerts opened: 0."
     }
   ],
   "summary": {
@@ -263968,8 +264008,10 @@
       ],
       "jump": [],
       "jump_seen": {},
-      "jump_cursor": 1797649582,
-      "final_at": 1797659363
+      "jump_cursor": 1797660282,
+      "final_at": 1797659363,
+      "jumps_closed": true,
+      "closed": true
     }
   },
   "edge_summary": {
@@ -264849,7 +264891,7 @@
     }
   },
   "edge_rules": "Paper only. Resting bid after a goal, and a price jump with no goal. Frozen on 3 December 2026. The rules are in the README. One bet per game per strategy. The goal alert's own rows are separate.",
-  "edge_waiting": true,
+  "edge_waiting": false,
   "period_decided": {
     "2026020445": {
       "winner": [
