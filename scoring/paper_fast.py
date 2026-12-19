@@ -302,15 +302,63 @@ def _without_jump(trades, trigger_t):
     return [row for row in trades or [] if row.get("t") != moment]
 
 
+def _fallback_ready(goal) -> bool:
+    """True when a missing ESPN wall clock may be scored from detect_time."""
+    if not isinstance(goal, dict) or goal.get("goal_time") is not None:
+        return False
+    if goal.get("detect_time") is None:
+        return False
+    if goal.get("clock_source") == "detect_time":
+        return True
+    return bool(goal.get("espn_error"))
+
+
+def _clock_views(log, goals, now) -> list:
+    """Scoring views. The stored goal_time stays empty for the morning backfill."""
+    import alert
+
+    views = []
+    error = (log or {}).get("espn_error")
+    for goal in goals or []:
+        view = dict(goal)
+        if view.get("goal_time") is None:
+            _moment, source = alert.effective_goal_time(goal, log, now)
+            if source == "detect_time":
+                view["clock_source"] = "detect_time"
+                if error:
+                    view["espn_error"] = error
+        views.append(view)
+    return views
+
+
+def _goal_moment(goal):
+    """ESPN wall clock, or detect_time when the wall clock is missing."""
+    if not isinstance(goal, dict):
+        return None
+    moment = goal.get("goal_time")
+    if moment is None:
+        moment = goal.get("detect_time")
+    if moment is None:
+        return None
+    try:
+        return int(moment)
+    except (TypeError, ValueError):
+        return None
+
+
 def _matches(trigger, goal) -> bool:
     wall = goal.get("goal_time")
     detect = goal.get("detect_time")
-    if wall is None or detect is None:
+    if detect is None:
         return False
+    lead = int(detect) - int(trigger["t"])
+    if wall is None:
+        if not _fallback_ready(goal):
+            return False
+        return 0 <= lead <= CONFIRM
     lag = int(trigger["t"]) - int(wall)
     if not (-EARLY <= lag <= HIT_AFTER):
         return False
-    lead = int(detect) - int(trigger["t"])
     if lead < 0 or lead > CONFIRM:
         return False
     return True
@@ -323,6 +371,8 @@ def _clock_pending(trigger, goals, now, final) -> bool:
     for goal in goals:
         detect = goal.get("detect_time")
         if detect is None or goal.get("goal_time") is not None:
+            continue
+        if _fallback_ready(goal):
             continue
         if abs(int(detect) - int(trigger["t"])) <= CONFIRM:
             return True
@@ -344,17 +394,16 @@ def confirm_goal(trigger, goals):
 
 
 def _later(goal, goals, gap: int, pbp=None) -> bool:
-    moment = goal.get("goal_time")
+    moment = _goal_moment(goal)
     if moment is None:
         return False
-    moment = int(moment)
     for other in goals:
         if str(other.get("event_id")) == str(goal.get("event_id")):
             continue
-        other_moment = other.get("goal_time")
+        other_moment = _goal_moment(other)
         if other_moment is None:
             continue
-        delta = int(other_moment) - moment
+        delta = other_moment - moment
         if delta <= paper_edges.TWIN_SECONDS:
             continue
         if 0 < delta <= gap:
@@ -505,7 +554,7 @@ def _resolve(log, games, now) -> None:
         if game is None or not box.get("pending"):
             continue
         final = (game.get("gameState") or "") in alert.FINAL_STATES
-        goals = _goals(log, game["id"])
+        goals = _clock_views(log, _goals(log, game["id"]), now)
         still = []
         for trigger in box["pending"]:
             if _old_done(box, trigger) and _confirm_finished(box, trigger):
@@ -827,6 +876,9 @@ def _write(log, game, info, trigger, goal, market, outcome, bet, *, strategy=Non
         "replay": replay,
         "venue": "kalshi" if market == "period" else "polymarket",
     })
+    if goal is not None:
+        import alert
+        alert.stamp_clock_source(log["edges"][-1], goal)
     if filled:
         log["edges"][-1]["fill_model"] = "bid"
 
