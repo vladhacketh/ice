@@ -26463,6 +26463,62 @@
       "size": 6,
       "stake": 5.0,
       "style": "maker"
+    },
+    {
+      "at": "2026-12-19T05:31:50Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020566:resting bid:1010",
+      "strategy": "resting bid",
+      "game": "NYI@VGK",
+      "game_id": "2026020566",
+      "market": "",
+      "event_id": 1010,
+      "window_end": 1797658324,
+      "kind": "intent",
+      "venue": "polymarket",
+      "market_id": "479407331469269271661029948620028766769310410477100245616236080202428448769",
+      "side": "buy",
+      "limit_price": 0.45,
+      "paper_price": 0.4595,
+      "size": 11,
+      "stake": 5.0,
+      "style": "maker",
+      "status": "seen"
+    },
+    {
+      "at": "2026-12-19T05:31:50Z",
+      "day": "2026-12-19",
+      "paper_id": "2026020566:resting bid:1010",
+      "strategy": "resting bid",
+      "game": "NYI@VGK",
+      "game_id": "2026020566",
+      "market": "",
+      "event_id": 1010,
+      "window_end": 1797658324,
+      "kind": "live",
+      "reason": "sent",
+      "status": "open",
+      "order": {
+        "token_id": "479407331469269271661029948620028766769310410477100245616236080202428448769",
+        "price": 0.45,
+        "size": 11.0,
+        "side": "BUY",
+        "order_type": "GTC",
+        "post_only": true
+      },
+      "result": {
+        "order_id": "0x2ff16f6d4c8f686b55c11c30d0d0db9d4625883789c599f1bae6592b9a316a5a",
+        "status": "live",
+        "success": true
+      },
+      "venue": "polymarket",
+      "market_id": "479407331469269271661029948620028766769310410477100245616236080202428448769",
+      "side": "buy",
+      "limit_price": 0.45,
+      "paper_price": 0.4595,
+      "size": 11,
+      "stake": 5.0,
+      "style": "maker"
     }
   ],
   "seen": [
@@ -27886,7 +27942,8 @@
     "2026020566:resting bid:777",
     "2026020566:fast goal:period:1797657681",
     "2026020566:resting bid:919",
-    "2026020566:fast goal:moneyline:1797657681"
+    "2026020566:fast goal:moneyline:1797657681",
+    "2026020566:resting bid:1010"
   ],
   "rest_seeded": true
 }
